@@ -106,7 +106,7 @@ export const BuscaRival: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     // Un solo titular: con el equipo completo todavía no hay rival, no se juega.
-    await expect(canvas.getAllByText('Busca rival')).toHaveLength(1)
+    await expect(canvas.getAllByText('Buscan rival')).toHaveLength(1)
     await expect(canvas.queryByText(/Se juega/)).toBeNull()
     await expect(canvas.getByText('Ya son 5 de 5')).toBeInTheDocument()
     // Quien pide es el capitán de otro equipo.

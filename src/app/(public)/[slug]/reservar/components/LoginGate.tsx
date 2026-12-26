@@ -38,8 +38,17 @@ export type StartGoogleLoginFromReservar = (
   formData: FormData,
 ) => Promise<GateState>
 
-/** A qué entra quien pasa por el ingreso RIVAL: sumarse con "Voy", reclamar su lugar de invitado, armar un partido, pedir sumarse o pedir jugar con su equipo. */
-export type RivalGatePurpose = 'voy' | 'reclamar' | 'armar' | 'pedir' | 'pedir_equipo' | 'postular'
+/** A qué entra quien pasa por el ingreso RIVAL: sumarse con "Voy", reclamar su lugar de invitado, armar un partido, pedir sumarse, pedir jugar con su equipo, postularse, fichar en un club, activar el aviso por mail o ver cómo salió un partido. */
+export type RivalGatePurpose =
+  | 'voy'
+  | 'reclamar'
+  | 'armar'
+  | 'pedir'
+  | 'pedir_equipo'
+  | 'postular'
+  | 'fichar'
+  | 'avisar'
+  | 'ver'
 
 /**
  * `reservar` (default): el ingreso de la pantalla de confirmar, donde `withDeposit` es obligatorio.
@@ -61,8 +70,8 @@ const RIVAL_COPY: Record<
     sent: 'Cuando lo toques, volvés a este partido con tu cuenta.',
   },
   reclamar: {
-    accent: 'reclamar',
-    after: ' tu lugar',
+    accent: 'elegir',
+    after: ' tu nombre en la lista',
     lead: 'Entrás y volvés a este partido para elegir cuál es tu lugar.',
     sent: 'Cuando lo toques, volvés a este partido con tu cuenta.',
   },
@@ -83,6 +92,24 @@ const RIVAL_COPY: Record<
     after: ' al aviso',
     lead: 'Entrás y volvés a este aviso.',
     sent: 'Cuando lo toques, volvés a este aviso con tu cuenta.',
+  },
+  fichar: {
+    accent: 'fichar',
+    after: ' en el club',
+    lead: 'Entrás, ves qué club es y elegís tu número.',
+    sent: 'Cuando lo toques, volvés al link del club con tu cuenta.',
+  },
+  avisar: {
+    accent: 'activar',
+    after: ' el aviso',
+    lead: 'Entrás y elegís de qué complejo te avisamos.',
+    sent: 'Cuando lo toques, volvés a los partidos con tu cuenta.',
+  },
+  ver: {
+    accent: 'ver',
+    after: ' cómo salió',
+    lead: 'Entrás y volvés a este partido.',
+    sent: 'Cuando lo toques, volvés a este partido con tu cuenta.',
   },
   pedir_equipo: {
     accent: 'pedir',

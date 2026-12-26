@@ -499,7 +499,7 @@ describe('2. errores de dominio (ningún error de la base llega crudo)', () => {
     `
     expect(c!.whatsapp_digits).toBe('5491155551234')
     const pub = await getPublicMatch(m.inviteCode)
-    // Busca rival: el cupo es el formato.
+    // Buscan rival: el cupo es el formato.
     expect(pub).toMatchObject({ seeking: 'rival', capacity: 5, seekingPosition: null })
   })
 
@@ -1328,7 +1328,7 @@ describe('10. getBoardMatch, listBoardTenants, getMyMatch y getBoardPublishPrefi
     expect((await listBoardTenants()).map((x) => x.id)).not.toContain(t.id)
   })
 
-  it('10.2c publicar "Busca rival" después exige cupo = formato; "Busca jugadores" siempre se puede', async () => {
+  it('10.2c publicar "Buscan rival" después exige cupo = formato; "Busca jugadores" siempre se puede', async () => {
     const wide = await boardMatch(tenant, { capacity: 10, withBoard: null }) // F5, cupo 10
     await rejectsWith('rival_capacity_mismatch', publishToBoard(wide.org, wide.id, board('rival')))
     const [row] = await adminSql()<{ on_board: boolean }[]>`

@@ -87,17 +87,17 @@ describe('PublicBoardView: qué verde sale y para quién', () => {
     expect(idle).not.toHaveBeenCalled()
   })
 
-  it('"Busca rival": el botón dice que pide el capitán del otro equipo y no hay "Se juega"', () => {
+  it('"Buscan rival": el botón dice que pide el capitán del otro equipo y no hay "Se juega"', () => {
     renderPublic({ seeking: 'rival', seekingPosition: null, capacity: 5, confirmedCount: 5 }, ANON)
     expect(screen.getByRole('button', { name: 'Anotar a mi equipo' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Quiero sumarme' })).toBeNull()
-    // Un solo titular: "Busca rival" (el equipo completo todavía no tiene rival).
-    expect(screen.getAllByText('Busca rival')).toHaveLength(1)
+    // Un solo titular: "Buscan rival" (el equipo completo todavía no tiene rival).
+    expect(screen.getAllByText('Buscan rival')).toHaveLength(1)
     expect(screen.queryByText(/Se juega/)).toBeNull()
     expect(screen.getByText('Ya son 5 de 5')).toBeTruthy()
   })
 
-  it('"Busca rival": el ingreso y la tarjeta nombran lo mismo que el botón, no "tu lugar"', async () => {
+  it('"Buscan rival": el ingreso y la tarjeta nombran lo mismo que el botón, no "tu lugar"', async () => {
     renderPublic({ seeking: 'rival', seekingPosition: null, capacity: 5, confirmedCount: 5 }, ANON)
     fireEvent.click(screen.getByRole('button', { name: 'Anotar a mi equipo' }))
     const dialog = await screen.findByRole('dialog')

@@ -174,6 +174,56 @@ const RULES: { id: string; text: ReactNode }[] = [
   },
 ]
 
+/** Las reglas por tema: con treinta seguidas nadie encuentra la suya. El texto no cambia. */
+const GROUPS: { id: string; title: string; rules: string[] }[] = [
+  {
+    id: 'reglas-partidos',
+    title: 'Partidos',
+    rules: [
+      'edad',
+      'apodo',
+      'invitados',
+      'lista',
+      'bajarse',
+      'reserva',
+      'turno-ajeno',
+      'turno-cancelado',
+      'plata',
+      'pedido-cancha',
+    ],
+  },
+  {
+    id: 'reglas-fijos',
+    title: 'Tu Carta y tus Fijos',
+    rules: ['carta', 'fijo-tabla', 'fijo-salir', 'fijo-sacado', 'fijo-nombre'],
+  },
+  {
+    id: 'reglas-clubes',
+    title: 'Clubes',
+    rules: [
+      'club-plantel',
+      'club-oficial',
+      'club-uno',
+      'club-nombre',
+      'club-resultado',
+      'club-tarjeta',
+      'club-complejo',
+    ],
+  },
+  {
+    id: 'reglas-avisos',
+    title: 'Avisos',
+    rules: ['aviso-publicar', 'aviso-postularse', 'aviso-denunciar'],
+  },
+  {
+    id: 'reglas-cuidarte',
+    title: 'Bloquear, denunciar y suspensiones',
+    rules: ['bloquear', 'denunciar', 'calificaciones', 'moderacion', 'suspension'],
+  },
+]
+
+const RULE_TEXT = new Map(RULES.map((r) => [r.id, r.text]))
+
 const ANYONE_WITH_LINK = 'Lo ve cualquiera que tenga el link del partido y una cuenta de TurnoGol.'
 
 const DATA: { what: string; who: string; keep?: string }[] = [
@@ -282,19 +332,42 @@ export function RivalRules({ version }: { version: string }) {
         </p>
       </header>
 
+      <nav aria-label="Temas" className="flex flex-wrap gap-2">
+        {[
+          ...GROUPS,
+          { id: 'reglas-datos', title: 'Tus datos' },
+          { id: 'reglas-derechos', title: 'Tus derechos' },
+        ].map((g) => (
+          <a
+            key={g.id}
+            href={`#${g.id}`}
+            className="inline-flex min-h-11 items-center underline underline-offset-4 md:min-h-0"
+          >
+            {g.title}
+          </a>
+        ))}
+      </nav>
+
       <section aria-labelledby="reglas-uso" className="rv-panel glass-painted">
         <h2 id="reglas-uso" className="rv-h2">
           Cómo se juega
         </h2>
-        <ol className="list-decimal space-y-2 pl-5 text-[15px] leading-relaxed">
-          {RULES.map((rule) => (
-            <li key={rule.id}>{rule.text}</li>
-          ))}
-        </ol>
+        {GROUPS.map((g) => (
+          <div key={g.id} className="space-y-2">
+            <h3 id={g.id} className="scroll-mt-24 font-semibold">
+              {g.title}
+            </h3>
+            <ul className="list-disc space-y-2 pl-5 text-[15px] leading-relaxed">
+              {g.rules.map((id) => (
+                <li key={id}>{RULE_TEXT.get(id)}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
 
       <section aria-labelledby="reglas-datos" className="rv-panel glass-painted">
-        <h2 id="reglas-datos" className="rv-h2">
+        <h2 id="reglas-datos" className="rv-h2 scroll-mt-24">
           Qué datos guardamos y quién los ve
         </h2>
         <dl className="space-y-3 text-[15px] leading-relaxed">
@@ -327,7 +400,7 @@ export function RivalRules({ version }: { version: string }) {
       </section>
 
       <section aria-labelledby="reglas-derechos" className="rv-panel glass-painted">
-        <h2 id="reglas-derechos" className="rv-h2">
+        <h2 id="reglas-derechos" className="rv-h2 scroll-mt-24">
           Tus derechos
         </h2>
         <p className="text-[15px] leading-relaxed">

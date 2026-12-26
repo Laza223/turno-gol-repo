@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
 import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
@@ -19,6 +18,7 @@ import type {
   FindGridBookingAction,
 } from '../matchday-actions'
 import { NicknameSheet } from '../stadium/NicknameSheet'
+import { BackLink } from '../stadium/BackLink'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { ArmarGridLink, useArmarGridLink } from './ArmarGridLink'
 import { ArmarPitch } from './ArmarPitch'
@@ -48,8 +48,9 @@ function daysBetween(today: string, lastDay: string): string[] {
  * Armar partido (láminas del 2026-12-23): la cancha dibujada, un toque para mi lugar y la lista de
  * WhatsApp pegada. Mi lugar decide solo si atajo o juego: el puesto exacto no se guarda. Si rotan el
  * arco no hay arqueros y todos van de jugador. Con `?reserva=` propia, complejo, cancha, día, hora y formato salen de
- * la reserva (y se preelige el Fijo de ese día). Sin reserva, se eligen a mano y queda el aviso
- * ámbar: sirve para juntar los "Voy", el turno se reserva con el complejo. Quien no está en la
+ * la reserva (y se preelige el Fijo de ese día). Sin reserva, van arriba y los elige la persona: el
+ * botón no se prende con una hora o un complejo que nadie tocó. Queda el aviso ámbar: sirve para
+ * juntar los "Voy", el turno se reserva con el complejo. Quien no está en la
  * lista de emails solo arma fechas de sus Fijos.
  *
  * `onSubmit` y no `<form action>`: React 19 resetea el form al terminar la action y la pantalla
@@ -101,22 +102,29 @@ export function ArmarForm({
     [booking, fijos],
   )
   const preset = usableFijos.find((f) => f.id === initialFijoId) ?? null
+  // "Fijo nuevo" desde Mis Fijos (`?fijo=nuevo`).
+  const wantsNewFijo = initialFijoId === 'nuevo' && canCreateAny
   const [kind, setKind] = useState<ArmarKind>(
     club && initialClub && !preset
       ? 'club'
-      : preset || !canCreateAny || (booking && usableFijos.length > 0)
+      : preset || wantsNewFijo || !canCreateAny || (booking && usableFijos.length > 0)
         ? 'fijo'
         : 'casual',
   )
   const [fijoId, setFijoId] = useState<string>(
-    preset?.id ?? usableFijos[0]?.id ?? (canCreateAny ? 'new' : ''),
+    preset?.id ??
+      (wantsNewFijo ? 'new' : undefined) ??
+      usableFijos[0]?.id ??
+      (canCreateAny ? 'new' : ''),
   )
   const fijo = kind === 'fijo' ? (usableFijos.find((f) => f.id === fijoId) ?? null) : null
   // Solo el Fijo por el que se entró, y sin reserva (con reserva, el horario es el del turno).
   const freeSlot = otherSlot && !booking && fijo !== null && fijo.id === initialFijoId
   const lockedFijo = freeSlot ? null : fijo
 
-  const [tenantId, setTenantId] = useState(options.tenants[0]?.id ?? '')
+  const [tenantId, setTenantId] = useState(
+    options.lastTenantId ?? (options.tenants.length === 1 ? options.tenants[0]!.id : ''),
+  )
   const days = useMemo(() => daysBetween(today, lastDay), [today, lastDay])
   // Los días en que cae el Fijo. Hoy solo si su hora todavía no pasó (si no, la base lo rechaza
   // como vencido).
@@ -125,9 +133,14 @@ export function ArmarForm({
   const fijoDays = lockedFijo ? slotDays(lockedFijo) : days
   // En otro horario abre en el próximo día del grupo (suele ser el del turno que se cayó) y no en
   // hoy: que "Crear partido" sin tocar nada no arme un día que nadie eligió.
-  const [date, setDate] = useState(() =>
-    otherSlot && preset ? (slotDays(preset)[0] ?? today) : today,
-  )
+  const [date, setDate] = useState(() => {
+    if (otherSlot && preset) return slotDays(preset)[0] ?? today
+    // Tarde a la noche hoy ya no tiene horas: abre en el primer día que sí.
+    const schedule = options.tenants.find((t) => t.id === tenantId) ?? null
+    const hasHours = (d: string) =>
+      rivalHourOptions({ date: d, today, nowTime, schedule }).all.length > 0
+    return days.find(hasHours) ?? today
+  })
   const [time, setTime] = useState('')
   const [format, setFormat] = useState<number>(booking?.format ?? 5)
   const [maxStarters, setMaxStarters] = useState((booking?.format ?? 5) * 2)
@@ -156,19 +169,13 @@ export function ArmarForm({
     !hours.all.includes(fijo.localTime)
   const times = addSlot ? [...hours.all, fijo.localTime].sort() : hours.all
   const wanted = time || (freeSlot ? fijo.localTime : '')
-  const effTime = lockedFijo
-    ? lockedFijo.localTime
-    : times.includes(wanted)
-      ? wanted
-      : (times[0] ?? '')
+  // Sin elegir queda vacía: nunca una hora de muestra.
+  const effTime = lockedFijo ? lockedFijo.localTime : times.includes(wanted) ? wanted : ''
   // El turno de la grilla: busca recién cuando la persona eligió la hora (o un Fijo, que la trae).
-  // Cada búsqueda que no termina en vínculo cuenta para el tope del día: cambiar el complejo o el
-  // día con la hora de muestra no busca.
-  const [timeTouched, setTimeTouched] = useState(false)
-  // En otro horario, elegir el día también busca, pero solo si ese día está la hora del grupo (con
-  // otra de muestra, no).
+  // Cada búsqueda que no termina en vínculo cuenta para el tope del día.
+  // En otro horario, elegir el día también busca, a la hora del grupo.
   const [dayTouched, setDayTouched] = useState(false)
-  const picked = timeTouched || (freeSlot && dayTouched && effTime === fijo.localTime)
+  const picked = time !== '' || (freeSlot && dayTouched)
   const grid = useArmarGridLink({
     enabled: !booking && !!effTenantId && !!effDate && !!effTime && (lockedFijo !== null || picked),
     searchKey: `${effTenantId}|${effDate}|${effTime}|${fijo?.id ?? ''}`,
@@ -282,14 +289,15 @@ export function ArmarForm({
   }
 
   const noFijoChoice = kind === 'fijo' && !fijo && fijoId !== 'new'
+  // Lo que falta elegir va en el botón: el horario está arriba y puede quedar fuera de la vista.
+  const missing =
+    booking || lockedFijo ? null : !effTenantId ? 'complejo' : !effTime ? 'hora' : null
 
   return (
     <main className="rs-screen">
       <header className="rs-top">
         <div className="flex items-center gap-2">
-          <Link href="/rival" className="rs-ghost" aria-label="Volver a RIVAL">
-            <span aria-hidden="true">←</span>
-          </Link>
+          <BackLink {...(booking ? { href: '/mis-reservas' } : {})} />
           <h1 className="rs-brand">Armar partido</h1>
         </div>
         <RivalLogo />
@@ -309,11 +317,65 @@ export function ArmarForm({
         />
 
         {booking ? null : (
-          <FormatPicker format={format} linkedFormat={linkedFormat} onFormat={changeFormat} />
+          <>
+            <TenantRow
+              id={`${ids}-tenant`}
+              name={
+                fijo
+                  ? `${fijo.tenantName}${lockedFijo ? ` · ${lockedFijo.localTime}` : ''}`
+                  : (tenant?.name ?? '')
+              }
+              tenants={fijo ? null : options.tenants}
+              tenantId={effTenantId}
+              onTenant={setTenantId}
+              note={
+                !effTenantId || grid.linked || grid.quietSlotNote
+                  ? null
+                  : kind === 'club'
+                    ? 'Todavía sin turno reservado. Sin turno, el resultado no es oficial.'
+                    : 'Todavía sin turno reservado. Se reserva con el complejo.'
+              }
+            />
+            <SlotStrips
+              // Otro complejo, otro horario: la tira de horas vuelve a acomodarse.
+              key={effTenantId}
+              days={fijoDays}
+              today={today}
+              date={effDate}
+              onDate={(d) => {
+                setDayTouched(true)
+                setDate(d)
+              }}
+              // Las horas son las del complejo: sin elegirlo no hay qué mostrar.
+              hours={lockedFijo || !effTenantId ? null : times}
+              closed={hours.reason === 'closed'}
+              time={effTime}
+              onTime={setTime}
+            />
+            <ArmarGridLink
+              ids={ids}
+              link={grid}
+              tenantName={tenant?.name ?? fijo?.tenantName ?? ''}
+              startsAt={effDate && effTime ? artInstantOf(effDate, effTime) : null}
+            />
+            <FormatPicker format={format} linkedFormat={linkedFormat} onFormat={changeFormat} />
+          </>
         )}
 
-        {kind === 'club' ? null : <GoalPicker rotating={rotating} onRotating={setGoalChoice} />}
+        {kind === 'club' ? null : (
+          <>
+            <GoalPicker rotating={rotating} onRotating={setGoalChoice} />
+            <ListRow count={list.length} onOpen={() => setListOpen(true)} />
+          </>
+        )}
 
+        {mySeat === null ? null : (
+          <p className="rs-hint mb-2">
+            {rotating
+              ? 'Tocá tu lugar en la cancha.'
+              : 'Tocá tu lugar en la cancha. Si atajás, tocá un arco.'}
+          </p>
+        )}
         <ArmarPitch
           maxStarters={effMax}
           mySeat={mySeat}
@@ -336,7 +398,11 @@ export function ArmarForm({
         />
 
         {list.length > 0 ? (
-          <ListMeter total={list.length + (mySeat === null ? 0 : 1)} max={effMax} />
+          <ListMeter
+            total={list.length + (mySeat === null ? 0 : 1)}
+            max={effMax}
+            withMe={mySeat !== null}
+          />
         ) : null}
         {leftOut > 0 ? (
           <p className="rs-amber">
@@ -348,52 +414,6 @@ export function ArmarForm({
               : 'No entran más en esta cancha.'}
           </p>
         ) : null}
-
-        {booking ? null : (
-          <>
-            <SlotStrips
-              days={fijoDays}
-              today={today}
-              date={effDate}
-              onDate={(d) => {
-                setDayTouched(true)
-                setDate(d)
-              }}
-              hours={lockedFijo ? null : times}
-              time={effTime}
-              onTime={(t) => {
-                setTimeTouched(true)
-                setTime(t)
-              }}
-            />
-            <TenantRow
-              id={`${ids}-tenant`}
-              name={
-                fijo
-                  ? `${fijo.tenantName}${lockedFijo ? ` · ${lockedFijo.localTime}` : ''}`
-                  : (tenant?.name ?? '')
-              }
-              tenants={fijo ? null : options.tenants}
-              tenantId={effTenantId}
-              onTenant={setTenantId}
-              note={
-                grid.linked || grid.quietSlotNote
-                  ? null
-                  : kind === 'club'
-                    ? 'Todavía sin turno reservado. Sin turno, el resultado no es oficial.'
-                    : 'Todavía sin turno reservado. Se reserva con el complejo.'
-              }
-            />
-            <ArmarGridLink
-              ids={ids}
-              link={grid}
-              tenantName={tenant?.name ?? fijo?.tenantName ?? ''}
-              startsAt={effDate && effTime ? artInstantOf(effDate, effTime) : null}
-            />
-          </>
-        )}
-
-        {kind === 'club' ? null : <ListRow count={list.length} onOpen={() => setListOpen(true)} />}
 
         {/* Arriba del dock: al final del form quedaría tapado por él. */}
         {error ? (
@@ -408,14 +428,16 @@ export function ArmarForm({
           <button
             type="submit"
             className="rs-cta"
-            disabled={pending || noFijoChoice || (!booking && !lockedFijo && !effTime)}
+            disabled={pending || noFijoChoice || missing !== null}
             aria-busy={pending}
           >
             {pending
               ? 'Armando…'
-              : grid.withoutBooking && !booking
-                ? 'Crear partido sin turno'
-                : 'Crear y pasar el link'}
+              : missing
+                ? `Elegí ${missing === 'hora' ? 'la hora' : 'el complejo'}`
+                : grid.withoutBooking && !booking
+                  ? 'Crear partido sin turno'
+                  : 'Crear y pasar el link'}
           </button>
         </div>
       </form>

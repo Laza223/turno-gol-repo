@@ -3,12 +3,13 @@ import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { canSeeClub, getMyClubOrNone } from '@/modules/rival/club.service'
+import { fijoStatusLine } from '@/modules/rival/fijo-display'
 import { getFijoPage, getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
 import {
   leaveFijoAction,
   loadFijoHistoryAction,
-  makeFijoAdminAction,
+  setFijoAdminAction,
   removeFijoMemberAction,
   renameFijoAction,
   setFijoSlotAction,
@@ -44,11 +45,14 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
   ])
   if (!data) notFound()
 
+  const now = new Date()
+  const listed = fijos.find((f) => f.id === data.summary.id)
   return (
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
       <FijoView
         data={data}
-        now={new Date()}
+        now={now}
+        next={listed ? fijoStatusLine(listed, now) : null}
         // Quien ve Mi Club vuelve a la lista con el switch. Si no, con un solo Fijo, Mis Fijos
         // vuelve a abrir este: la flecha sale a RIVAL.
         backHref={
@@ -60,7 +64,7 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
         }
         renameAction={renameFijoAction}
         setSlotAction={setFijoSlotAction}
-        makeAdminAction={makeFijoAdminAction}
+        setAdminAction={setFijoAdminAction}
         removeAction={removeFijoMemberAction}
         leaveAction={leaveFijoAction}
         historyAction={loadFijoHistoryAction}

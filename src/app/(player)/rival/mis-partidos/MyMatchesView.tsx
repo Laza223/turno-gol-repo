@@ -1,9 +1,10 @@
 import Link from 'next/link'
 import { CalendarPlusIcon } from '@phosphor-icons/react/ssr'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { formatLabel } from '@/components/public/courtFacets'
 import { cn } from '@/lib/utils'
 import { matchTypeLabel, RIVAL_LEVEL_LABELS, whenLabel } from '@/modules/rival/rival-display'
+import type { AfterRow } from '@/modules/rival/hoy-display'
 import type { RivalMyMatch } from '@/modules/rival/rival.types'
 import { CupoBar, RivalDeadEnd, StampBadge } from '../MatchBits'
 import { RIVAL_ACTION, RIVAL_GHOST } from '../rival-classes'
@@ -111,37 +112,73 @@ function MatchRow({
   )
 }
 
-function Section({
-  title,
-  matches,
-  now,
-  hideOrganizer,
-}: {
-  title: string
-  matches: RivalMyMatch[]
-  now: Date
-  hideOrganizer: boolean
-}) {
-  if (matches.length === 0) return null
+/** Un partido nuevo (Fase 1): misma tarjeta, y abre su pantalla. */
+function MatchdayRow({ row, now, index }: { row: AfterRow; now: Date; index: number }) {
+  const when = whenLabel(row.startsAt, now)
+  return (
+    <li
+      className="ri-match glass-painted rv-rise"
+      style={{ '--i': Math.min(index, 10) } as CSSProperties}
+    >
+      <div className="ri-match__k">
+        <span className={row.note.startsWith('Vas') ? TAG.ok : TAG.off}>{row.note}</span>
+      </div>
+      <p className="ri-match__t col-span-full">
+        <Link
+          transitionTypes={['nav-forward']}
+          href={row.href}
+          aria-label={`${row.detail}, ${when}, ${row.note}`}
+          className="rb-stretch"
+        >
+          {when}
+        </Link>
+      </p>
+      <p className="ri-match__m">{row.detail}</p>
+    </li>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode[] }) {
+  if (children.length === 0) return null
   return (
     <section aria-label={title}>
       <h2 className="ri-group">{title}</h2>
-      <ul className="grid gap-3">
-        {matches.map((m, i) => (
-          <MatchRow key={m.id} m={m} now={now} hideOrganizer={hideOrganizer} index={i} />
-        ))}
-      </ul>
+      <ul className="grid gap-3">{children}</ul>
     </section>
   )
 }
 
-export function MyMatchesView({ matches, now }: { matches: RivalMyMatch[]; now: Date }) {
+export function MyMatchesView({
+  matches,
+  matchdays = [],
+  played = [],
+  hasFijos = false,
+  now,
+}: {
+  matches: RivalMyMatch[]
+  /** Los partidos nuevos en los que estoy, por fecha. */
+  matchdays?: AfterRow[]
+  /** Los nuevos que ya jugué, del último para atrás. */
+  played?: AfterRow[]
+  /** Tengo algún Fijo: quien no está en la lista no tiene otro menú que lleve ahí. */
+  hasFijos?: boolean
+  now: Date
+}) {
   const mine = matches.filter(isMine)
   const isUpcoming = (m: RivalMyMatch) =>
     m.startsAt.getTime() > now.getTime() && m.status === 'open'
   const upcoming = mine.filter(isUpcoming)
   const past = mine.filter((m) => !isUpcoming(m))
-  const hideOrganizer = mine.every((m) => m.isOrganizer)
+  const hideOrganizer =
+    matchdays.length === 0 && played.length === 0 && mine.every((m) => m.isOrganizer)
+  const rows = [
+    ...upcoming.map((match) => ({ startsAt: match.startsAt, match, matchday: null })),
+    ...matchdays.map((matchday) => ({ startsAt: matchday.startsAt, match: null, matchday })),
+  ].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+  const pastRows = [
+    ...past.map((match) => ({ startsAt: match.startsAt, match, matchday: null })),
+    ...played.map((matchday) => ({ startsAt: matchday.startsAt, match: null, matchday })),
+  ].sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())
   return (
     <RivalScreen>
       <header className="rv-rise">
@@ -150,14 +187,20 @@ export function MyMatchesView({ matches, now }: { matches: RivalMyMatch[]; now: 
       </header>
       <RivalTabs current="mis-partidos" />
 
-      {mine.length === 0 ? (
+      {hasFijos && (
+        <Link href="/rival/equipos?ver=fijos" className={cn(RIVAL_GHOST, 'w-full')}>
+          Ver mis Fijos
+        </Link>
+      )}
+
+      {mine.length === 0 && matchdays.length === 0 && played.length === 0 ? (
         <RivalDeadEnd
           icon={CalendarPlusIcon}
           title="Todavía no tenés partidos"
           actions={
             <>
               <Link href="/rival/nuevo" className={RIVAL_ACTION}>
-                Armar un partido
+                Armar partido
               </Link>
               <Link href="/rival" className={cn(RIVAL_GHOST, 'w-full')}>
                 Ver partidos abiertos
@@ -169,8 +212,36 @@ export function MyMatchesView({ matches, now }: { matches: RivalMyMatch[]; now: 
         </RivalDeadEnd>
       ) : (
         <>
-          <Section title="Próximos" matches={upcoming} now={now} hideOrganizer={hideOrganizer} />
-          <Section title="Ya pasaron" matches={past} now={now} hideOrganizer={hideOrganizer} />
+          <Section title="Próximos">
+            {rows.map((r, i) =>
+              r.matchday ? (
+                <MatchdayRow key={r.matchday.href} row={r.matchday} now={now} index={i} />
+              ) : (
+                <MatchRow
+                  key={r.match.id}
+                  m={r.match}
+                  now={now}
+                  hideOrganizer={hideOrganizer}
+                  index={i}
+                />
+              ),
+            )}
+          </Section>
+          <Section title="Ya pasaron">
+            {pastRows.map((r, i) =>
+              r.matchday ? (
+                <MatchdayRow key={r.matchday.href} row={r.matchday} now={now} index={i} />
+              ) : (
+                <MatchRow
+                  key={r.match.id}
+                  m={r.match}
+                  now={now}
+                  hideOrganizer={hideOrganizer}
+                  index={i}
+                />
+              ),
+            )}
+          </Section>
         </>
       )}
     </RivalScreen>

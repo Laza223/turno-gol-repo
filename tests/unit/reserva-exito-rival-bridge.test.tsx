@@ -131,11 +131,11 @@ async function baselineHtml(r = row()): Promise<string> {
 const hrefs = () => [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href'))
 
 describe('la pantalla no cambia', () => {
-  it('lista vacía: no lee nada de RIVAL Fase 1 y queda el "Armar el partido" de siempre', async () => {
+  it('lista vacía: no lee nada de RIVAL Fase 1 y queda el "Armar partido" de siempre', async () => {
     h.execute.mockResolvedValue([row()])
     render(await ReservaExitoPage(params))
     expect(h.getBookingBridge).not.toHaveBeenCalled()
-    expect(screen.getByRole('link', { name: 'Armar el partido' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Armar partido' }).getAttribute('href')).toBe(
       `/rival/nuevo?reserva=${BOOKING_ID}`,
     )
     expect(hrefs()).not.toContain(`/rival/armar?reserva=${BOOKING_ID}`)

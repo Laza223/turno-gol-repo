@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { RIVAL_RULES_PATH } from '@/modules/rival/rival-terms'
 import { unstable_rethrow } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type ReactNode } from 'react'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import { NicknameField } from './NicknameField'
 import { StadiumSheet } from './StadiumSheet'
@@ -26,7 +26,7 @@ export function NicknameSheet({
   description = 'Así te ven los del partido.',
 }: {
   title?: string
-  description?: string
+  description?: ReactNode
   open: boolean
   onOpenChange: (open: boolean) => void
   defaultNickname: string

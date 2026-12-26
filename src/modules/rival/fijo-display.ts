@@ -61,13 +61,16 @@ export function fijoStatusLine(f: FijoListItem, now: Date): { text: string; pend
   return { text: `Te falta el «Voy» del ${day}`, pending: true }
 }
 
-/** El texto de la tabla en cero: con una fecha jugada sin turno, dice cómo hacer que sume. */
+/** Lo que se tarda, como mucho, en vincular el turno de una fecha jugada (migr. 134). */
+const LINK_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
+
+/** El texto de la tabla en cero, y el aviso de arriba de la tabla: con una fecha jugada sin turno, dice cómo hacer que sume. */
 export function fijoEmptyTableText(pending: FijoSummary['pending']): string {
   if (!pending) {
-    return 'Suma las fechas con turno en TurnoGol, apenas cargan el resultado o a los 2 días de jugadas.'
+    return 'La tabla suma los partidos con turno en el complejo, apenas cargan el resultado o a los 2 días de jugados.'
   }
-  const deadline = new Date(pending.startsAt.getTime() + 7 * 24 * 60 * 60 * 1000)
-  return `Para que sume el ${weekdayDay(pending.startsAt)}, vinculá el turno que tienen en el complejo. Hay tiempo hasta el ${weekdayDay(deadline)}.`
+  const deadline = new Date(pending.startsAt.getTime() + LINK_WINDOW_MS)
+  return `Para que sume el ${weekdayDay(pending.startsAt)} hay que encontrar el turno que tienen en el complejo. Hay tiempo hasta el ${weekdayDay(deadline)}.`
 }
 
 /** "Martes 15 dic". */
@@ -81,23 +84,23 @@ const PLAYED_UNMARKED_MS = 48 * 60 * 60 * 1000
 export function historyNote(
   row: FijoHistoryRow,
   now: Date,
-): { text: string; tone: 'gold' | 'muted' } {
+): { text: string; tone: 'gold' | 'muted' } | null {
   const muted = (text: string) => ({ text, tone: 'muted' as const })
-  if (row.bookingState === 'unlinked' && row.score) {
-    return muted('Sin turno vinculado. No suma en la tabla.')
+  if (row.bookingState === 'unlinked') {
+    // Todavía está a tiempo: cargar el resultado solo no alcanza para que sume.
+    if (now.getTime() - row.startsAt.getTime() < LINK_WINDOW_MS) {
+      return muted('Todavía no suma: falta encontrar el turno.')
+    }
+    return muted('Sin turno en el complejo. No suma en la tabla.')
   }
   if (row.bookingState === 'lost') return muted('Turno cancelado. No suma en la tabla.')
   if (!row.score) {
     const old = now.getTime() - row.startsAt.getTime() >= PLAYED_UNMARKED_MS
     if (row.canLoad || !old) return muted('Falta el resultado')
-    return muted(
-      row.bookingState === 'unlinked'
-        ? 'Sin turno vinculado. No suma en la tabla.'
-        : 'Se jugó, sin marcador',
-    )
+    return muted('Se jugó, sin marcador')
   }
   if (row.figura) return { text: `★ Figura ${row.figura}`, tone: 'gold' }
-  return muted('Cargado por el equipo')
+  return null
 }
 
 /** La vista "Goles": solo quien hizo alguno; a igualdad, menos partidos. */

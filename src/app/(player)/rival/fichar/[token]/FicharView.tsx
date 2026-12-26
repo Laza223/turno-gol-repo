@@ -26,10 +26,12 @@ import { ClubMoment } from '../../club/ClubMoment'
 import { NumberPicker } from '../../club/ClubPickers'
 import type { AcceptCardAction } from '../../matchday-actions'
 import { NicknameSheet } from '../../stadium/NicknameSheet'
+import { BackLink } from '../../stadium/BackLink'
 import { RivalLogo } from '../../stadium/RivalLogo'
 
 export type FicharViewState =
-  | { kind: 'login'; href: string }
+  /** `gate`: el botón que abre el ingreso de RIVAL (crea la cuenta y vuelve a este link). */
+  | { kind: 'login'; gate: React.ReactNode }
   | { kind: 'broken' }
   | {
       kind: 'other'
@@ -71,7 +73,10 @@ function Shell({
     <main className="rs-screen rc-screen">
       <ClubAtmosphere look={look ?? null} tone={tone ?? (look ? 'club' : 'neutral')} />
       <header className="rs-top">
-        <RivalLogo />
+        <div className="flex items-center gap-2">
+          <BackLink />
+          <RivalLogo />
+        </div>
       </header>
       {children}
       <div className="rs-dock">{cta}</div>
@@ -83,20 +88,14 @@ function Shell({
 export function FicharView({ view, now }: { view: FicharViewState; now: Date }) {
   if (view.kind === 'login') {
     return (
-      <Shell
-        cta={
-          <Link href={view.href} className="rs-cta">
-            Ingresar
-          </Link>
-        }
-      >
+      <Shell cta={view.gate}>
         <div className="rc-hero rc-hero--short">
           <LockedCrest size={180} />
         </div>
         <Kicker tone="neutral">Fichaje</Kicker>
         <h1 className="rc-mega rc-mega--m">Te pasaron un link para fichar</h1>
         <p className="rc-lead">
-          Entrá con tu cuenta de TurnoGol para ver qué club es y elegir tu número.
+          Entrá para ver qué club es y elegir tu número. Si no tenés cuenta, se crea ahí.
         </p>
         <p className="rc-fine rc-center">RIVAL es para mayores de 18.</p>
       </Shell>

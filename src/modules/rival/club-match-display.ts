@@ -50,13 +50,18 @@ export function clubResultMessage(
 
 /** El estado de arriba a la derecha. */
 export function clubMatchState(
-  view: Pick<ClubMatchView, 'official' | 'result'>,
+  view: Pick<ClubMatchView, 'official' | 'result' | 'resultUntil'>,
   match: { status: 'open' | 'canceled'; bookingState: 'verified' | 'lost' | 'unlinked' },
+  now: Date,
 ): { label: string; tone: 'ok' | 'amber' | 'red' | 'gold' } {
   if (match.status === 'canceled') return { label: 'Partido cancelado', tone: 'red' }
   if (match.bookingState === 'lost') return { label: 'Turno cancelado', tone: 'red' }
   if (view.official) return { label: 'Oficial verificado', tone: 'gold' }
   if (view.result?.status === 'no_agreement') return { label: 'Sin acuerdo', tone: 'amber' }
+  // Pasó el plazo sin confirmar: ya no falta nada, no cuenta.
+  if (now.getTime() >= view.resultUntil.getTime()) {
+    return { label: 'Venció el plazo: no cuenta', tone: 'amber' }
+  }
   if (view.result?.status === 'pending') return { label: 'Falta confirmar', tone: 'amber' }
   if (match.bookingState === 'unlinked') return { label: 'Sin turno reservado', tone: 'amber' }
   return { label: 'Turno reservado', tone: 'ok' }

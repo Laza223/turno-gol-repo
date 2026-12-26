@@ -61,6 +61,11 @@ function autoSlot(fijoName: string | null | undefined): string | null {
   return AUTO_SLOT.exec(fijoName ?? '')?.[0] ?? null
 }
 
+/** El nombre que le puso el grupo; `null` si es el automático ("Martes 21:00 · Complejo"). */
+export function ownFijoName(fijoName: string | null | undefined): string | null {
+  return fijoName && autoSlot(fijoName) === null ? fijoName : null
+}
+
 /** El "Martes 21:00" de una fecha. */
 function slotOf(startsAt: Date): string {
   return `${capitalizeFirst(weekdayOf(artDateOf(startsAt)))} ${artTimeOf(startsAt)}`
@@ -101,12 +106,18 @@ export function matchdayState(m: Pick<MatchdayPublic, 'status' | 'bookingState'>
   return { label: 'Turno reservado', tone: 'ok' }
 }
 
-/** "8/10 en cancha · faltan 2", "9/10 en cancha · falta 1" o "Cancha completa · 10/10". */
+/** "8/10 en cancha · faltan 2", "9/10 en cancha · falta 1" o "Completa · 10/10". */
 export function quotaLabel(m: Pick<MatchdayPublic, 'startersCount' | 'maxStarters'>): string {
   const missing = m.maxStarters - m.startersCount
-  if (missing <= 0) return `Cancha completa · ${m.startersCount}/${m.maxStarters}`
+  if (missing <= 0) return `Completa · ${m.startersCount}/${m.maxStarters}`
   const tail = missing === 1 ? 'falta 1' : `faltan ${missing}`
   return `${m.startersCount}/${m.maxStarters} en cancha · ${tail}`
+}
+
+/** Lo mismo cuando ya no se suma nadie: "Jugaron 8", o "8 anotados" si no se jugó. */
+export function closedQuotaLabel(startersCount: number, played: boolean): string {
+  if (played) return startersCount === 1 ? 'Jugó 1' : `Jugaron ${startersCount}`
+  return startersCount === 1 ? '1 anotado' : `${startersCount} anotados`
 }
 
 export const GUEST_RELATION_LABEL: Record<
@@ -132,13 +143,13 @@ export function entrySubLabel(
 }
 
 /**
- * Lo mismo en el dibujo, donde no entra: "Invitado de Nico" se corta y con la lista pegada lo
- * dirían todos. La ficha punteada ya dice que no tiene cuenta.
+ * Lo mismo en el dibujo, donde "Familiar de Nico" se corta: "De Nico". Con la lista pegada
+ * (relación "Invitado") lo dirían todos y no va: la ficha punteada ya dice que no tiene cuenta.
  */
 export function pitchSubLabel(e: Parameters<typeof entrySubLabel>[0]): string | null {
-  return !e.isMe && e.origin === 'guest' && (e.guestRelation ?? 'guest') === 'guest'
-    ? null
-    : entrySubLabel(e)
+  if (e.isMe || e.origin !== 'guest') return entrySubLabel(e)
+  if ((e.guestRelation ?? 'guest') === 'guest') return null
+  return e.hostName ? `De ${e.hostName}` : null
 }
 
 /** La inicial de la ficha (sin foto). */

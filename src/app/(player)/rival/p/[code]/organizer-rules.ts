@@ -16,7 +16,7 @@ export function canAcceptRequest(
 }
 
 /**
- * ¿Se ofrece "Buscamos rival" al publicar después? En "Busca rival" el cupo es el formato (§3),
+ * ¿Se ofrece "Buscamos rival" al publicar después? En "Buscan rival" el cupo es el formato (§3),
  * y con un capitán rival ya confirmado no se busca otro (el trigger lo rechazaría).
  */
 export function canSeekRival(

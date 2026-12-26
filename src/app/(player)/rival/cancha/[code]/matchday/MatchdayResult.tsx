@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils'
 import { TEAM_LABEL } from '@/modules/rival/matchday-display'
 import type { MatchdayResult as Result, MatchdayRosterEntry } from '@/modules/rival/matchday.types'
-import { scorersText } from '@/modules/rival/post-match'
+import { scorersBySide } from '@/modules/rival/post-match'
 import { OriginSeal } from './PostMatchParts'
 
 /**
@@ -23,7 +23,7 @@ export function MatchdayResultCard({
   const figura = result.figuraEntryId
     ? (roster.find((e) => e.entryId === result.figuraEntryId)?.displayName ?? null)
     : null
-  const goals = result.split ? scorersText(result, roster) : null
+  const goals = result.split ? scorersBySide(result, roster) : null
   return (
     <section className="rs-card rs-result" aria-labelledby="md-result">
       <h2 id="md-result">Resultado</h2>
@@ -39,15 +39,11 @@ export function MatchdayResultCard({
               </small>
             ) : null}
             <b>{side === 'white' ? result.whiteScore : result.bibScore}</b>
+            {goals?.[side] ? <span className="rs-result-goals">{goals[side]}</span> : null}
           </div>
         ))}
       </div>
       <OriginSeal verified={result.verified} />
-      {goals ? (
-        <p className="rs-hint">
-          <b>Goles</b> {goals}
-        </p>
-      ) : null}
       {figura ? (
         <p className="rs-figura-line">
           <span aria-hidden="true">★ </span>Figura · {figura}

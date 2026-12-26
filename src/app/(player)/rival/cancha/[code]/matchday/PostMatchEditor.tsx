@@ -41,7 +41,7 @@ import {
 } from './PostMatchParts'
 
 const PROBLEM_TEXT = {
-  no_bib: 'Tocá quiénes jugaron con pechera, o guardá solo el marcador.',
+  no_bib: 'Marcá quiénes jugaron con pechera: los goles van con su equipo.',
   // Con equipos guardados, un lado quedó vacío al ajustar quiénes vinieron.
   no_bib_teams: 'Quedó un equipo sin nadie. Revisá quiénes vinieron o guardá solo el marcador.',
   too_few: 'Tienen que haber jugado al menos dos.',
@@ -55,8 +55,8 @@ const STALE_MESSAGE = 'Cambió la lista del partido. Volvé a cargar el resultad
 /**
  * Post-partido (maquetas 3B, 3C y 3D), a pantalla entera, para quien gestiona. Marcador con − y +;
  * "¿Jugaron así?" con los equipos guardados (tocar dos para cruzar) o, si no se armaron, "Tocá los
- * que jugaron con pechera"; "Ajustar quiénes vinieron"; goleadores y Figura opcionales, cerrados.
- * Con el marcador solo ya se guarda.
+ * que jugaron con pechera"; "Ajustar quiénes vinieron"; Figura y goleadores opcionales, cerrados.
+ * Con el marcador solo ya se guarda: sin pecheras marcadas ni goles, "Guardar resultado" manda eso.
  */
 export function PostMatchEditor({
   match,
@@ -87,6 +87,8 @@ export function PostMatchEditor({
     result !== null && (Object.keys(result.goals).length > 0 || result.figuraEntryId !== null),
   )
   const [error, setError] = useState<string | null>(null)
+  /** Guardar 0 a 0 sin haberlo tocado pregunta antes: es con lo que abre la pantalla. */
+  const [askZero, setAskZero] = useState(false)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const [pending, startTransition] = useTransition()
 
@@ -96,6 +98,7 @@ export function PostMatchEditor({
 
   function update(next: PostMatchState) {
     setError(null)
+    setAskZero(false)
     setState(next)
   }
 
@@ -120,6 +123,11 @@ export function PostMatchEditor({
         return
       }
     }
+    if (result === null && state.whiteScore === 0 && state.bibScore === 0 && !askZero) {
+      setAskZero(true)
+      setError('¿Terminó 0 a 0? Si no, poné el marcador arriba.')
+      return
+    }
     const payload = resultPayload(starters, state, split)
     setError(null)
     startTransition(async () => {
@@ -139,9 +147,14 @@ export function PostMatchEditor({
   }
 
   const verified = match.bookingState === 'verified'
-  // "Guardar solo el marcador": sin equipos armados, o si con equipos un lado quedó vacío al
-  // ajustar quiénes vinieron (decisión del dueño, 2026-12-14).
-  const scoreOnly = !hadTeams || white.length === 0 || bib.length === 0
+  // Un lado sin nadie: o no se marcaron las pecheras, o quedó vacío al ajustar quiénes vinieron.
+  const oneSide = white.length === 0 || bib.length === 0
+  const hasGoals =
+    Object.keys(state.goals).length > 0 || state.ownGoalsWhite > 0 || state.ownGoalsBib > 0
+  // Con equipos armados, "Guardar solo el marcador" es un botón aparte (decisión del dueño,
+  // 2026-12-14). Sin equipos no hace falta: guardar así ya guarda eso, salvo que se pierdan goles.
+  const scoreOnly = hadTeams && oneSide
+  const saveAsScore = !hadTeams && oneSide && !hasGoals
   const half = Math.ceil(played.length / 2)
 
   return (
@@ -152,7 +165,7 @@ export function PostMatchEditor({
             <button type="button" className="rs-text-btn" onClick={requestClose}>
               <span aria-hidden="true">✕ </span>Cancelar
             </button>
-            <DialogPrimitive.Title className="rs-editor-title">Post-partido</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="rs-editor-title">Resultado</DialogPrimitive.Title>
             <span className="rs-editor-spacer" aria-hidden="true" />
           </header>
 
@@ -218,6 +231,11 @@ export function PostMatchEditor({
             </button>
             {extras ? (
               <section id="pm-extras" className="rs-card" aria-label="Goleadores y Figura">
+                <FiguraPicker
+                  played={played}
+                  figura={state.figuraEntryId}
+                  onPick={(id) => update({ ...state, figuraEntryId: id })}
+                />
                 {hadTeams || (bib.length > 0 && white.length > 0) ? (
                   (['white', 'bib'] as const).map((side) => (
                     <SideGoals
@@ -236,11 +254,6 @@ export function PostMatchEditor({
                     Para cargar goles, marcá antes quiénes jugaron con pechera.
                   </p>
                 )}
-                <FiguraPicker
-                  played={played}
-                  figura={state.figuraEntryId}
-                  onPick={(id) => update({ ...state, figuraEntryId: id })}
-                />
               </section>
             ) : null}
 
@@ -266,9 +279,13 @@ export function PostMatchEditor({
               className="rs-cta"
               disabled={pending}
               aria-busy={pending}
-              onClick={() => save(true)}
+              onClick={() => save(!saveAsScore)}
             >
-              {pending ? 'Guardando…' : 'Guardar resultado'}
+              {pending
+                ? 'Guardando…'
+                : askZero && !scoreOnly
+                  ? 'Sí, terminó 0 a 0'
+                  : 'Guardar resultado'}
             </button>
             {scoreOnly ? (
               <button
@@ -277,7 +294,7 @@ export function PostMatchEditor({
                 disabled={pending}
                 onClick={() => save(false)}
               >
-                Guardar solo el marcador
+                {askZero ? 'Sí, terminó 0 a 0' : 'Guardar solo el marcador'}
               </button>
             ) : null}
           </div>

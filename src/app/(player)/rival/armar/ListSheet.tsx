@@ -100,14 +100,16 @@ function ListNames({ list, withGloves }: { list: ReadList; withGloves: boolean }
         const enters = list.enteringKeys.get(r.key)
         const keeper = enters?.goalkeeper === true
         return (
-          <li key={r.key} data-in={enters ? 'true' : 'false'}>
+          // Marcado pero sin lugar no es lo mismo que sacado: se ve distinto y se dice.
+          <li key={r.key} data-in={enters ? 'true' : 'false'} data-over={!enters && !r.out}>
             <button
               type="button"
               aria-pressed={!r.out}
-              aria-label={`${r.name}, juega`}
+              aria-label={!enters && !r.out ? `${r.name} No entra` : `${r.name}, juega`}
               onClick={() => list.change(r.key, { out: !r.out })}
             >
               {r.name}
+              {!enters && !r.out ? <small> No entra</small> : null}
             </button>
             {!withGloves ? null : (
               <button
@@ -175,7 +177,8 @@ export function ListSheet({
           <textarea
             id={`${ids}-text`}
             className="rs-input ra-text"
-            rows={6}
+            // Ya leída, el cuadro deja lugar a los nombres.
+            rows={rows.length > 0 ? 3 : 6}
             maxLength={4000}
             placeholder={
               gloves === 0 ? '1. Fede\n2. Juanma\n3. Tomi' : '1. Fede 🧤\n2. Juanma\n3. Tomi'
@@ -197,17 +200,6 @@ export function ListSheet({
             cancha o sacar a alguno.
           </p>
         ) : null}
-        <button
-          type="button"
-          className="rs-cta"
-          disabled={entering.length === 0}
-          onClick={() => {
-            onConfirm(list.picked)
-            onOpenChange(false)
-          }}
-        >
-          {addLabel(entering.length)}
-        </button>
         {hasList ? (
           <button
             type="button"
@@ -225,6 +217,20 @@ export function ListSheet({
           Al sumarlos confirmás que son mayores de 18 y que les avisaste. Si alguno no quiere
           figurar, <a href="mailto:privacidad@turnogol.app">escribinos</a> y lo sacamos.
         </p>
+        {/* Fijo abajo: con once nombres, el botón quedaba fuera de la hoja. */}
+        <div className="rs-sheet-foot">
+          <button
+            type="button"
+            className="rs-cta"
+            disabled={entering.length === 0}
+            onClick={() => {
+              onConfirm(list.picked)
+              onOpenChange(false)
+            }}
+          >
+            {addLabel(entering.length)}
+          </button>
+        </div>
       </div>
     </StadiumSheet>
   )

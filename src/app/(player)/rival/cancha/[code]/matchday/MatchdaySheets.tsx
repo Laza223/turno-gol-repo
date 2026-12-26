@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { buildGroupShareHref } from '@/lib/booking/group-share'
 import { initialOf } from '@/modules/rival/matchday-display'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
+import { MessagePreview } from '../../../stadium/MessagePreview'
 import { StadiumSheet } from '../../../stadium/StadiumSheet'
 
 /**
@@ -45,7 +46,7 @@ export function ShareSheet({
       title={created ? '¡Partido armado!' : 'Pasar el link'}
       description="Pasale el link al grupo. Confirman con un toque y el banco se arma solo."
     >
-      <p className="rs-message">{message}</p>
+      <MessagePreview message={message} />
       <div className="rs-stack">
         <a
           className="rs-cta rs-cta--wa"
@@ -213,7 +214,7 @@ export function TeamsSavedSheet({
       title="Equipos guardados"
       description="Pasáselos al grupo así cada uno sabe con quién juega."
     >
-      <p className="rs-message">{message}</p>
+      <MessagePreview message={message} />
       <div className="rs-stack">
         <a
           className="rs-cta rs-cta--wa"

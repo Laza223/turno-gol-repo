@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
-import { listSearches } from '@/modules/rival/search.service'
+import { listAppliedSearches, listSearches } from '@/modules/rival/search.service'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
 import { SearchList } from './SearchList'
@@ -21,11 +21,14 @@ export default async function AvisosPage() {
   if (!canCreateAnyMatchday(user.email)) notFound()
   await requireAcceptedTerms(user.playerId, '/rival/avisos')
 
-  const items = await listSearches(user.playerId)
+  const [items, applied] = await Promise.all([
+    listSearches(user.playerId),
+    listAppliedSearches(user.playerId),
+  ])
   const now = new Date()
   return (
     <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
-      <SearchList items={items} now={now} />
+      <SearchList items={items} now={now} applied={applied.map((a) => a.href)} />
     </StadiumRoot>
   )
 }

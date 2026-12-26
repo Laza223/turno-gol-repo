@@ -622,7 +622,7 @@ export function SubmitBar({
           aria-busy={pending}
           className="rv-go w-full"
         >
-          {pending ? 'Armando…' : form.publishes ? 'Armar y publicar' : 'Armar el partido'}
+          {pending ? 'Armando…' : form.publishes ? 'Armar y publicar' : 'Armar partido'}
         </Button>
       </FixedCta>
     </>

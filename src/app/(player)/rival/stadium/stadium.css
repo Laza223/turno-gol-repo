@@ -498,6 +498,18 @@
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+  .rs-terms-item {
+    display: list-item;
+    margin: 6px 0 0 18px;
+    list-style: disc;
+  }
+  .rs-link--quiet {
+    color: var(--rs-secondary);
+    font-weight: 500;
+  }
+  .rs-link--danger {
+    color: var(--rs-danger);
+  }
   .rs-row--action {
     padding: 6px 0;
   }
@@ -555,9 +567,18 @@
   .rs-dock > .rs-grow {
     flex: 3;
   }
+  /* Al lado del botón principal, lo justo para que "Voy al arco" entre en un renglón. */
+  .rs-dock > .rs-grow ~ .rs-ghost {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
   .rs-dock .rs-ghost,
   .rs-dock .rs-cta {
     min-height: 52px;
+  }
+  /* Opaco: el texto de la página pasa por atrás. */
+  .rs-dock .rs-ghost {
+    background: #0f172b;
   }
   /* Arriba del dock: errores y avisos que no tienen que quedar tapados. */
   .rs-dock-note {
@@ -575,6 +596,11 @@
   .rs-dock-note .rs-error,
   .rs-dock-note .rs-note {
     margin-top: 0;
+  }
+  /* Sin dock (el partido ya se jugó) el aviso va contra el borde, no flotando sobre la cancha. */
+  .rs-dock-note:not(:has(~ .rs-dock)) {
+    bottom: var(--portal-tabbar-space, 0px);
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
   .rs-status-in {
     display: flex;
@@ -757,6 +783,31 @@
     display: grid;
     gap: 10px;
     margin-top: 16px;
+  }
+  /* La próxima fecha de un Fijo, bajo el nombre. */
+  .rs-next {
+    margin-top: 6px;
+    color: var(--rs-pitch);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .rs-next[data-pending='true'] {
+    color: var(--rs-amber-text);
+  }
+  /* El botón que cierra una hoja larga, siempre a la vista. La sombra tapa el margen de la hoja, por
+     donde asomaría lo que pasa por detrás. */
+  .rs-sheet-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: grid;
+    gap: 10px;
+    padding-top: 10px;
+    background: var(--rs-sheet);
+    box-shadow: 0 calc(20px + env(safe-area-inset-bottom)) 0 var(--rs-sheet);
+  }
+  .rs-sheet:has(.rs-sheet-foot) {
+    scroll-padding-bottom: 96px;
   }
   .rs-legal {
     margin-top: 10px;
@@ -1012,7 +1063,7 @@
     border: 2.5px solid var(--rs-team-bib);
   }
   .rs-pitch--teams {
-    height: 470px;
+    height: 530px;
   }
   .rs-pitch--teams.rs-pitch--dense {
     height: 540px;
@@ -1053,6 +1104,10 @@
     padding: 0 16px 140px;
   }
   .rs-editor-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #050a17;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     column-gap: 12px;
@@ -1082,7 +1137,7 @@
     color: var(--rs-pitch);
     font-size: 14px;
   }
-  /* A 360 px el estado y "Volver a equilibrar" entran en una línea. */
+  /* A 360 px el estado y La cancha / Lista entran en una línea. */
   .rs-editor .rs-count b {
     font-size: 14px;
     white-space: nowrap;
@@ -1346,6 +1401,24 @@
   .rs-result-score b {
     font: italic 900 56px/1 var(--rs-display);
   }
+  .rs-score-key {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .rs-score-key .rs-ring + .rs-ring,
+  .rs-score-key .rs-ring--bib {
+    margin-left: 10px;
+  }
+  .rs-result-goals {
+    display: block;
+    margin-top: 6px;
+    padding: 0 6px;
+    color: var(--rs-secondary);
+    font-size: 14px;
+    line-height: 1.35;
+  }
   .rs-result .rs-hint {
     margin-top: 10px;
     text-align: center;
@@ -1377,6 +1450,10 @@
   }
   .rs-card-preview {
     display: flex;
+    /* Sin esto la hoja la aplasta y la imagen sale recortada. */
+    flex: none;
+    flex-direction: column;
+    gap: 10px;
     align-items: center;
     justify-content: center;
     width: min(100%, 220px);
@@ -1390,7 +1467,7 @@
   .rs-card-preview img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
   }
 
   /* ── Mis Fijos (entrega 2 del Sprint 3, maquetas 1A a 1K) */
@@ -1767,6 +1844,23 @@
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
+  /* El complejo canceló: se lee eso primero y el horario queda tachado. */
+  .rs-hero-title--lost {
+    color: var(--rs-danger);
+  }
+  .rs-hero-title--lost s {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.6em;
+    color: var(--rs-secondary);
+  }
+  /* "Vas de titular": donde estaban "Voy" y "Arquero". */
+  .rs-hero-mine {
+    margin: 14px 0 10px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--rs-pitch);
+  }
   .rs-hero-where {
     margin: 10px 0 14px;
     font-size: 15px;
@@ -1840,6 +1934,14 @@
     border: 1px solid var(--rs-amber-line);
     font-size: 14px;
     font-weight: 700;
+  }
+  .rs-pending--bad,
+  .rs-pending--bad a {
+    border-color: var(--rs-danger-line);
+  }
+  .rs-pending--bad {
+    background: color-mix(in srgb, var(--rs-danger-line) 35%, var(--rs-surface));
+    color: var(--rs-danger);
   }
   .rs-fijo-card > span.rs-team {
     display: flex;

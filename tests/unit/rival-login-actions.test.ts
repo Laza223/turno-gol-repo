@@ -76,8 +76,8 @@ describe('con el flag apagado', () => {
 describe('un next que no es de armar, pedir ni un partido', () => {
   it.each([
     '/mis-reservas',
-    '/rival',
     '/rival/mis-partidos',
+    '/rival/fichar/corto',
     '/rival/p/corto',
     '/rival/nuevo/otra-cosa',
     '/rival/partido/no-es-un-uuid',
@@ -90,6 +90,25 @@ describe('un next que no es de armar, pedir ni un partido', () => {
     expect(signInWithPlayerMagicLink).not.toHaveBeenCalled()
     expect(signInWithGooglePlayer).not.toHaveBeenCalled()
     expect(cookieSet).not.toHaveBeenCalled()
+  })
+})
+
+describe('fichar en un club y activar el aviso', () => {
+  const TOKEN = 'ABCDEFGH'.repeat(4)
+  const TENANT = '11111111-1111-4111-8111-111111111111'
+  it.each([
+    [`/rival/fichar/${TOKEN}`, `/rival/fichar/${TOKEN}`],
+    ['/rival', '/rival'],
+    [`/rival?complejo=${TENANT}`, `/rival?complejo=${TENANT}`],
+    ['/rival?complejo=no-es-un-id&x=1', '/rival'],
+  ])('%s crea la cuenta por mail y vuelve a %s, sin vínculo', async (next, back) => {
+    const form = fd({ next, terms: 'on', email: 'a@example.com' })
+    expect(await sendRivalMagicLinkAction(idle, form)).toMatchObject({ status: 'sent' })
+    expect(signInWithPlayerMagicLink).toHaveBeenCalledWith(
+      'a@example.com',
+      `http://localhost:3000/api/auth/callback?next=${encodeURIComponent(back)}`,
+      expect.objectContaining({ agreedTerms: true }),
+    )
   })
 })
 

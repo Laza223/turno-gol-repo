@@ -68,12 +68,12 @@ export function BookingSuccessCard({
   booking: ConfirmedBooking
   /** El link absoluto del complejo, para el mensaje al grupo. */
   complexUrl: string
-  /** Flag global de RIVAL: suma "Armar el partido" como acción secundaria. Apagado, nada. */
+  /** Flag global de RIVAL: suma "Armar partido" como acción secundaria. Apagado, nada. */
   rivalEnabled?: boolean
   /** Esta reserva ya festejó en esta sesión del navegador (cookie): se muestra quieta. */
   celebrated?: boolean
   /**
-   * El bloque de acciones entero, en lugar de "Avisarle al grupo" (y "Armar el partido"): el lugar
+   * El bloque de acciones entero, en lugar de "Avisarle al grupo" (y "Armar partido"): el lugar
    * que RIVAL ocupa cuando el turno ya tiene partido. Va debajo del pase, con la misma entrada.
    */
   primaryAction?: ReactNode
@@ -125,7 +125,7 @@ export function BookingSuccessCard({
                     className={RESULT_ALT}
                   >
                     <SwordIcon className="size-5 shrink-0" aria-hidden />
-                    Armar el partido
+                    Armar partido
                   </Link>
                   <p id="rival-hint" className="rv-small px-2 text-center">
                     Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos

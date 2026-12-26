@@ -42,9 +42,9 @@ describe('Mi Club: fechas y plazos', () => {
     expect(daysLeftLabel(deadline, new Date(deadline.getTime() - 3_600_000))).toBe('Último día')
   })
 
-  it('con 4 fichados el medidor dice que falta 1', () => {
+  it('con 4 fichados el medidor dice que falta 1 y cuántos días quedan', () => {
     const created = new Date('2026-12-18T12:00:00Z')
-    expect(formingMeterNote(4, created, created)).toBe('Falta 1 para ser oficial')
+    expect(formingMeterNote(4, created, created)).toBe('Falta 1 · quedan 14 días')
     expect(formingMeterNote(3, created, created)).toBe('Quedan 14 días')
   })
 })

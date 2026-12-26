@@ -5,7 +5,7 @@ import { captureException } from '@/lib/sentry'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { clubInvitePath } from '@/modules/rival/club-display'
-import { getClubHistory } from '@/modules/rival/club-match.service'
+import { getClubHistory, getClubHome } from '@/modules/rival/club-match.service'
 import { getClubRoster, getMyClub } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
@@ -53,7 +53,7 @@ export default async function ClubPage() {
   if (!state.club && !canFound && !state.transferUntil) redirect('/rival/equipos')
 
   const club = state.club
-  const [roster, history] = club
+  const [roster, history, home] = club
     ? await Promise.all([
         getClubRoster(user.playerId, club.id).then((r) => r ?? []),
         club.state === 'official'
@@ -63,8 +63,12 @@ export default async function ClubPage() {
               return []
             })
           : Promise.resolve([]),
+        getClubHome(user.playerId).catch((err: unknown) => {
+          captureException(err, { tags: { module: 'rival-club', step: 'home' } })
+          return []
+        }),
       ])
-    : [[], []]
+    : [[], [], []]
   const canArmMatch =
     canFound &&
     club !== null &&
@@ -83,6 +87,7 @@ export default async function ClubPage() {
         canFound={canFound}
         inviteUrl={token ? absoluteUrl(clubInvitePath(token)) : null}
         history={history}
+        matches={home}
         canArmMatch={canArmMatch}
         safety={safetyActions}
         actions={{

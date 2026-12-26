@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { useId, useState, useTransition } from 'react'
 import type { VenueRequestInput } from '@/modules/rival/hoy.types'
@@ -94,9 +95,9 @@ export function VenueRequestSheet({
         description={`Anotamos a ${form.venueName.trim()}. Mientras tanto, podés armar el partido en un complejo que ya esté en TurnoGol.`}
       >
         <div className="rs-stack">
-          <button type="button" className="rs-cta" onClick={onClose}>
-            Listo
-          </button>
+          <Link href="/rival/armar" className="rs-cta">
+            Armar partido
+          </Link>
         </div>
       </StadiumSheet>
     )
@@ -108,8 +109,8 @@ export function VenueRequestSheet({
       onOpenChange={(o) => {
         if (!o) onClose()
       }}
-      title="Pedí tu cancha"
-      description="Decinos dónde juegan. Con los pedidos elegimos a qué complejos escribirles primero."
+      title="¿Dónde juegan?"
+      description="Con los pedidos elegimos a qué complejos escribirles primero."
     >
       <form onSubmit={submit} className="rs-stack" noValidate>
         <div className="rs-field">

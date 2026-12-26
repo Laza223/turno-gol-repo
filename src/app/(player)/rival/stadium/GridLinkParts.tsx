@@ -17,7 +17,8 @@ export function FoundCard({
   onDismiss,
   dismissLabel,
 }: {
-  title: string
+  /** Sin título, manda la cancha: la hoja ya pregunta si es ese. */
+  title?: string
   option: GridOption
   startsAt: Date
   reason: string
@@ -28,9 +29,10 @@ export function FoundCard({
     <div className="rs-found" role="status">
       <span className="rs-dot" aria-hidden="true" />
       <div>
-        <b>{title}</b>
+        <b>{title ?? optionLabel(option)}</b>
         <span>
-          {optionLabel(option)} · {matchdayDayTime(startsAt)}
+          {title ? `${optionLabel(option)} · ` : null}
+          {matchdayDayTime(startsAt)}
         </span>
         <span className="rs-why">{reason}</span>
         {onDismiss ? (

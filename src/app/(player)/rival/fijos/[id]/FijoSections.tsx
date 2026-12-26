@@ -13,7 +13,7 @@ export function FijoTable({ rows }: { rows: FijoTableRow[] }) {
   const scorers = goalsTable(rows)
   const goals = view === 'goals' && scorers.length > 0
   const shown = goals ? scorers : rows
-  const widths = goals ? [36, null, 64, 48] : [36, null, 52, 38, 38, 52]
+  const widths = goals ? [36, null, 64, 48] : [36, null, 48, 34, 34, 74]
   return (
     <>
       {scorers.length > 0 ? (
@@ -51,7 +51,7 @@ export function FijoTable({ rows }: { rows: FijoTableRow[] }) {
                 <th scope="col">Pts</th>
                 <th scope="col">PJ</th>
                 <th scope="col">Vic</th>
-                <th scope="col">Racha</th>
+                <th scope="col">Seguidas</th>
               </>
             )}
           </tr>
@@ -90,7 +90,10 @@ export function FijoTable({ rows }: { rows: FijoTableRow[] }) {
         </tbody>
       </table>
       {goals ? null : (
-        <p className="rs-hint">Ganar suma 3 puntos y empatar 1. Cuentan los últimos 12 meses.</p>
+        <p className="rs-hint">
+          Ganar suma 3 puntos y empatar 1. Seguidas: las fechas al hilo que jugó. Cuentan los
+          últimos 12 meses.
+        </p>
       )}
     </>
   )
@@ -106,40 +109,48 @@ export function FijoHistory({ rows, now }: { rows: FijoHistoryRow[]; now: Date }
     )
   }
   return (
-    <ul>
-      {rows.map((r) => {
-        const note = historyNote(r, now)
-        const href = `/rival/p/${r.code}`
-        const date = historyDate(r.startsAt)
-        return (
-          <li key={r.code} className="rs-line-row">
-            <Link href={href}>
-              <b>{date}</b>
-              <small data-tone={note.tone}>{note.text}</small>
-            </Link>
-            {r.score ? (
-              <span className="rs-line-score">
-                <span className="sr-only">Sin pechera </span>
-                {r.score.white}
-                <i aria-hidden="true">–</i>
-                <span className="sr-only">, con pechera </span>
-                <em>{r.score.bib}</em>
-              </span>
-            ) : r.canLoad ? (
-              <Link
-                href={href}
-                className="rs-ghost rs-ghost--green"
-                aria-label={`Cargar el resultado del ${date}`}
-              >
-                Cargar
+    <>
+      {rows.some((r) => r.score) ? (
+        <p className="rs-hint rs-score-key">
+          <i className="rs-ring rs-ring--white" aria-hidden="true" /> Sin pechera
+          <i className="rs-ring rs-ring--bib" aria-hidden="true" /> Con pechera
+        </p>
+      ) : null}
+      <ul>
+        {rows.map((r) => {
+          const note = historyNote(r, now)
+          const href = `/rival/p/${r.code}`
+          const date = historyDate(r.startsAt)
+          return (
+            <li key={r.code} className="rs-line-row">
+              <Link href={href}>
+                <b>{date}</b>
+                {note ? <small data-tone={note.tone}>{note.text}</small> : null}
               </Link>
-            ) : (
-              <span aria-hidden="true">›</span>
-            )}
-          </li>
-        )
-      })}
-    </ul>
+              {r.score ? (
+                <span className="rs-line-score">
+                  <span className="sr-only">Sin pechera </span>
+                  {r.score.white}
+                  <i aria-hidden="true">–</i>
+                  <span className="sr-only">, con pechera </span>
+                  <em>{r.score.bib}</em>
+                </span>
+              ) : r.canLoad ? (
+                <Link
+                  href={href}
+                  className="rs-ghost rs-ghost--green"
+                  aria-label={`Cargar el resultado del ${date}`}
+                >
+                  Cargar
+                </Link>
+              ) : (
+                <span aria-hidden="true">›</span>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }
 
@@ -148,10 +159,15 @@ export function FijoRoster({
   members,
   hasMenu,
   onMenu,
+  inviteHref,
+  hasNext,
 }: {
   members: FijoMember[]
   hasMenu: boolean
   onMenu: (member: FijoMember) => void
+  /** El próximo partido, con la hoja de pasar el link abierta; sin fecha, armarla. */
+  inviteHref: string
+  hasNext: boolean
 }) {
   return (
     <>
@@ -189,6 +205,11 @@ export function FijoRoster({
       <p className="rs-hint">
         Para sumar a alguien, pasale el link de la próxima fecha. Entra al grupo cuando toca «Voy».
       </p>
+      {hasNext ? (
+        <Link href={inviteHref} className="rs-ghost mt-3 w-full">
+          Pasar el link
+        </Link>
+      ) : null}
     </>
   )
 }

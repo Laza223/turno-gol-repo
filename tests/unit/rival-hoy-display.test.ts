@@ -3,12 +3,17 @@ import {
   afterRows,
   fijoPointsLine,
   homeMatchBadge,
+  homeMatchState,
   hoyHeadline,
   mainCard,
+  myMatchdayRows,
+  myPlaceLine,
+  playedRows,
   quotaSide,
   turnChangeMessage,
   turnChangeText,
 } from '@/modules/rival/hoy-display'
+import type { ClubHomeRow } from '@/modules/rival/club-match.types'
 import type { Home, HomeFijo, HomeMatch, TurnChange } from '@/modules/rival/hoy.types'
 import { venueRequestSchema } from '@/modules/rival/hoy.schema'
 import { parseCreateMatchdayForm } from '@/modules/rival/matchday.schema'
@@ -52,6 +57,7 @@ const fijo = (over: Partial<HomeFijo> = {}): HomeFijo => ({
 
 const home = (over: Partial<Home> = {}): Home => ({
   matches: [],
+  canceled: [],
   pendingResult: null,
   booking: null,
   fijos: [],
@@ -66,14 +72,52 @@ const booking = {
   format: 5,
 }
 
-describe('la tarjeta principal: la primera que exista', () => {
-  const unarmed = fijo({ unarmedAt: art('22', '21:00') })
+const board = {
+  id: 'v1',
+  startsAt: art('20', '19:00'),
+  tenantName: 'Complejo Sur',
+  confirmed: 7,
+  capacity: 10,
+  pending: true,
+}
 
-  it('partido > reserva sin partido > Fijo sin fecha > vacío', () => {
-    expect(mainCard(home({ matches: [match()], booking, fijos: [unarmed] })).kind).toBe('match')
-    expect(mainCard(home({ booking, fijos: [unarmed] })).kind).toBe('booking')
+const club = (over: Partial<ClubHomeRow> = {}): ClubHomeRow => ({
+  kind: 'match',
+  code: 'CLUB',
+  startsAt: art('17', '21:00'),
+  tenantName: 'Complejo Norte',
+  home: { name: 'Potrero' } as ClubHomeRow['home'],
+  away: null,
+  bookingState: 'verified',
+  ...over,
+})
+
+describe('la tarjeta principal: lo más cercano', () => {
+  const unarmed = fijo({ unarmedAt: art('16', '21:00') })
+
+  it('entre partido, turno sin partido, club y tablón gana el que se juega antes', () => {
+    const later = match({ startsAt: art('21', '21:00') })
+    const all = home({ matches: [later], booking, fijos: [unarmed] })
+    expect(mainCard(all, [board], [club()]).kind).toBe('club')
+    expect(mainCard(all, [board]).kind).toBe('booking')
+    expect(mainCard(home({ matches: [later] }), [board]).kind).toBe('board')
+    expect(mainCard(home({ matches: [match(), later], booking }), [board], [club()])).toMatchObject(
+      { kind: 'match', match: match() },
+    )
+  })
+
+  it('el Fijo sin fecha va solo si no hay otra cosa; sin nada, vacío', () => {
+    expect(mainCard(home({ matches: [match()], fijos: [unarmed] })).kind).toBe('match')
     expect(mainCard(home({ fijos: [unarmed] })).kind).toBe('fijo')
     expect(mainCard(home({ fijos: [fijo()] })).kind).toBe('empty')
+  })
+
+  it('quien solo tiene un partido de club o uno abierto no ve el vacío', () => {
+    expect(mainCard(home(), [], [club()]).kind).toBe('club')
+    expect(mainCard(home(), [], [club({ kind: 'playing' })]).kind).toBe('club')
+    expect(mainCard(home(), [board]).kind).toBe('board')
+    // Un resultado por cargar no es un partido que viene: tiene su cartel.
+    expect(mainCard(home(), [], [club({ kind: 'load' })]).kind).toBe('empty')
   })
 
   it('entre dos Fijos sin fecha, el que se juega antes', () => {
@@ -102,12 +146,27 @@ describe('textos de Hoy', () => {
   it('lo que va al lado del cupo', () => {
     expect(quotaSide(match())).toEqual({ text: 'Faltan 2', tone: 'amber' })
     expect(quotaSide(match({ startersCount: 9 }))?.text).toBe('Falta 1')
-    const full = { startersCount: 10, myStatus: 'starter' as const }
-    expect(quotaSide(match({ ...full, myTeam: 'bib' }))?.text).toBe('Vas con pechera')
-    expect(quotaSide(match(full))?.text).toBe('Vas')
-    expect(quotaSide(match({ startersCount: 10, myStatus: 'bench' }))?.text).toBe(
-      'Estás en el banco',
+    expect(quotaSide(match({ startersCount: 10 }))?.text).toBe('Completa')
+  })
+
+  it('después de "Voy" dice cómo quedé, aunque falte gente', () => {
+    expect(myPlaceLine(match())).toBeNull()
+    expect(myPlaceLine(match({ myStatus: 'starter' }))).toBe('Vas de titular')
+    expect(myPlaceLine(match({ myStatus: 'starter', myTeam: 'bib' }))).toBe(
+      'Vas de titular, con pechera',
     )
+    expect(myPlaceLine(match({ myStatus: 'bench' }))).toBe('Estás en el banco')
+  })
+
+  it('avisa si no hay turno, si cambió, si se canceló o si se está jugando', () => {
+    expect(homeMatchState(match())).toBeNull()
+    expect(homeMatchState(match({ moved: true }))?.label).toBe('Turno cambiado')
+    expect(homeMatchState(match({ bookingState: 'unlinked' }))).toEqual({
+      label: 'Sin turno reservado',
+      tone: 'amber',
+    })
+    expect(homeMatchState(match({ bookingState: 'lost' }))?.label).toBe('Turno cancelado')
+    expect(homeMatchState(match({ playing: true }))?.label).toBe('Se está jugando')
   })
 
   it('la etiqueta: nombre propio, Fijo con día y hora, o partido suelto', () => {
@@ -125,20 +184,22 @@ describe('textos de Hoy', () => {
       home({
         matches: [match(), match({ code: 'B', startsAt: art('24', '20:00'), startersCount: 6 })],
       }),
-      [
-        {
-          id: 'v1',
-          startsAt: art('20', '19:00'),
-          tenantName: 'Complejo Sur',
-          confirmed: 7,
-          capacity: 10,
-          pending: true,
-        },
-      ],
+      [board],
     )
-    expect(rows.map((r) => [r.href, r.detail])).toEqual([
-      ['/rival/partido/v1', 'Complejo Sur · 7/10 · Pedido enviado'],
-      ['/rival/p/B', 'Complejo Norte · 6/10 · Te falta confirmar'],
+    expect(rows.map((r) => [r.href, r.detail, r.note, r.pending])).toEqual([
+      ['/rival/partido/v1', 'Complejo Sur · 7 de 10', 'Pedido enviado', false],
+      ['/rival/p/B', 'Complejo Norte · 6 de 10', 'Te falta confirmar', true],
+    ])
+  })
+
+  it('"Después" no pierde el turno sin partido ni el Fijo sin fecha', () => {
+    const rows = afterRows(
+      home({ matches: [match()], booking, fijos: [fijo({ unarmedAt: art('22', '21:00') })] }),
+      [],
+    )
+    expect(rows.map((r) => [r.href, r.note])).toEqual([
+      ['/rival/armar?reserva=b1', 'Turno reservado · Falta armar el partido'],
+      ['/rival/armar?fijo=f1', 'Falta armar la fecha'],
     ])
   })
 
@@ -230,6 +291,40 @@ describe('"Pedí tu cancha": lo que se acepta', () => {
   ])('rechaza %j', (over, message) => {
     const res = venueRequestSchema.safeParse({ ...ok, ...over })
     expect(res.success ? null : res.error.issues[0]!.message).toBe(message)
+  })
+})
+
+describe('Mis partidos, con los nuevos', () => {
+  const home = { matches: [], pendingResult: null, booking: null, fijos: [] }
+  const at = new Date('2026-12-20T00:00:00Z')
+
+  it('el cancelado sale y dice que se canceló', () => {
+    const canceled = [
+      {
+        code: 'AAA',
+        startsAt: at,
+        tenantName: 'Complejo Norte',
+        fijoName: null,
+        nameIsCustom: false,
+      },
+    ]
+    expect(myMatchdayRows({ ...home, canceled }, [])).toEqual([
+      {
+        href: '/rival/p/AAA',
+        startsAt: at,
+        detail: 'Complejo Norte',
+        note: 'Se canceló',
+        pending: false,
+      },
+    ])
+  })
+
+  it('los jugados quedan, sin repetir el que se está jugando', () => {
+    const played = ['AAA', 'BBB'].map((code) => ({ code, startsAt: at, tenantName: 'Norte' }))
+    const current = [
+      { href: '/rival/p/AAA', startsAt: at, detail: '', note: 'Se está jugando', pending: false },
+    ]
+    expect(playedRows(played, current).map((r) => r.href)).toEqual(['/rival/p/BBB'])
   })
 })
 

@@ -5,12 +5,13 @@ import { fijoSlotLabel, leaveText, WEEKDAYS } from '@/modules/rival/fijo-display
 import type { FijoMember, FijoSummary } from '@/modules/rival/fijo.types'
 import type {
   LeaveFijoAction,
-  MakeFijoAdminAction,
+  SetFijoAdminAction,
   RemoveFijoMemberAction,
   RenameFijoAction,
   SetFijoSlotAction,
 } from '../../fijo-actions'
-import { PersonMenuSheet, type SafetyActions } from '../../safety/PersonSheets'
+import { PersonMenuSheet, useReturnFocus, type SafetyActions } from '../../safety/PersonSheets'
+import { ConfirmStepSheet } from '../../stadium/ConfirmStepSheet'
 import { SheetError, useSheetAction } from '../../stadium/sheet-action'
 import { StadiumSheet } from '../../stadium/StadiumSheet'
 
@@ -90,6 +91,13 @@ export function SettingsSheet({
                   Poné un nombre de equipo, no de una persona.
                 </p>
               </div>
+              <SheetError error={error} />
+              {/* Pegado al campo y solo si cambió: abajo de "Salir" no se sabía qué guardaba. */}
+              {name.trim() === current ? null : (
+                <button type="submit" className="rs-cta" disabled={pending} aria-busy={pending}>
+                  {pending ? 'Guardando…' : 'Guardar el nombre'}
+                </button>
+              )}
               <button type="button" className="rs-menu-item" onClick={() => go('slot')}>
                 Día y hora <small>{fijoSlotLabel(summary)} ›</small>
               </button>
@@ -104,17 +112,6 @@ export function SettingsSheet({
           >
             Salir del grupo
           </button>
-          <SheetError error={error} />
-          {summary.isAdmin ? (
-            <button
-              type="submit"
-              className="rs-cta"
-              disabled={pending || name.trim() === current}
-              aria-busy={pending}
-            >
-              {pending ? 'Guardando…' : 'Guardar'}
-            </button>
-          ) : null}
         </form>
       ) : null}
 
@@ -144,7 +141,8 @@ export function SettingsSheet({
             />
           </div>
           <p className="rs-hint">
-            Vale para las próximas fechas. La que ya está armada queda como está.
+            Vale para las próximas fechas. La que ya está armada queda como está. Esto no cambia el
+            turno en el complejo: avisales aparte.
           </p>
           <SheetError error={error} />
           <button
@@ -183,12 +181,39 @@ export function SettingsSheet({
   )
 }
 
+type MemberChange = 'admin' | 'unadmin' | 'remove'
+
+/** Lo que dice cada segundo paso. Ninguno de los tres se deshace solo. */
+function changeCopy(change: MemberChange, name: string) {
+  if (change === 'admin') {
+    return {
+      title: `¿Hacer admin a ${name}?`,
+      description:
+        'Va a poder cambiar el nombre, el día y la hora, y sacar gente del grupo, también a vos.',
+      confirmLabel: 'Sí, hacer admin',
+    }
+  }
+  if (change === 'unadmin') {
+    return {
+      title: `¿Quitarle el admin a ${name}?`,
+      description: 'Sigue en el grupo, sin poder cambiarlo ni sacar gente.',
+      confirmLabel: 'Sí, quitar admin',
+    }
+  }
+  return {
+    title: `¿Sacar a ${name} del grupo?`,
+    description:
+      'Deja de ver la tabla y el historial, y sale de las fechas que todavía no se jugaron, con sus invitados. Si era titular, sube el primero del banco. Vuelve, con todo lo que jugó, cuando toca «Voy» en otra fecha.',
+    confirmLabel: 'Sí, sacar del grupo',
+  }
+}
+
 /** El menú de una persona del grupo (maqueta 1G): bloquear y denunciar, y lo del admin. */
 export function MemberSheet({
   fijoId,
   member,
   onClose,
-  makeAdminAction,
+  setAdminAction,
   removeAction,
   canManage,
   safety,
@@ -196,11 +221,29 @@ export function MemberSheet({
   fijoId: string
   member: FijoMember
   onClose: () => void
-  makeAdminAction: MakeFijoAdminAction
+  setAdminAction: SetFijoAdminAction
   removeAction: RemoveFijoMemberAction
   canManage: boolean
   safety?: SafetyActions | undefined
 }) {
+  useReturnFocus()
+  const [change, setChange] = useState<MemberChange | null>(null)
+
+  if (change) {
+    return (
+      <ConfirmStepSheet
+        {...changeCopy(change, member.nickname)}
+        pendingLabel="Guardando…"
+        action={() =>
+          change === 'remove'
+            ? removeAction(fijoId, member.memberId)
+            : setAdminAction(fijoId, member.memberId, change === 'admin')
+        }
+        onDone={onClose}
+        onBack={() => setChange(null)}
+      />
+    )
+  }
   return (
     <PersonMenuSheet
       person={{ kind: 'fijo_member', ref: member.memberId, code: null }}
@@ -209,60 +252,24 @@ export function MemberSheet({
       onClose={onClose}
       extra={
         canManage ? (
-          <AdminItems
-            fijoId={fijoId}
-            member={member}
-            onClose={onClose}
-            makeAdminAction={makeAdminAction}
-            removeAction={removeAction}
-          />
+          <div>
+            <button
+              type="button"
+              className="rs-menu-item"
+              onClick={() => setChange(member.isAdmin ? 'unadmin' : 'admin')}
+            >
+              {member.isAdmin ? 'Quitar admin' : 'Hacer admin'}
+            </button>
+            <button
+              type="button"
+              className="rs-menu-item rs-menu-item--danger"
+              onClick={() => setChange('remove')}
+            >
+              Sacar del grupo
+            </button>
+          </div>
         ) : null
       }
     />
-  )
-}
-
-function AdminItems({
-  fijoId,
-  member,
-  onClose,
-  makeAdminAction,
-  removeAction,
-}: {
-  fijoId: string
-  member: FijoMember
-  onClose: () => void
-  makeAdminAction: MakeFijoAdminAction
-  removeAction: RemoveFijoMemberAction
-}) {
-  const { error, pending, run } = useSheetAction()
-  return (
-    <>
-      <div>
-        {member.isAdmin ? null : (
-          <button
-            type="button"
-            className="rs-menu-item"
-            disabled={pending}
-            onClick={() => run(() => makeAdminAction(fijoId, member.memberId), onClose)}
-          >
-            Hacer admin
-          </button>
-        )}
-        <button
-          type="button"
-          className="rs-menu-item rs-menu-item--danger"
-          disabled={pending}
-          onClick={() => run(() => removeAction(fijoId, member.memberId), onClose)}
-        >
-          Sacar del grupo
-        </button>
-      </div>
-      <p className="rs-hint">
-        Si lo sacás, deja de ver la tabla y el historial. Entra de nuevo, con todo lo que jugó,
-        cuando vuelve a tocar «Voy» en una fecha. Si ya está anotado en una, sigue anotado.
-      </p>
-      <SheetError error={error} />
-    </>
   )
 }

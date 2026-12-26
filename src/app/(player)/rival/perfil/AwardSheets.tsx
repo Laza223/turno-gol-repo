@@ -26,7 +26,7 @@ export function FrameSheet({ album, onClose }: { album: CardAlbum; onClose: () =
       open
       onOpenChange={(o) => !o && onClose()}
       title="Tu marco"
-      description="Sube con todos los partidos que jugaste con turno reservado, no solo los del último año. El que ganaste no se pierde."
+      description="Suma cada partido con turno reservado en el que fuiste titular, no solo los del último año. Si nadie carga el resultado, aparece a los 2 días. El marco que ganaste no se pierde."
     >
       <ul className="rk-frames">
         {CARD_FRAMES.map((f, i) => {
@@ -121,7 +121,7 @@ export function FaceSheet({
               Usar mi foto
             </button>
           ) : (
-            <Link href="/configuracion" className="rs-ghost">
+            <Link href="/configuracion#foto" className="rs-ghost">
               Cambiar mi foto
             </Link>
           )
@@ -137,7 +137,7 @@ export function FaceSheet({
                 Volver a mi inicial
               </button>
             ) : null}
-            <Link href="/configuracion" className="rs-ghost">
+            <Link href="/configuracion#foto" className="rs-ghost">
               Subir una foto
             </Link>
           </>

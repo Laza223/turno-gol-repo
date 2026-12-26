@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { days, invite, NOW, OTHER_LOOK } from '../../club/club-fixtures'
+import { RivalEntryGate } from '../../RivalEntryGate'
 import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { FicharView } from './FicharView'
 
@@ -23,11 +24,30 @@ type Story = StoryObj<typeof meta>
 
 /** i1: sin sesión no se ve qué club es. */
 export const SinCuenta: Story = {
-  args: { view: { kind: 'login', href: '/ingresar?next=%2Frival%2Ffichar%2FX' } },
+  args: {
+    view: {
+      kind: 'login',
+      gate: (
+        <RivalEntryGate
+          next="/rival/fichar/X"
+          label="Ingresar"
+          purpose="fichar"
+          sendMagicLink={fn(async () => ({ status: 'idle' as const }))}
+          startGoogle={fn(async () => ({ status: 'idle' as const }))}
+          className="rs-cta"
+        />
+      ),
+    },
+  },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
     await expect(c.getByRole('heading', { name: 'Te pasaron un link para fichar' })).toBeVisible()
     await expect(c.queryByText('Deportivo Potrero')).not.toBeInTheDocument()
+    // El ingreso de RIVAL, que crea la cuenta: no manda a /ingresar.
+    await userEvent.click(c.getByRole('button', { name: 'Ingresar' }))
+    // La hoja entra con una animación: recién al terminar se ve.
+    const gate = await screen.findByRole('dialog', { name: /fichar en el club/i })
+    await waitFor(() => expect(gate).toBeVisible())
   },
 }
 

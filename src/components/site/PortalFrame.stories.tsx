@@ -78,3 +78,13 @@ export const ConSesion: Story = {
     await expect(canvas.getByRole('navigation', { name: 'Navegación del jugador' })).toBeVisible()
   },
 }
+
+/** En el celu, las pantallas de RIVAL no llevan el pie del portal; en la compu sí. */
+export const RivalSinPie: Story = {
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/rival/hoy' } } },
+  play: async ({ canvasElement }) => {
+    const footer = within(canvasElement).getByText('Footer (placeholder)')
+    const mobile = window.matchMedia('(max-width: 767.98px)').matches
+    await expect(getComputedStyle(footer).display).toBe(mobile ? 'none' : 'block')
+  },
+}

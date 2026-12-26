@@ -39,7 +39,13 @@ const fijo: HomeFijo = {
   dates: 12,
 }
 
-const empty: Home = { matches: [], pendingResult: null, booking: null, fijos: [] }
+const empty: Home = {
+  matches: [],
+  canceled: [],
+  pendingResult: null,
+  booking: null,
+  fijos: [],
+}
 const ok = { success: true as const }
 
 const meta = {
@@ -140,20 +146,84 @@ export const FijoSinArmar: Story = {
 
 export const TurnoCancelado: Story = {
   args: { home: { ...empty, matches: [{ ...match, bookingState: 'lost' }] } },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('heading', { name: /Turno cancelado/ })).toBeVisible()
+    await expect(c.queryByText(/Faltan/)).not.toBeInTheDocument()
+  },
+}
+
+/** Ya dije "Voy" y todavía falta gente: la tarjeta lo dice donde estaban los botones. */
+export const YaVoy: Story = {
+  args: {
+    home: { ...empty, matches: [{ ...match, myStatus: 'starter', bookingState: 'unlinked' }] },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Vas de titular')).toBeVisible()
+    await expect(c.getByText('Sin turno reservado')).toBeVisible()
+    await expect(c.queryByRole('button', { name: 'Voy' })).not.toBeInTheDocument()
+  },
+}
+
+/** Se está jugando: no se va de Hoy hasta que termina. Lo demás queda en "Después". */
+export const SeEstaJugando: Story = {
+  args: {
+    now: art(15, '21:05'),
+    home: {
+      ...empty,
+      matches: [{ ...match, myStatus: 'starter', myTeam: 'bib', playing: true }],
+      booking: {
+        bookingId: '00000000-0000-4000-8000-000000000009',
+        startsAt: art(18, '22:00'),
+        tenantName: 'Complejo Norte',
+        courtName: 'Cancha 1',
+        format: 5,
+      },
+      fijos: [{ ...fijo, unarmedAt: art(22, '21:00') }],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText('Se está jugando')).toBeVisible()
+    await expect(c.getByText('Turno reservado · Falta armar el partido')).toBeVisible()
+    await expect(c.getByText('Falta armar la fecha')).toBeVisible()
+  },
+}
+
+/** Lo canceló quien lo armó: se avisa hasta la hora. */
+export const PartidoCancelado: Story = {
+  args: {
+    home: {
+      ...empty,
+      canceled: [
+        {
+          code: 'K7M2PQRSTVWX',
+          startsAt: art(15, '21:00'),
+          tenantName: 'Complejo Norte',
+          fijoName: 'Los del martes',
+          nameIsCustom: true,
+        },
+      ],
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('Se canceló el partido')).toBeVisible()
+  },
 }
 
 export const SinNada: Story = {
   args: { home: empty },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByRole('heading', { name: '¿Cuándo sale el próximo?' })).toBeVisible()
+    await expect(c.getByRole('heading', { name: 'Todavía no tenés partidos' })).toBeVisible()
   },
 }
 
 export const PediTuCancha: Story = {
   args: { home: empty },
   play: async ({ args, canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Pedí tu cancha' }))
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Decinos cuál es' }))
     const sheet = within(await screen.findByRole('dialog'))
     await userEvent.type(sheet.getByLabelText('Complejo'), 'La Redonda')
     await userEvent.type(sheet.getByLabelText('Localidad'), 'Luján')
@@ -176,6 +246,29 @@ const LB = {
   name: 'Los Bravos',
   look: { initials: 'LB', shield: 'modern', pattern: 'stripes', colorA: 'red', colorB: 'white' },
 } as const
+
+/** Solo tengo un partido de club: es la tarjeta principal, no el vacío. */
+export const SoloPartidoDeClub: Story = {
+  args: {
+    home: empty,
+    club: [
+      {
+        kind: 'match',
+        code: 'K7M2PQRSTVWY',
+        startsAt: art(18, '22:00'),
+        tenantName: 'Complejo Norte',
+        home: DP,
+        away: LB,
+        bookingState: 'verified',
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByText(/Deportivo Potrero vs Los Bravos/)).toBeVisible()
+    await expect(c.queryByText('Todavía no tenés partidos')).not.toBeInTheDocument()
+  },
+}
 
 /** Capitán: un resultado del club para confirmar y el próximo partido del club. */
 export const PartidoDeClub: Story = {

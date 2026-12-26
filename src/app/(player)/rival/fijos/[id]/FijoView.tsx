@@ -10,12 +10,13 @@ import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type {
   LeaveFijoAction,
   LoadFijoHistoryAction,
-  MakeFijoAdminAction,
+  SetFijoAdminAction,
   RemoveFijoMemberAction,
   RenameFijoAction,
   SetFijoSlotAction,
 } from '../../fijo-actions'
 import { FijoHistory, FijoRoster, FijoTable } from './FijoSections'
+import { BackLink } from '../../stadium/BackLink'
 import { NameReportSheet, type SafetyActions } from '../../safety/PersonSheets'
 import { MemberSheet, SettingsSheet } from './FijoSheets'
 
@@ -33,10 +34,13 @@ const HISTORY_PAGE = 20
 type Props = {
   data: FijoPage
   now: Date
+  /** La próxima fecha y si ya dije "Voy" (la misma línea que en Mis Fijos). */
+  next?: { text: string; pending: boolean } | null
+  /** A dónde va la flecha si no hay una pantalla anterior. */
   backHref: string
   renameAction: RenameFijoAction
   setSlotAction: SetFijoSlotAction
-  makeAdminAction: MakeFijoAdminAction
+  setAdminAction: SetFijoAdminAction
   removeAction: RemoveFijoMemberAction
   leaveAction: LeaveFijoAction
   historyAction: LoadFijoHistoryAction
@@ -82,9 +86,7 @@ export function FijoView(props: Props) {
   return (
     <main className="rs-screen">
       <header className="rs-top">
-        <Link href={props.backHref} className="rs-icon-btn" aria-label="Volver">
-          <span aria-hidden="true">←</span>
-        </Link>
+        <BackLink href={props.backHref} />
         <button
           type="button"
           className="rs-icon-btn"
@@ -96,6 +98,11 @@ export function FijoView(props: Props) {
       </header>
       <h1 className="rs-h1">{title}</h1>
       <p className="rs-when">{subtitle}</p>
+      {props.next ? (
+        <p className="rs-next" data-pending={props.next.pending}>
+          {props.next.text}
+        </p>
+      ) : null}
 
       <nav className="rs-tabs" aria-label="Qué ver del grupo">
         {TABS.map((t) => (
@@ -111,13 +118,23 @@ export function FijoView(props: Props) {
             <h2>La tabla todavía está en cero</h2>
             <p>{fijoEmptyTableText(summary.pending)}</p>
             {summary.pending ? (
-              <Link href={`/rival/p/${summary.pending.code}`} className="rs-ghost">
-                Vincular turno
+              <Link href={`/rival/p/${summary.pending.code}`} className="rs-cta">
+                Buscar nuestro turno
               </Link>
             ) : null}
           </div>
         ) : (
-          <FijoTable rows={data.table} />
+          <>
+            {summary.pending ? (
+              <div className="rs-amber mb-3">
+                {fijoEmptyTableText(summary.pending)}
+                <Link href={`/rival/p/${summary.pending.code}`} className="rs-link block">
+                  Buscar nuestro turno
+                </Link>
+              </div>
+            ) : null}
+            <FijoTable rows={data.table} />
+          </>
         )
       ) : null}
       {tab === 'history' ? (
@@ -147,6 +164,12 @@ export function FijoView(props: Props) {
             members={data.roster}
             hasMenu={summary.isAdmin || props.safety !== undefined}
             onMenu={setMember}
+            inviteHref={
+              summary.nextCode
+                ? `/rival/p/${summary.nextCode}?pasar=1`
+                : `/rival/armar?fijo=${summary.id}`
+            }
+            hasNext={summary.nextCode !== null}
           />
           {props.safety && summary.nameIsCustom ? (
             <p className="mt-2 text-center">
@@ -185,7 +208,7 @@ export function FijoView(props: Props) {
           fijoId={summary.id}
           member={member}
           onClose={() => setMember(null)}
-          makeAdminAction={props.makeAdminAction}
+          setAdminAction={props.setAdminAction}
           removeAction={props.removeAction}
           canManage={summary.isAdmin}
           safety={props.safety}

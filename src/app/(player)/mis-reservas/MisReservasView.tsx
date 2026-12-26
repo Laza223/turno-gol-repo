@@ -65,6 +65,8 @@ export type MisReservasBookingRow = {
   directions_href: string | null
   /** "Avisarle al grupo" (wa.me con el turno escrito, sin montos); `null` si no corresponde. */
   share_href: string | null
+  /** El partido de RIVAL ya armado sobre esta reserva: "Ver partido" en vez de armar otro. */
+  rival_match_code?: string | null
   /** El turno ya terminó (`ends_at` contra ahora, calculado en el servidor): no se cancela. */
   ended: boolean
   /** Quién canceló; `null` si no está cancelada (o es una fila vieja sin dato). */
@@ -235,7 +237,7 @@ function BookingCard({
   featured: boolean
   /** Lugar en la lista: ordena la entrada escalonada. */
   index: number
-  /** Flag de RIVAL: suma "Armar el partido" a la próxima. Apagado, no renderiza nada. */
+  /** Flag de RIVAL: suma "Armar partido" a la próxima. Apagado, no renderiza nada. */
   rivalEnabled: boolean
   cancelAction: CancelMyBookingAction
   payDepositAction?: PayDepositAction
@@ -477,16 +479,20 @@ function BookingCard({
         <div className="relative z-10 grid justify-items-start gap-1 border-t border-portal-inner-line pt-3">
           <Link
             transitionTypes={['nav-forward']}
-            href={`/rival/nuevo?reserva=${b.id}`}
+            href={
+              b.rival_match_code ? `/rival/p/${b.rival_match_code}` : `/rival/nuevo?reserva=${b.id}`
+            }
             aria-describedby={`${rivalHintId} ${describedBy}`}
             data-ghost
             className={LINK}
           >
             <SwordIcon aria-hidden />
-            Armar el partido
+            {b.rival_match_code ? 'Ver partido' : 'Armar partido'}
           </Link>
           <p id={rivalHintId} className="rv-small">
-            Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.
+            {b.rival_match_code
+              ? 'Ya lo armaste: mirá quién viene y cuántos faltan.'
+              : 'Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.'}
           </p>
         </div>
       )}

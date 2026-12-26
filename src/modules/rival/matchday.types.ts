@@ -107,6 +107,8 @@ export type ArmarOptions = {
   /** La reserva de `?reserva=`, si es propia, confirmada y futura. */
   booking: ArmarBooking | null
   tenants: ArmarTenant[]
+  /** El complejo donde reservó por última vez, si se puede elegir: viene puesto. */
+  lastTenantId?: string | null
   nicknameDefault: string
 }
 

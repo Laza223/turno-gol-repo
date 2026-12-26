@@ -3,7 +3,7 @@ import { buildGroupShareHref } from '@/lib/booking/group-share'
 import { artDateOf } from '@/shared/time/art-date'
 
 /** Lo que dura un club en formación para llegar a 5 (migr. 139). */
-const CLUB_FORMING_DAYS = 14
+export const CLUB_FORMING_DAYS = 14
 /** Las cuentas que lo hacen oficial. */
 export const CLUB_OFFICIAL_AT = 5
 /** El tope del plantel. */
@@ -44,8 +44,8 @@ export function daysLeftLabel(until: Date, now: Date): string {
 /** Lo que dice el medidor de un club en formación del lado derecho. */
 export function formingMeterNote(members: number, createdAt: Date, now: Date): string {
   const missing = CLUB_OFFICIAL_AT - members
-  if (missing === 1) return 'Falta 1 para ser oficial'
-  return daysLeftLabel(formingDeadline(createdAt), now)
+  const left = daysLeftLabel(formingDeadline(createdAt), now)
+  return missing === 1 ? `Falta 1 · ${left.charAt(0).toLowerCase()}${left.slice(1)}` : left
 }
 
 /** El link para fichar (sin dominio: lo completa quien lo usa). */

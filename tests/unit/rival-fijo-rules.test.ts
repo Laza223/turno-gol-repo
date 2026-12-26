@@ -122,7 +122,7 @@ describe('actions de Mis Fijos', () => {
     expect(h.rename).not.toHaveBeenCalled()
     await leaveFijoAction('f')
     expect(h.leave).toHaveBeenCalledWith('p1', 'f')
-    expect(h.redirect).toHaveBeenCalledWith('/rival/equipos')
+    expect(h.redirect).toHaveBeenCalledWith('/rival/equipos?ver=fijos&salio=1')
   })
   it('un nombre prohibido no llega a la base; vacío vuelve al automático', async () => {
     expect(await renameFijoAction('f', 'Los Putos')).toMatchObject({ success: false })

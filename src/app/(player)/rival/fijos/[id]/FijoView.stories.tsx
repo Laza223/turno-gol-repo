@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { FijoPage } from '@/modules/rival/fijo.types'
 import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { FijoView } from './FijoView'
@@ -96,7 +96,7 @@ const meta = {
     backHref: '/rival',
     renameAction: fn(async () => ok),
     setSlotAction: fn(async () => ok),
-    makeAdminAction: fn(async () => ok),
+    setAdminAction: fn(async () => ok),
     removeAction: fn(async () => ok),
     leaveAction: fn(async () => ok),
     historyAction: fn(async () => ({ ...ok, rows: [] })),
@@ -146,7 +146,7 @@ export const TablaEnCero: Story = {
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByRole('link', { name: 'Vincular turno' })).toBeVisible()
+    await expect(c.getByRole('link', { name: 'Buscar nuestro turno' })).toBeVisible()
   },
 }
 
@@ -161,12 +161,34 @@ export const Historial: Story = {
 }
 
 export const Plantel: Story = {
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const c = within(canvasElement)
     await userEvent.click(c.getByRole('button', { name: 'Plantel' }))
     await expect(c.getByText('Vos · Admin')).toBeVisible()
     await userEvent.click(c.getByRole('button', { name: 'Opciones de Lucho' }))
-    await expect(await screen.findByRole('button', { name: 'Sacar del grupo' })).toBeVisible()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sacar del grupo' }))
+    // Un toque no alcanza: primero dice qué pasa.
+    await expect(
+      await screen.findByRole('dialog', { name: '¿Sacar a Lucho del grupo?' }),
+    ).toBeInTheDocument()
+    await expect(args.removeAction).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, sacar del grupo' }))
+    await waitFor(() => expect(args.removeAction).toHaveBeenCalledTimes(1))
+  },
+}
+
+/** Con la tabla ya en marcha, la fecha sin turno se avisa igual. */
+export const FechaSinTurno: Story = {
+  args: {
+    data: {
+      ...data,
+      summary: { ...data.summary, pending: { code: 'K7M2PQRSTVWY', startsAt: at(9) } },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('link', { name: 'Buscar nuestro turno' })).toBeVisible()
+    await expect(c.getByRole('table')).toBeVisible()
   },
 }
 
@@ -175,7 +197,10 @@ export const Ajustes: Story = {
     const c = within(canvasElement)
     await userEvent.click(c.getByRole('button', { name: 'Ajustes del Fijo' }))
     await expect(await screen.findByLabelText('Nombre del grupo')).toHaveValue('Los del martes')
-    await expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled()
+    // Sin tocar el nombre no hay nada para guardar.
+    await expect(
+      screen.queryByRole('button', { name: 'Guardar el nombre' }),
+    ).not.toBeInTheDocument()
   },
 }
 

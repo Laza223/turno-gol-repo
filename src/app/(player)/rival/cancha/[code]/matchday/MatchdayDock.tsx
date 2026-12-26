@@ -2,11 +2,13 @@ import type { ReactNode } from 'react'
 import type { MatchdayRole } from '@/modules/rival/matchday.schema'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 
-/** Los "Voy" y "Reclamar mi lugar" del que no tiene sesión: el ingreso de RIVAL, del servidor. */
+/** Los "Voy" y "Ya estoy en la lista" del que no tiene sesión: el ingreso de RIVAL, del servidor. */
 export type MatchdayEntryGates = {
   field: ReactNode
   goalkeeper: ReactNode | null
   claim: ReactNode
+  /** Ya se jugó: el resultado se ve con cuenta. */
+  result: ReactNode
 }
 
 /** La barra fija de abajo: anotarse, o mi lugar y "Me bajo". */
@@ -18,6 +20,8 @@ export function Dock({
   full,
   gkFull,
   askFirst = false,
+  played = false,
+  lost = false,
   pending,
   entryGates,
   myTeam = null,
@@ -34,6 +38,10 @@ export function Dock({
   gkFull: boolean
   /** Hay lugares sin reclamar: "Voy" pregunta primero, así que todavía no promete el banco. */
   askFirst?: boolean
+  /** Pasó la hora y no se canceló. */
+  played?: boolean
+  /** El complejo canceló el turno: no hay partido al que ir. */
+  lost?: boolean
   pending: boolean
   entryGates: MatchdayEntryGates | null
   onJoin: (role: MatchdayRole) => void
@@ -45,16 +53,20 @@ export function Dock({
         starter={match.myStatus === 'starter'}
         goalkeeper={match.myRole === 'goalkeeper'}
         team={myTeam}
+        lost={lost}
         pending={pending}
         onLeave={onLeave}
       />
     )
   }
+  if (!signedIn && played && entryGates) return <div className="rs-dock">{entryGates.result}</div>
   if (!canJoin) return null
   if (!signedIn) {
     if (!entryGates) return null
     return (
       <div className="rs-dock">
+        {/* Con la cancha llena, casi siempre es la lista pegada: quien está en ella ya tiene lugar. */}
+        {full ? entryGates.claim : null}
         {entryGates.field}
         {entryGates.goalkeeper}
       </div>
@@ -76,12 +88,14 @@ function MyPlaceDock({
   starter,
   goalkeeper,
   team,
+  lost,
   pending,
   onLeave,
 }: {
   starter: boolean
   goalkeeper: boolean
   team: 'white' | 'bib' | null
+  lost: boolean
   pending: boolean
   onLeave: () => void
 }) {
@@ -89,7 +103,12 @@ function MyPlaceDock({
   return (
     <div className="rs-dock">
       <div className="rs-status-in" role="status">
-        {starter ? (
+        {lost ? (
+          <>
+            <b className="text-(--rs-bench)">Turno cancelado</b>
+            <span>Estabas anotado</span>
+          </>
+        ) : starter ? (
           <>
             <b>✓ Vas · {role}</b>
             <span>
@@ -123,7 +142,7 @@ function joinLabel(pending: boolean, toBench: boolean, showGk: boolean): string 
   return showGk ? 'Voy · Jugador' : 'Voy'
 }
 
-/** Con sesión y sin anotarme: "Voy" (o "Voy al banco") y "Arquero" si queda arco. */
+/** Con sesión y sin anotarme: "Voy" (o "Voy al banco") y "Voy al arco" si queda arco. */
 function JoinDock({
   full,
   toBench,
@@ -156,7 +175,7 @@ function JoinDock({
           disabled={pending}
           onClick={() => onJoin('goalkeeper')}
         >
-          Arquero
+          Voy al arco
         </button>
       ) : null}
     </div>

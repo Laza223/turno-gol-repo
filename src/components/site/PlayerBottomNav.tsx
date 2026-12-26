@@ -97,9 +97,10 @@ const NO_NAV_PATHS = ['/suspended', '/reactivar']
  */
 export function useBottomNavVisible(): boolean {
   const pathname = usePortalPathname()
-  const { staffPanelPath, rivalV2 } = usePortalSession()
+  const { staffPanelPath } = usePortalSession()
   if (staffPanelPath) return false
-  if (rivalV2 && rivalScreenMode(pathname) === 'bare') return false
+  // El partido, Armar y el aviso tienen su propio pie y su "volver": la barra competía con "Voy".
+  if (rivalScreenMode(pathname) === 'bare') return false
   return !NO_NAV_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }
 

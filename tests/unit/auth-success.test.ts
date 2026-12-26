@@ -171,6 +171,21 @@ describe('isRivalReturnPath', () => {
     expect(isRivalReturnPath('/rival/p/ABCDEFGH23?rival_intent=a.b')).toBe(true)
     expect(isRivalReturnPath('/rival/partido/22222222-2222-4222-8222-222222222222')).toBe(true)
   })
+  it('suma el link para fichar en un club, solo con un token bien formado', () => {
+    const token = 'ABCDEFGH'.repeat(4)
+    expect(isRivalReturnPath(`/rival/fichar/${token}`)).toBe(true)
+    for (const next of [
+      '/rival/fichar',
+      '/rival/fichar/',
+      '/rival/fichar/corto',
+      `/rival/fichar/${token}A`,
+      `/rival/fichar/${token.toLowerCase()}`,
+      `/rival/fichar/${token}/../../admin`,
+      `//evil.com/rival/fichar/${token}`,
+    ]) {
+      expect(isRivalReturnPath(next)).toBe(false)
+    }
+  })
   it('no deja pasar sufijos, traversal ni otros orígenes', () => {
     for (const next of [
       '/rival/nuevox',

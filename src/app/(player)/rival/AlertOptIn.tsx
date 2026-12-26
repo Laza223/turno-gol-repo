@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { BellRingingIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -12,7 +11,9 @@ import {
   useAlertOptIn,
 } from './alert-opt-in-state'
 import { FormError } from './FormError'
+import type { BoardEntryProps } from './BoardView'
 import { RivalCheckbox } from './RivalCheckbox'
+import { RivalEntryGate } from './RivalEntryGate'
 import { RIVAL_GHOST, RIVAL_GHOST_QUIET, RIVAL_PICK, RIVAL_PICK_MENU } from './rival-classes'
 import '@/components/booking/reserva.css'
 import '@/components/world/portal-app.css'
@@ -21,18 +22,21 @@ import './rival.css'
 const FIELD_ERROR = 'rv-err'
 const TENANT_ERROR_ID = 'rival-alerta-complejo-error'
 
-function SignedOutPrompt() {
+/** El ingreso es el de RIVAL (`/ingresar` no crea la cuenta por mail) y vuelve al mismo complejo. */
+function SignedOutPrompt({ entry, tenantId }: { entry: BoardEntryProps; tenantId?: string }) {
   return (
-    <p className="rv-small">
+    <div className="rv-small">
       ¿Querés que te avisemos cuando haya partido?{' '}
-      <Link
-        href={`/ingresar?next=${encodeURIComponent('/rival')}`}
+      <RivalEntryGate
+        next={tenantId ? `/rival?complejo=${tenantId}` : '/rival'}
+        label="Entrá para activar el aviso"
+        purpose="avisar"
+        sendMagicLink={entry.sendMagicLink}
+        startGoogle={entry.startGoogle}
+        inAppBrowser={entry.inAppBrowser}
         className="rv-link inline-flex min-h-11 items-center"
-      >
-        Entrá para activar el aviso
-      </Link>
-      .
-    </p>
+      />
+    </div>
   )
 }
 
@@ -138,6 +142,7 @@ export function AlertOptIn({
   defaultTenantId,
   action,
   unsubscribeAction,
+  entry,
 }: {
   tenants: { id: string; name: string }[]
   signedIn: boolean
@@ -147,10 +152,12 @@ export function AlertOptIn({
   defaultTenantId?: string
   action: AlertAction
   unsubscribeAction: AlertAction
+  /** Sin sesión, el link abre el ingreso de RIVAL. */
+  entry: BoardEntryProps
 }) {
   const s = useAlertOptIn({ tenants, subscribed, defaultTenantId, action, unsubscribeAction })
 
-  if (!signedIn) return <SignedOutPrompt />
+  if (!signedIn) return <SignedOutPrompt entry={entry} tenantId={defaultTenantId} />
 
   return (
     <form

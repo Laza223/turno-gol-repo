@@ -77,7 +77,7 @@ export function CrestEditor({
           <p className="rs-hint">
             {club.state === 'forming'
               ? 'Mientras el club está en formación lo cambiás cuando quieras. Ya oficial, una vez cada 30 días.'
-              : 'Ya oficial, el escudo y la camiseta se cambian una vez cada 30 días.'}
+              : 'Ya oficial, se cambia una vez cada 30 días. Cuenta todo junto: el escudo, la camiseta y el complejo.'}
           </p>
           <SheetError error={error} />
           <div className="rs-dock">

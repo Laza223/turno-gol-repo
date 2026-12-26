@@ -22,7 +22,15 @@ export type HomeMatch = {
   bookingState: MatchdayBookingState
   /** El complejo movió el turno y el grupo todavía no lo dio por visto. */
   moved: boolean
+  /** Ya empezó y todavía no se puede cargar el resultado. */
+  playing?: boolean
 }
+
+/** Un partido en el que estaba anotado y que otro canceló: se avisa hasta su hora. */
+type HomeCanceled = Pick<
+  HomeMatch,
+  'code' | 'startsAt' | 'tenantName' | 'fijoName' | 'nameIsCustom'
+>
 
 /** El partido jugado que puedo cargar. */
 type HomePendingResult = {
@@ -58,7 +66,9 @@ export type HomeFijo = {
 }
 
 export type Home = {
+  /** El que se está jugando y los que vienen, por fecha. */
   matches: HomeMatch[]
+  canceled: HomeCanceled[]
   pendingResult: HomePendingResult | null
   booking: HomeBooking | null
   fijos: HomeFijo[]

@@ -66,7 +66,9 @@
     outline: 2px solid var(--portal-green);
     outline-offset: 2px;
   }
+  /* En el celular va a todo el ancho y la píldora, abajo: al lado tapaba "Faltan 2 jugadores". */
   .ri-match__k {
+    grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -87,8 +89,8 @@
     overflow-wrap: anywhere;
   }
   .ri-match__cta {
-    grid-row: 1;
-    grid-column: 2;
+    grid-column: 1 / -1;
+    justify-self: start;
     display: inline-flex;
     align-items: center;
     height: 40px;
@@ -106,19 +108,22 @@
     .ri-match {
       padding: 16px 20px;
     }
+    .ri-match__k,
     .ri-match__m,
     .ri-match__bar {
       grid-column: 1;
     }
     .ri-match__cta {
       grid-row: 1 / span 3;
+      grid-column: 2;
+      justify-self: auto;
     }
     .ri-match__t {
       font-size: 18px;
     }
   }
 
-  /* Etiqueta neutra ("Busca rival", formato, nivel): `.tag--rival` del mockup, al lado de `.pa-tag`. */
+  /* Etiqueta neutra ("Buscan rival", formato, nivel): `.tag--rival` del mockup, al lado de `.pa-tag`. */
   .pa-tag.ri-tag--neutral {
     border-color: var(--portal-inner-line);
     background: var(--portal-inner);

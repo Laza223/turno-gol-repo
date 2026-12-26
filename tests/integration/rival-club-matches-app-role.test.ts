@@ -733,7 +733,8 @@ describe('Partido de club: resultado oficial', () => {
     const playing = await getClubMatchView(home.captain, m.code)
     expect(playing?.canPropose).toBe(false)
     expect(playing!.resultFrom!.getTime()).toBeGreaterThan(Date.now())
-    expect((await getClubHome(home.captain)).find((r) => r.code === m.code)).toBeUndefined()
+    // Migr. 151: mientras se juega sigue en Hoy, sin nada para cargar.
+    expect((await getClubHome(home.captain)).find((r) => r.code === m.code)?.kind).toBe('playing')
     expect(await result(m.id)).toBeNull()
 
     await setEnd('-1 minute')

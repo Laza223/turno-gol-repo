@@ -51,7 +51,7 @@ import {
 import type { AcceptedApplicant, PersonRef } from '@/modules/rival/safety.types'
 import { NicknameSheet } from '../../../stadium/NicknameSheet'
 import { dropUrlParam } from '../../../p/[code]/drop-url-param'
-import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveWithGuestsSheet } from './GuestSheets'
+import { AddGuestSheet, ClaimSheet, GuestChangeSheet, LeaveSheet } from './GuestSheets'
 import { LinkedSheet, LinkSheet } from './LinkSheets'
 import { anonStarters } from './anon-starters'
 import { BenchCard, GuestsCard, Pitch, StartersList } from './MatchdayRoster'
@@ -76,7 +76,10 @@ const AUTO_JOIN_PREFIX = 'tg-rival-md-auto-join:'
 const AUTO_CLAIM_PREFIX = 'tg-rival-md-auto-claim:'
 
 /** Lo que estaba por hacer cuando la base pidió el apodo. */
-type PendingCard = { kind: 'join'; role: MatchdayRole } | { kind: 'claim'; entryId: string }
+type PendingCard =
+  | { kind: 'join'; role: MatchdayRole }
+  /** `name`: el del lugar que eligió; es el apodo que se propone. */
+  | { kind: 'claim'; entryId: string; name: string }
 
 type Props = {
   match: MatchdayPublic
@@ -89,6 +92,8 @@ type Props = {
   inviteMessage: string
   /** Recién armado (`?creado=1`): abre "¡Partido armado!". */
   justCreated: boolean
+  /** Viene de "Pasar el link" del plantel (`?pasar=1`): abre esa hoja. */
+  openShare?: boolean
   /** Quiso armarlo y ya existía (`?creado=ya`): su lista o su elección del arco no cambiaron nada. */
   keptAsIs?: boolean
   /** Vuelta del login con "Voy" firmado: el rol que tocó. `null` = visita normal. */
@@ -111,6 +116,8 @@ type Props = {
   acceptCardAndClaimAction: AcceptCardAndClaimAction
   /** Turno de la grilla (Sprint 2): `null` sin sesión o si no gestiona. */
   linkInfo: MatchdayLinkInfo | null
+  /** Está en la lista de RIVAL: con turno puede publicar "Buscar gente". */
+  canSearch?: boolean
   linkAction: LinkGridBookingAction
   unlinkAction: UnlinkBookingAction
   /** Equipos guardados (Sprint 2): `null` sin sesión o si todavía no se armaron. */
@@ -141,7 +148,7 @@ type Promoted = { names: string[]; quota: string; message: string }
 
 /**
  * La cancha (maqueta 1): el partido del grupo por su link. Cabezal, cupo, Cancha/Lista, banco y el
- * dock de abajo ("Voy · Jugador" / "Arquero", "✓ Vas" / "Me bajo"). Se refresca al volver a la
+ * dock de abajo ("Voy · Jugador" / "Voy al arco", "✓ Vas" / "Me bajo"). Se refresca al volver a la
  * pestaña y después de cada acción propia (las actions revalidan la ruta).
  */
 export function MatchdayView(props: Props) {
@@ -165,7 +172,7 @@ export function MatchdayView(props: Props) {
       : null,
   )
   const [leaveOpen, setLeaveOpen] = useState(false)
-  const [shareOpen, setShareOpen] = useState(props.justCreated)
+  const [shareOpen, setShareOpen] = useState(props.justCreated || props.openShare === true)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [promoted, setPromoted] = useState<Promoted | null>(null)
   const [linkOpen, setLinkOpen] = useState(false)
@@ -259,6 +266,7 @@ export function MatchdayView(props: Props) {
     const timer = window.setTimeout(() => {
       dropUrlParam(props.intentParam)
       dropUrlParam('creado')
+      dropUrlParam('pasar')
       if (!props.autoJoinRole || !signedIn || autoStarted.current) return
       autoStarted.current = true
       // Se marca aunque ya esté adentro: la cookie de Google sigue viva y, después de un "Me bajo",
@@ -304,7 +312,8 @@ export function MatchdayView(props: Props) {
     if ('code' in res && res.code === 'welcome_required') {
       setClaimOpen(false)
       setJoinAfter(null)
-      setPendingCard({ kind: 'claim', entryId })
+      const name = roster.find((r) => r.entryId === entryId)?.displayName ?? props.nicknameDefault
+      setPendingCard({ kind: 'claim', entryId, name })
       return null
     }
     if ('code' in res && res.code === 'taken') {
@@ -335,7 +344,7 @@ export function MatchdayView(props: Props) {
             message: buildPromotedMessage({ ...match, ...counts }, res.promoted, props.shareUrl),
           }
           startTransition(() => setPromoted(next))
-        }
+        } else startTransition(() => setNotice('Listo, te bajaste.'))
       } catch (err) {
         unstable_rethrow(err)
         startTransition(() => setError(RIVAL_OFFLINE_MESSAGE))
@@ -400,7 +409,8 @@ export function MatchdayView(props: Props) {
 
   const me = roster.find((r) => r.isMe)
   const myGuests = roster.filter((r) => r.isMyGuest).length
-  const canAddGuest = canJoin && match.myStatus !== null && myGuests < MAX_GUESTS_PER_HOST
+  const mayAddGuests = canJoin && match.myStatus !== null
+  const canAddGuest = mayAddGuests && myGuests < MAX_GUESTS_PER_HOST
   const manageableGuests = roster.filter((r) => r.canRemove || r.canRevert)
   // Los que salen conmigo si me bajo (`rival_md_leave`): mis invitados sin reclamar.
   const leavingWithMe = roster.filter((r) => r.isMyGuest && !r.claimed).map((r) => r.displayName)
@@ -431,6 +441,19 @@ export function MatchdayView(props: Props) {
     teams !== null &&
     teamsUneven({ white: whiteTeam.map((s) => s.entryId), bib: bibTeam.map((s) => s.entryId) })
 
+  /** La hoja con los dos equipos para el grupo: al guardarlos y con "Pasar equipos". */
+  function shareTeams(white: MatchdayRosterEntry[], bib: MatchdayRosterEntry[]) {
+    const side = (list: MatchdayRosterEntry[]) =>
+      list.map((e) => ({ name: e.displayName, goalkeeper: e.role === 'goalkeeper' }))
+    setTeamsMessage(
+      buildTeamsMessage(
+        match,
+        { white: side(white), bib: side(bib), bench: bench.map((b) => b.displayName) },
+        props.shareUrl,
+      ),
+    )
+  }
+
   function closeTeams(result: TeamsEditorResult | null) {
     setTeamsOpen(false)
     if (!result) return
@@ -442,19 +465,9 @@ export function MatchdayView(props: Props) {
     const side = (ids: string[]) =>
       ids.flatMap((id) => {
         const e = byId.get(id)
-        return e ? [{ name: e.displayName, goalkeeper: e.role === 'goalkeeper' }] : []
+        return e ? [e] : []
       })
-    setTeamsMessage(
-      buildTeamsMessage(
-        match,
-        {
-          white: side(result.teams.white),
-          bib: side(result.teams.bib),
-          bench: bench.map((b) => b.displayName),
-        },
-        props.shareUrl,
-      ),
-    )
+    shareTeams(side(result.teams.white), side(result.teams.bib))
   }
   // Post-partido (entrega 3): con sesión. Cargar, pasada la hora; corregir, dentro de las 24 h.
   const result = signedIn ? props.result : null
@@ -466,6 +479,12 @@ export function MatchdayView(props: Props) {
     match.bookingState !== 'lost' &&
     past &&
     now.getTime() < resultOpensAt(match).getTime()
+
+  // Ya no se suma nadie: se jugó, o no se va a jugar. Sin "faltan 2", medidor ni lugares libres.
+  const lost = match.bookingState === 'lost'
+  const closed =
+    match.status !== 'open' || lost ? 'canceled' : past && !playing ? ('played' as const) : null
+  const shownStarters = closed ? Math.max(match.startersCount, 2) : match.maxStarters
 
   function closeResult(res: PostMatchResult | null) {
     setResultOpen(false)
@@ -503,7 +522,8 @@ export function MatchdayView(props: Props) {
       <MatchdayHead
         match={match}
         now={now}
-        canShare={open}
+        // Antes de entrar, pasar el link no es lo que vino a hacer.
+        canShare={open && signedIn && (match.myStatus !== null || match.canManage)}
         onShare={() => setShareOpen(true)}
         fijo={props.fijo ?? null}
         moved={turnChange?.kind === 'moved'}
@@ -525,13 +545,14 @@ export function MatchdayView(props: Props) {
         />
       ) : null}
       {/* Con el aviso de turno cancelado arriba, la nota de siempre repetiría lo mismo. */}
-      {turnChange?.kind === 'canceled' ? null : (
+      {turnChange?.kind === 'canceled' || (result && closed === 'played') ? null : (
         <MatchdayStatusNote
           match={match}
           past={past}
           playing={playing}
           canLink={canLink}
           canLoadResult={canResult}
+          canSearch={props.canSearch === true}
         />
       )}
 
@@ -557,7 +578,7 @@ export function MatchdayView(props: Props) {
       {myTeam ? (
         <p className="rs-mypill">
           <i className={myTeam === 'bib' ? 'rs-ring rs-ring--bib' : 'rs-ring rs-ring--white'} />
-          {myTeam === 'bib' ? 'Jugás con pechera' : 'Jugás sin pechera'}
+          {closed === 'played' ? 'Jugaste' : 'Jugás'} {myTeam === 'bib' ? 'con' : 'sin'} pechera
         </p>
       ) : null}
 
@@ -567,25 +588,45 @@ export function MatchdayView(props: Props) {
         canLink={canLink}
         onLink={() => setLinkOpen(true)}
         canTeams={canTeams}
-        teamsHighlight={full || teamsBroken}
+        teamsHighlight={(full && !teams) || teamsBroken}
+        hasTeams={teams !== null}
         onTeams={() => setTeamsOpen(true)}
+        onShareTeams={() => shareTeams(whiteTeam, bibTeam)}
         canAddGuest={canAddGuest}
-        canCancel={match.canManage && open}
+        guestsFull={mayAddGuests && !canAddGuest}
         onAddGuest={() => setGuestOpen(true)}
-        onCancel={() => setCancelOpen(true)}
       />
 
       {props.searchSlot}
 
       {teamsBroken ? <p className="rs-note">Cambió la lista. Rearmá los equipos.</p> : null}
 
-      <QuotaBar match={match} highlight={full && open} view={view} onView={setView} />
+      {/* Antes del dibujo: con la lista pegada, encontrarse es lo primero que hace el que llega. */}
+      {canClaim && (signedIn || !full) ? (
+        <ClaimPrompt
+          signedIn={signedIn}
+          hasClaimable={claimable.length > 0}
+          gate={props.entryGates?.claim ?? null}
+          onClaim={() => setClaimOpen(true)}
+        />
+      ) : null}
+
+      <QuotaBar
+        match={match}
+        highlight={full && open && !lost}
+        closed={closed}
+        view={view}
+        onView={setView}
+      />
+      {!signedIn && view === 'pitch' && match.startersCount > 0 ? (
+        <p className="rs-hint mb-2">Los nombres se ven al entrar.</p>
+      ) : null}
 
       {view === 'pitch' && teams ? (
         <TeamPitch
           white={whiteTeam}
           bib={bibTeam}
-          maxStarters={match.maxStarters}
+          maxStarters={shownStarters}
           rotating={rotating}
           lightsOn={full && match.status === 'open'}
           optionsFor={optionsFor}
@@ -593,7 +634,7 @@ export function MatchdayView(props: Props) {
       ) : view === 'pitch' ? (
         <Pitch
           starters={pitchStarters}
-          maxStarters={match.maxStarters}
+          maxStarters={shownStarters}
           rotating={rotating}
           lightsOn={full && match.status === 'open'}
           animate={animateLights}
@@ -604,7 +645,7 @@ export function MatchdayView(props: Props) {
           starters={starters}
           {...(teams ? { teamOf } : {})}
           anonCount={signedIn ? null : match.startersCount}
-          missing={missing}
+          missing={closed ? 0 : missing}
           optionsFor={optionsFor}
         />
       )}
@@ -641,15 +682,6 @@ export function MatchdayView(props: Props) {
           onRevert={(entry) => setChange({ entry, kind: 'revert' })}
         />
       ) : null}
-      {canClaim ? (
-        <ClaimPrompt
-          signedIn={signedIn}
-          hasClaimable={claimable.length > 0}
-          gate={props.entryGates?.claim ?? null}
-          onClaim={() => setClaimOpen(true)}
-        />
-      ) : null}
-
       {!signedIn && canJoin ? (
         <p className="rs-note">Entrás con Google o con tu mail. Es la misma cuenta de TurnoGol.</p>
       ) : null}
@@ -670,6 +702,18 @@ export function MatchdayView(props: Props) {
             }
           >
             Denunciar el nombre del grupo
+          </button>
+        </p>
+      ) : null}
+
+      {match.canManage && open ? (
+        <p className="mt-6 text-center">
+          <button
+            type="button"
+            className="rs-link rs-link--danger"
+            onClick={() => setCancelOpen(true)}
+          >
+            Cancelar partido
           </button>
         </p>
       ) : null}
@@ -695,11 +739,13 @@ export function MatchdayView(props: Props) {
         full={full}
         gkFull={gkFull}
         askFirst={claimable.length > 0}
+        played={past && match.status === 'open' && match.bookingState !== 'lost'}
+        lost={lost}
         pending={pending}
         entryGates={props.entryGates}
         myTeam={myTeam}
         onJoin={requestJoin}
-        onLeave={() => (leavingWithMe.length > 0 ? setLeaveOpen(true) : leave())}
+        onLeave={() => setLeaveOpen(true)}
       />
 
       <ShareSheet
@@ -712,9 +758,11 @@ export function MatchdayView(props: Props) {
       <NicknameSheet
         open={pendingCard !== null}
         onOpenChange={(o) => {
-          if (!o) setPendingCard(null)
+          if (o) return
+          setPendingCard(null)
+          setNotice('Todavía no estás anotado.')
         }}
-        defaultNickname={props.nicknameDefault}
+        defaultNickname={pendingCard?.kind === 'claim' ? pendingCard.name : props.nicknameDefault}
         submitLabel={cardSubmitLabel(pendingCard, full)}
         onSubmit={acceptCard}
       />
@@ -728,10 +776,12 @@ export function MatchdayView(props: Props) {
           onSubmit={addGuest}
         />
       ) : null}
-      <LeaveWithGuestsSheet
+      <LeaveSheet
         open={leaveOpen}
         onOpenChange={setLeaveOpen}
         guestNames={leavingWithMe}
+        onBench={match.myStatus === 'bench'}
+        hasBench={match.benchCount > 0}
         onConfirm={leave}
       />
       {/* Se desmonta al cerrar: la próxima vez arranca de la lista, no del "¿Sos X?" viejo. */}
@@ -887,7 +937,7 @@ export function MatchdayView(props: Props) {
 }
 
 function cardSubmitLabel(pending: PendingCard | null, full: boolean): string {
-  if (pending?.kind === 'claim') return 'Listo, reclamar mi lugar'
+  if (pending?.kind === 'claim') return 'Listo, es mi lugar'
   return full ? 'Listo, voy al banco' : 'Listo, voy'
 }
 

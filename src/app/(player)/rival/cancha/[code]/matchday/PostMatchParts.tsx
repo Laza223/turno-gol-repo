@@ -100,35 +100,40 @@ export function TeamsCheck({
       <h2 id="pm-teams">¿Jugaron así?</h2>
       <div className="rs-team-lists rs-team-lists--flat">
         {(['white', 'bib'] as const).map((side) => (
-          <ul key={side} aria-label={TEAM_LABEL[side]}>
-            {(side === 'white' ? white : bib).map((e) => (
-              <li key={e.entryId}>
-                <button
-                  type="button"
-                  className={cn('rs-team-row', selected === e.entryId && 'rs-pick--on')}
-                  aria-pressed={selected === e.entryId}
-                  onClick={() => onPick(e.entryId)}
-                >
-                  <b>
-                    <i
-                      aria-hidden="true"
-                      className={cn(
-                        'rs-ring',
-                        side === 'white' ? 'rs-ring--white' : 'rs-ring--bib',
-                      )}
-                    />
-                    {e.displayName}
-                  </b>
-                  {e.role === 'goalkeeper' ? <span>Arq</span> : null}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div key={side}>
+            <small className="rs-label" aria-hidden="true">
+              {TEAM_LABEL[side]}
+            </small>
+            <ul aria-label={TEAM_LABEL[side]}>
+              {(side === 'white' ? white : bib).map((e) => (
+                <li key={e.entryId}>
+                  <button
+                    type="button"
+                    className={cn('rs-team-row', selected === e.entryId && 'rs-pick--on')}
+                    aria-pressed={selected === e.entryId}
+                    onClick={() => onPick(e.entryId)}
+                  >
+                    <b>
+                      <i
+                        aria-hidden="true"
+                        className={cn(
+                          'rs-ring',
+                          side === 'white' ? 'rs-ring--white' : 'rs-ring--bib',
+                        )}
+                      />
+                      {e.displayName}
+                    </b>
+                    {e.role === 'goalkeeper' ? <span>Arq</span> : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
       </div>
       <p className="rs-guide" aria-live="polite">
         {selectedName
-          ? `Ahora tocá a quién cambiás por ${selectedName}.`
+          ? `Ahora tocá con quién cambiás a ${selectedName}.`
           : 'Si cambiaron en la cancha, tocá dos para cruzarlos.'}
       </p>
     </section>
@@ -154,6 +159,7 @@ export function BibPicker({
       <h2 id="pm-bib">
         Tocá los que jugaron con pechera · {bib} de {half}
       </h2>
+      <p className="rs-hint">Si no te acordás, dejalo así y se guarda solo el marcador.</p>
       <div className="rs-tapgrid">
         {played.map((e) => {
           const on = sideOf(e.entryId) === 'bib'
@@ -215,7 +221,7 @@ export function AttendanceCard({
   )
 }
 
-/** Goles de un lado (3C): uno por jugador más "Gol en contra", con el tope del marcador. */
+/** Goles de un lado (3C): uno por jugador más "Gol en contra". Si pasan el marcador, lo suben. */
 export function SideGoals({
   side,
   members,
@@ -233,12 +239,13 @@ export function SideGoals({
   score: number
   onBump: (entryId: string | null, delta: 1 | -1) => void
 }) {
-  const canAdd = loaded < score
+  const canAdd = loaded < score || score < MAX_SCORE
   const full = loaded === score && score > 0
   return (
     <div className="rs-goals">
       <p className={cn('rs-gcount', full && 'rs-gcount--ok')}>
-        {TEAM_LABEL[side]} · {loaded} de {score} {full ? '✓' : 'cargados'}
+        {TEAM_LABEL[side]}
+        {score > 0 ? ` · ${loaded} de ${score} ${full ? '✓' : 'cargados'}` : null}
       </p>
       <ul>
         {members.map((e) => (

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, type ReactNode } from 'react'
 import { matchdayDayTime, matchdayHeadline } from '@/modules/rival/matchday-display'
 import { RIVAL_REPORT_REASONS, type RivalReportReason } from '@/modules/rival/rival.schema'
-import { searchTitle } from '@/modules/rival/search-display'
+import { searchDayLabel, searchTitle } from '@/modules/rival/search-display'
 import type { SearchPublic, SearchRole } from '@/modules/rival/search.types'
 import { ClubCrest } from '../../club/ClubArt'
 import { PersonMenuSheet, type SafetyActions } from '../../safety/PersonSheets'
@@ -16,6 +16,7 @@ import type {
   WithdrawApplicationAction,
 } from '../../search-actions'
 import { NicknameSheet } from '../../stadium/NicknameSheet'
+import { BackLink } from '../../stadium/BackLink'
 import { RivalLogo } from '../../stadium/RivalLogo'
 import { SheetError, useSheetAction } from '../../stadium/sheet-action'
 import { StadiumSheet } from '../../stadium/StadiumSheet'
@@ -70,7 +71,10 @@ export function SearchView(props: Props) {
   return (
     <main className="rs-screen pb-40">
       <header className="rs-top">
-        <RivalLogo />
+        <div className="flex items-center gap-2">
+          <BackLink />
+          <RivalLogo />
+        </div>
       </header>
       {state === 'over' || state === 'gone' ? (
         <ClosedSearch {...props} state={state} />
@@ -90,7 +94,7 @@ function PublisherOptions({ id, safety }: { id: string; safety: SafetyActions })
   return (
     <>
       <p className="mt-4 text-center">
-        <button type="button" className="rs-link" onClick={() => setOpen(true)}>
+        <button type="button" className="rs-link rs-link--quiet" onClick={() => setOpen(true)}>
           Denunciar o bloquear a quien publicó
         </button>
       </p>
@@ -107,6 +111,12 @@ function PublisherOptions({ id, safety }: { id: string; safety: SafetyActions })
 
 const whereOf = (s: SearchPublic) =>
   `${matchdayDayTime(s.startsAt)} · ${s.tenantName} · Fútbol ${s.format}`
+
+/** Con el "Hoy" o "Mañana" de la lista, para no hacer la cuenta. */
+const whenOf = (s: SearchPublic, now: Date) => {
+  const label = searchDayLabel(s.startsAt, now)
+  return label === 'Hoy' || label === 'Mañana' ? `${label} · ${whereOf(s)}` : whereOf(s)
+}
 
 function ClosedSearch({ state, search, canBrowse, now }: Props & { state: 'over' | 'gone' }) {
   if (state === 'over') {
@@ -133,11 +143,18 @@ function ClosedSearch({ state, search, canBrowse, now }: Props & { state: 'over'
       <h1 className="rs-h1">Ese lugar ya no está</h1>
       <p>{whereOf(search)}</p>
       <div className="grid gap-2">
-        <Link href={canBrowse ? '/rival/avisos' : '/rival'} className="rs-cta">
-          {canBrowse ? 'Ver otros avisos' : 'Ver partidos abiertos'}
-        </Link>
+        <BrowseLink canBrowse={canBrowse} className="rs-cta" />
       </div>
     </div>
+  )
+}
+
+/** La salida del aviso: la lista que le toca a cada uno. */
+function BrowseLink({ canBrowse, className }: { canBrowse: boolean; className: string }) {
+  return (
+    <Link href={canBrowse ? '/rival/avisos' : '/rival'} className={className}>
+      {canBrowse ? 'Ver otros avisos' : 'Ver partidos abiertos'}
+    </Link>
   )
 }
 
@@ -162,7 +179,7 @@ function LiveSearch(props: Props & { state: LiveState }) {
         ) : null}
       </div>
       <h1 className="rs-h1">{headlineOf(state, search, now)}</h1>
-      <p className="rs-when">{whereOf(search)}</p>
+      <p className="rs-when">{search.rival ? whereOf(search) : whenOf(search, now)}</p>
       {search.club ? (
         <div className="rs-search-club">
           <ClubCrest look={search.club.look} size={64} />
@@ -229,10 +246,11 @@ function Body(props: Props & { state: State }) {
           <p>Quien armó el partido tiene que aceptarte. Si quedás, te avisamos por mail.</p>
         </div>
         <SheetError error={act.error} />
-        <div className="mt-4 grid gap-2.5">
+        <div className="mt-4 grid justify-items-center gap-2.5">
+          <BrowseLink canBrowse={props.canBrowse} className="rs-cta w-full" />
           <button
             type="button"
-            className="rs-ghost"
+            className="rs-link"
             disabled={act.pending}
             onClick={() =>
               act.run(
@@ -258,10 +276,10 @@ function choicesOf(search: SearchPublic): Choice[] {
   const both = search.needPlayers > 0 && search.needGoalkeeper
   const out: Choice[] = []
   if (search.needPlayers > 0) {
-    out.push({ role: 'field', label: both ? 'De jugador' : 'Postularme de jugador' })
+    out.push({ role: 'field', label: both ? 'Ir de jugador' : 'Postularme de jugador' })
   }
   if (search.needGoalkeeper) {
-    out.push({ role: 'goalkeeper', label: both ? 'De arquero' : 'Postularme de arquero' })
+    out.push({ role: 'goalkeeper', label: both ? 'Ir de arquero' : 'Postularme de arquero' })
   }
   return out
 }
@@ -271,12 +289,12 @@ function applyNote(search: SearchPublic, blocked: boolean): string {
     return 'Quien armó el partido va a ver tu apodo, tu foto si tenés una, el puesto y cuántos partidos jugaste en los últimos 12 meses. Si te acepta, entrás al partido y te pasamos su WhatsApp.'
   }
   return blocked
-    ? 'Lo acepta el capitán o el subcapitán de un club con 5 jugadores o más.'
+    ? 'Para jugarles tenés que ser capitán o subcapitán de un club con 5 jugadores o más.'
     : 'Su capitán va a ver el nombre y el escudo de tu club y tu apodo. Si acepta, te pasamos su WhatsApp.'
 }
 
 /** El aviso abierto: qué se comparte, el botón y "Denunciar aviso". */
-function ApplyBlock({ search, id, signedIn, gates, nickname, actions }: Props) {
+function ApplyBlock({ search, id, signedIn, gates, nickname, actions, canBrowse }: Props) {
   const router = useRouter()
   const send = useSheetAction()
   const [askCard, setAskCard] = useState<{ role: SearchRole | null } | null>(null)
@@ -300,17 +318,20 @@ function ApplyBlock({ search, id, signedIn, gates, nickname, actions }: Props) {
   return (
     <>
       {search.rival ? null : (
-        <p className="rs-hero-quota">
+        <p className="rs-hero-quota mt-3">
           <span>
             <strong>{search.startersCount}</strong> de {search.maxStarters} van
           </span>
         </p>
       )}
       <p className="rs-note text-left">{applyNote(search, blocked)}</p>
+      {blocked ? <BrowseLink canBrowse={canBrowse} className="rs-cta mt-4 w-full" /> : null}
       {signedIn ? (
-        <button type="button" className="rs-link mt-4" onClick={() => setReport(true)}>
-          Denunciar aviso
-        </button>
+        <p className="mt-10 text-center">
+          <button type="button" className="rs-link rs-link--quiet" onClick={() => setReport(true)}>
+            Denunciar aviso
+          </button>
+        </p>
       ) : null}
 
       {blocked ? null : (
@@ -331,7 +352,7 @@ function ApplyBlock({ search, id, signedIn, gates, nickname, actions }: Props) {
                   aria-busy={send.pending}
                   onClick={() => apply(c.role)}
                 >
-                  {c.label}
+                  {send.pending ? 'Enviando…' : c.label}
                 </button>
               ))}
           </div>

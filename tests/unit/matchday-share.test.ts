@@ -24,9 +24,8 @@ describe('texto para el grupo', () => {
   it('con turno reservado (plantilla 1): complejo, cancha, día, hora y cupo, sin precios', () => {
     expect(buildMatchdayInviteMessage(base, URL_)).toBe(
       [
-        '⚽ *Martes 21:00 · Complejo Norte*',
+        '⚽ *Martes 15/12 · 21:00*',
         '📍 Complejo Norte · Cancha 2 (F5)',
-        '🗓️ Martes 15/12 · 21:00',
         'Ya estamos 1/10. Confirmá con "Voy" acá:',
         URL_,
       ].join('\n'),
@@ -42,21 +41,21 @@ describe('texto para el grupo', () => {
     expect(without.split('\n').at(-2)).toBe(ask)
     expect(buildMatchdayInviteMessage(base, URL_)).not.toContain('lista')
   })
-  it('un Fijo se titula con su nombre', () => {
+  it('un Fijo con el nombre automático se titula con el día, sin repetir complejo ni hora', () => {
     expect(
       buildMatchdayInviteMessage({ ...base, fijoName: 'Martes 21:00 · Complejo Norte' }, URL_),
-    ).toMatch(/^⚽ \*Martes 21:00 · Complejo Norte\*/)
+    ).toMatch(/^⚽ \*Martes 15\/12 · 21:00\*\n📍 Complejo Norte/)
   })
   it('una fecha en otro horario no se titula con el día y la hora del grupo', () => {
     const msg = buildMatchdayInviteMessage(
       { ...base, fijoName: 'Viernes 21:00 · Complejo Norte' },
       URL_,
     )
-    expect(msg).toMatch(/^⚽ \*Martes 21:00 · Complejo Norte\*/)
+    expect(msg).toMatch(/^⚽ \*Martes 15\/12 · 21:00\*/)
     expect(msg).not.toContain('Viernes')
     // El nombre propio se queda, sea el horario que sea.
     expect(buildMatchdayInviteMessage({ ...base, fijoName: 'Los pibes' }, URL_)).toMatch(
-      /^⚽ \*Los pibes\*/,
+      /^⚽ \*Los pibes\*\n🗓️ Martes 15\/12 · 21:00\n📍/,
     )
   })
   it('sin turno (plantilla 3): no promete cancha', () => {

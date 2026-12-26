@@ -26,6 +26,7 @@ import { sanitizeNext } from '@/lib/safe-redirect'
 import { captureMessage } from '@/lib/sentry'
 import { enforce } from '@/shared/rate-limit'
 import { CURRENT_TERMS_VERSION, TERMS_REQUIRED_MESSAGE } from '@/shared/terms'
+import { uuid } from '@/shared/validation/primitives'
 import { echoFields } from '@/shared/forms/echo'
 import { nameFromEmail } from '@/shared/forms/name-from-email'
 import type { GateState } from '@/app/(public)/[slug]/reservar/actions'
@@ -36,9 +37,9 @@ import type { GateState } from '@/app/(public)/[slug]/reservar/actions'
  * intención es el del PARTIDO (`rival-intent.ts`) y no el de una reserva. El estado de la respuesta
  * es el mismo `GateState`, así que el `LoginGate` no se entera de cuál de los flujos lo llama.
  *
- * Solo "Voy" y "Reclamar mi lugar" (`/rival/p/<code>`) llevan el vínculo firmado y puede sumarse solo al volver. Armar y
- * pedir sumarme crean la cuenta igual (clickwrap +18) y vuelven a su pantalla SIN vínculo: el toque
- * que sigue es del jugador.
+ * Solo "Voy" y "Reclamar mi lugar" (`/rival/p/<code>`) llevan el vínculo firmado y puede sumarse solo al volver. Armar,
+ * pedir sumarme, fichar en un club y activar el aviso crean la cuenta igual (clickwrap +18) y vuelven a su
+ * pantalla SIN vínculo: el toque que sigue es del jugador.
  */
 
 const INVALID_MATCH = 'El link del partido no es válido.'
@@ -57,9 +58,10 @@ type GateTarget = {
 
 /**
  * Del `next` del form al destino, o `null` si no es `/rival/p/<code>` (código válido de 10 o de 12),
- * `/rival/nuevo` ni `/rival/partido/<uuid>`. El `next` se rearma desde el path: la query no viaja
- * (salvo `?rol=arquero` o `?reclamar=1` de un partido de 12, que van firmados en el vínculo y no
- * en la URL).
+ * `/rival/nuevo`, `/rival/partido/<uuid>`, `/rival/aviso/<uuid>`, `/rival/fichar/<token>` ni el
+ * tablón. El `next` se rearma desde el path: la query no viaja (salvo el complejo elegido en el
+ * tablón, y `?rol=arquero` o `?reclamar=1` de un partido de 12, que van firmados en el vínculo y
+ * no en la URL).
  */
 function targetFromNext(rawNext: unknown): GateTarget | null {
   const next = sanitizeNext(typeof rawNext === 'string' ? rawNext : null)
@@ -67,7 +69,11 @@ function targetFromNext(rawNext: unknown): GateTarget | null {
   const url = new URL(next, 'http://localhost')
   const path = url.pathname
   const [, , section, id] = path.split('/')
-  if (section === 'nuevo' || section === 'partido' || section === 'aviso') {
+  if (path === '/rival') {
+    const tenant = uuid.safeParse(url.searchParams.get('complejo'))
+    return { next: tenant.success ? `/rival?complejo=${tenant.data}` : path, code: null }
+  }
+  if (section === 'nuevo' || section === 'partido' || section === 'aviso' || section === 'fichar') {
     return { next: path, code: null }
   }
   if (section !== 'p') return null

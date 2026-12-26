@@ -83,7 +83,8 @@ export type ClubHistoryRow = {
 
 /** Hoy: los partidos de mi club que vienen y lo que falta cargar o confirmar. */
 export type ClubHomeRow = {
-  kind: 'match' | 'load' | 'confirm'
+  /** `playing`: se está jugando (migr. 151). */
+  kind: 'match' | 'playing' | 'load' | 'confirm'
   code: string
   startsAt: Date
   tenantName: string

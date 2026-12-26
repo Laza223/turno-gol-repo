@@ -8,10 +8,13 @@ export function SearchRows({
   items,
   now,
   withDay = false,
+  applied = [],
 }: {
   items: SearchListItem[]
   now: Date
   withDay?: boolean
+  /** Los `href` de los avisos a los que ya me postulé. */
+  applied?: readonly string[]
 }) {
   return (
     <ul>
@@ -29,6 +32,7 @@ export function SearchRows({
                   `Fútbol ${item.format}`,
                 ].join(' · ')}
               </small>
+              {applied.includes(item.href) ? <em>Te postulaste</em> : null}
             </span>
             <i aria-hidden="true">›</i>
           </Link>

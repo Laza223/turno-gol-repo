@@ -162,6 +162,8 @@ function SearchCard({
           <span className={cn('pa-tag', item.rival && 'ri-tag--neutral')}>
             {searchTitle(item, item.clubName)}
           </span>
+          {/* Un aviso solo se publica con turno reservado. */}
+          <StampBadge />
           <span className="ri-match__t">
             {formatLabel(item.format)} ·{' '}
             <span className="whitespace-nowrap">
@@ -198,24 +200,29 @@ export type BoardEntryProps = {
 
 function BoardAlert({
   alert,
+  entry,
   defaultTenantId,
 }: {
   alert: BoardAlertProps
+  entry: BoardEntryProps
   defaultTenantId?: string
 }) {
   return (
-    <AlertOptIn
-      tenants={alert.alertTenants}
-      signedIn={alert.signedIn}
-      subscribed={alert.subscribed}
-      defaultTenantId={defaultTenantId}
-      action={alert.subscribeAction}
-      unsubscribeAction={alert.unsubscribeAction}
-    />
+    <div id="avisame" className="scroll-mt-24">
+      <AlertOptIn
+        tenants={alert.alertTenants}
+        signedIn={alert.signedIn}
+        subscribed={alert.subscribed}
+        defaultTenantId={defaultTenantId}
+        action={alert.subscribeAction}
+        unsubscribeAction={alert.unsubscribeAction}
+        entry={entry}
+      />
+    </div>
   )
 }
 
-function EmptyBoard({ alert }: { alert: BoardAlertProps }) {
+function EmptyBoard({ alert, entry }: { alert: BoardAlertProps; entry: BoardEntryProps }) {
   return (
     <>
       <section className="rv-empty glass-painted rv-rise lg:mx-auto lg:w-full lg:max-w-lg">
@@ -224,7 +231,7 @@ function EmptyBoard({ alert }: { alert: BoardAlertProps }) {
           Cuando alguien publique uno, lo vas a ver acá. Mientras tanto, armá el tuyo.
         </p>
       </section>
-      {alert.alertTenants.length > 0 && <BoardAlert alert={alert} />}
+      {alert.alertTenants.length > 0 && <BoardAlert alert={alert} entry={entry} />}
     </>
   )
 }
@@ -266,14 +273,13 @@ export function BoardView({
   )
   // Un solo botón para armar (decisión del 2026-11-29): qué necesitás lo pregunta el paso 1 del form.
   // Sin sesión abre el ingreso de RIVAL, que vuelve a `/rival/nuevo`.
-  const arm = { label: 'Armar un partido', next: '/rival/nuevo' }
+  const arm = { label: 'Armar partido', next: '/rival/nuevo' }
   const armClass = cn(RIVAL_ACTION, 'md:w-auto')
   return (
     <RivalScreen>
       <header className="rv-rise">
         <p className="pa-eyebrow max-md:hidden">RIVAL powered by TurnoGol</p>
         <h1 className="rv-h1">Partidos</h1>
-        <p className="rv-sub">Armá tu partido o sumate a uno.</p>
       </header>
       {/* Las pestañas van bajo el título, en el mismo lugar que en Mis partidos. */}
       <RivalTabs current="tablon" />
@@ -298,7 +304,7 @@ export function BoardView({
       </div>
 
       {groups.length === 0 && selectedTenantId === null ? (
-        <EmptyBoard alert={alert} />
+        <EmptyBoard alert={alert} entry={entry} />
       ) : (
         <>
           {tenants.length > 0 && <TenantFilter tenants={tenants} selectedId={selectedTenantId} />}
@@ -311,6 +317,7 @@ export function BoardView({
                 <BoardAlert
                   key={selectedTenantId}
                   alert={alert}
+                  entry={entry}
                   defaultTenantId={selectedTenantId}
                 />
               )}
@@ -349,6 +356,15 @@ export function BoardView({
             <Link href={nextHref} className={cn(RIVAL_GHOST, 'w-full')}>
               Ver más partidos
             </Link>
+          )}
+          {/* Con partidos ajenos a la vista también se puede pedir aviso del complejo de uno. */}
+          {groups.length > 0 && alert.alertTenants.length > 0 && (
+            <BoardAlert
+              key={selectedTenantId ?? 'todos'}
+              alert={alert}
+              entry={entry}
+              {...(selectedTenantId ? { defaultTenantId: selectedTenantId } : {})}
+            />
           )}
         </>
       )}

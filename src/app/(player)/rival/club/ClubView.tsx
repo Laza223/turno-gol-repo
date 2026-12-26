@@ -4,7 +4,9 @@ import { SlidersHorizontalIcon, WhatsappLogoIcon } from '@phosphor-icons/react/s
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { useDismissibleHint } from '@/hooks/use-dismissible-hint'
+import { cn } from '@/lib/utils'
 import {
+  CLUB_FORMING_DAYS,
   CLUB_OFFICIAL_AT,
   CLUB_ROLE_LABEL,
   clubDayMonth,
@@ -12,7 +14,8 @@ import {
   daysUntil,
   formingMeterNote,
 } from '@/modules/rival/club-display'
-import type { ClubHistoryRow } from '@/modules/rival/club-match.types'
+import type { ClubHistoryRow, ClubHomeRow } from '@/modules/rival/club-match.types'
+import { matchdayDayTime } from '@/modules/rival/matchday-display'
 import type { ClubMember, MyClub, MyClubState } from '@/modules/rival/club.types'
 import { DEFAULT_CLUB_LOOK, type ClubLook } from '@/modules/rival/club-visual'
 import type {
@@ -62,6 +65,8 @@ type Props = {
   inviteUrl: string | null
   /** Resultados oficiales del club (los últimos 12 meses). */
   history?: ClubHistoryRow[]
+  /** Los partidos del club que vienen y los resultados para cargar o confirmar. */
+  matches?: ClubHomeRow[]
   /** Puede armar un partido de club (capitán o subcapitán, oficial con 5 o más, en la lista). */
   canArmMatch?: boolean
   /** Bloquear y denunciar (Sprint 4). */
@@ -121,17 +126,15 @@ function NoClub({ state, now, myName, canFound }: Props) {
         </div>
         <Kicker tone="amber">{canFound ? 'Fundar · en espera' : 'Pase en espera'}</Kicker>
         <h1 className="rc-mega rc-mega--m">
-          {canFound ? 'Fundá tu club' : `Tu pase se habilita el ${clubDayMonth(shown)}`}
+          {canFound
+            ? `Podés fundar otro el ${clubDayMonth(shown)}`
+            : `Tu pase se habilita el ${clubDayMonth(shown)}`}
         </h1>
         <div className="rc-big-count">
           <b>{shownDays}</b>
           <span>
             {shownDays === 1 ? 'día' : 'días'}
-            <small>
-              {canFound
-                ? `Podés fundar otro desde el ${clubDayMonth(shown)}.`
-                : 'Saliste de un club oficial.'}
-            </small>
+            {canFound ? null : <small>Saliste de un club oficial.</small>}
           </span>
         </div>
         <p className="rc-fine rc-center">
@@ -141,13 +144,6 @@ function NoClub({ state, now, myName, canFound }: Props) {
               ? `Para fichar en otro club, desde el ${clubDayMonth(state.transferUntil ?? until)}.`
               : 'Ese día pedile el link al capitán y fichás con tu número.'}
         </p>
-        {canFound ? (
-          <div className="rs-dock">
-            <button type="button" className="rs-ghost" disabled>
-              Fundar club · desde el {clubDayMonth(shown)}
-            </button>
-          </div>
-        ) : null}
       </main>
     )
   }
@@ -163,7 +159,11 @@ function NoClub({ state, now, myName, canFound }: Props) {
       </div>
       <h1 className="rc-mega rc-mega--m">Fundá tu club</h1>
       <p className="rc-lead">
-        Nombre, escudo, camiseta y tu número. Con {CLUB_OFFICIAL_AT} fichados el club es oficial.
+        Un club es para jugarle a otros clubes. Tu grupo de siempre sigue en Mis Fijos.
+      </p>
+      <p className="rc-lead">
+        Nombre, escudo, camiseta y tu número. Después juntá {CLUB_OFFICIAL_AT} fichados en{' '}
+        {CLUB_FORMING_DAYS} días: ahí el club es oficial. Si no llegan, se cierra.
       </p>
       {canFound ? (
         <Link href="/rival/club/fundar" className="rs-cta mt-5 w-full">
@@ -191,6 +191,7 @@ function ClubHome({
   inviteUrl,
   actions,
   history = [],
+  matches = [],
   canArmMatch = false,
   safety,
 }: Props & { club: MyClub }) {
@@ -267,16 +268,25 @@ function ClubHome({
         </div>
       )}
 
-      {captain && inviteUrl && !club.invite?.paused && !official ? (
+      {matches.length > 0 ? <ClubMatches rows={matches} /> : null}
+
+      {captain && inviteUrl && !club.invite?.paused ? (
         <a
           href={clubShareHref(club.name, inviteUrl)}
           target="_blank"
           rel="noopener noreferrer"
-          className="rs-cta mt-4 w-full"
+          // Ya oficial lo principal es armar un partido.
+          className={cn('mt-4 w-full', official ? 'rs-ghost' : 'rs-cta')}
         >
           <WhatsappLogoIcon className="size-6" aria-hidden="true" />
           Pasar link para fichar
         </a>
+      ) : null}
+
+      {captain && club.invite?.paused ? (
+        <button type="button" className="rs-ghost mt-4 w-full" onClick={() => setStep('link')}>
+          El link para fichar está pausado · Activarlo
+        </button>
       ) : null}
 
       {canArmMatch ? (
@@ -392,6 +402,39 @@ function ClubHome({
         />
       ) : null}
     </main>
+  )
+}
+
+const CLUB_ROW_NOTE: Record<ClubHomeRow['kind'], string | null> = {
+  match: null,
+  playing: 'Se está jugando',
+  load: 'Falta cargar el resultado',
+  confirm: 'Confirmá el resultado',
+}
+
+/** Lo que viene y lo que falta cerrar: para quien no está en la lista de RIVAL, no hay otro lugar. */
+function ClubMatches({ rows }: { rows: ClubHomeRow[] }) {
+  return (
+    <ul className="mt-4" aria-label="Partidos del club">
+      {rows.map((r) => {
+        const lost = r.bookingState === 'lost'
+        const note = lost ? 'Turno cancelado' : CLUB_ROW_NOTE[r.kind]
+        return (
+          <li key={r.code}>
+            <Link href={`/rival/p/${r.code}`} className="rs-fijo-card">
+              <span>
+                <b>{matchdayDayTime(r.startsAt)}</b>
+                <small>
+                  {r.away ? `${r.home.name} vs ${r.away.name}` : 'Falta rival'} · {r.tenantName}
+                </small>
+                {note ? <em data-pending={lost || r.kind !== 'playing'}>{note}</em> : null}
+              </span>
+              <i aria-hidden="true">›</i>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

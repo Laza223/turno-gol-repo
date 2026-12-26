@@ -65,7 +65,7 @@ export function PublicBoardView({
 
         <section className="rv-panel glass-painted rv-rise">
           {showType && <p className="rv-h2">{type}</p>}
-          {/* Buscando rival el equipo completo no significa "Se juega": el titular es solo "Busca rival". */}
+          {/* Buscando rival el equipo completo no significa "Se juega": el titular es solo "Buscan rival". */}
           <ShirtGrid
             capacity={match.capacity}
             confirmed={match.confirmedCount}

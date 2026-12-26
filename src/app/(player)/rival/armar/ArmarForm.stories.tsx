@@ -164,8 +164,64 @@ export const SinTurno: Story = {
     await expect(c.getByRole('button', { name: 'Suelto' })).toHaveAttribute('aria-pressed', 'true')
     await expect(c.getByText('Complejo Norte')).toBeVisible()
     await expect(c.getByText(/Todavía sin turno reservado/)).toBeVisible()
+    // Nadie eligió la hora: el botón lo dice y no arma nada.
+    await expect(c.getByRole('button', { name: 'Elegí la hora' })).toBeDisabled()
+    await expect(hour(canvasElement, '19:00')).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(c.getByRole('button', { name: 'F7' }))
     await expect(max(canvasElement)).toHaveTextContent('14')
+  },
+}
+
+const otroComplejo = {
+  ...sinTurno.tenants[0]!,
+  id: '00000000-0000-4000-8000-0000000000a2',
+  name: 'Complejo Sur',
+}
+
+/** Dos complejos y ninguno conocido: no viene puesto el primero de la lista. */
+export const SinComplejoElegido: Story = {
+  args: { options: { ...sinTurno, tenants: [...sinTurno.tenants, otroComplejo] } },
+  play: async ({ canvasElement, args }) => {
+    const c = within(canvasElement)
+    await expect(c.getByRole('button', { name: 'Elegí el complejo' })).toBeDisabled()
+    await expect(c.queryByRole('group', { name: 'Hora' })).not.toBeInTheDocument()
+    await userEvent.selectOptions(c.getByLabelText('Complejo'), otroComplejo.id)
+    await expect(c.getByRole('button', { name: 'Elegí la hora' })).toBeDisabled()
+    await userEvent.click(hour(canvasElement, '21:00'))
+    // Recién con todo elegido busca el turno, y en ese complejo.
+    await waitFor(() =>
+      expect(args.findAction).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: otroComplejo.id, time: '21:00' }),
+      ),
+    )
+    await expect(args.findAction).toHaveBeenCalledTimes(1)
+    await expect(await c.findByRole('button', { name: /^Crear/ })).toBeEnabled()
+  },
+}
+
+/** Ya reservó antes: viene puesto ese complejo. */
+export const UltimoComplejo: Story = {
+  args: {
+    options: {
+      ...sinTurno,
+      tenants: [...sinTurno.tenants, otroComplejo],
+      lastTenantId: otroComplejo.id,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByLabelText('Complejo')).toHaveValue(otroComplejo.id)
+  },
+}
+
+/** El complejo figura cerrado ese día: se avisa, y se puede seguir si la cancha está igual. */
+export const ComplejoCerrado: Story = {
+  args: {
+    options: { ...sinTurno, tenants: [{ ...sinTurno.tenants[0]!, closedDates: ['2026-12-14'] }] },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/Ese día el complejo figura cerrado/),
+    ).toBeVisible()
   },
 }
 
@@ -386,7 +442,7 @@ export const TopeDeBusquedas: Story = {
     options: sinTurno,
     findAction: fn<FindGridBookingAction>(async () => ({
       success: false,
-      error: 'Ya buscaste muchas veces hoy. Mañana podés vincular el turno desde el partido.',
+      error: 'Ya buscaste muchas veces hoy. Mañana podés buscar tu turno desde el partido.',
     })),
   },
   play: async ({ canvasElement }) => {
@@ -419,6 +475,7 @@ export const TocarMiLugar: Story = {
   args: { options: sinTurno },
   play: async ({ canvasElement, args }) => {
     const c = within(canvasElement)
+    await pickHour(canvasElement)
     await expect(c.getByRole('button', { name: 'Lugar 1, vos' })).toBeVisible()
     await userEvent.click(c.getByRole('button', { name: 'Lo armo pero no juego' }))
     await expect(c.queryByRole('button', { name: /, vos$/ })).not.toBeInTheDocument()
@@ -460,6 +517,7 @@ export const ListaEnLaCancha: Story = {
   args: { options: sinTurno },
   play: async (ctx) => {
     const { canvasElement, args } = ctx
+    await pickHour(canvasElement)
     await PegarLaLista.play!(ctx)
     await userEvent.click(screen.getByRole('button', { name: 'Sumar a los 9' }))
     const c = within(canvasElement)
@@ -485,6 +543,11 @@ export const ListaMasLarga: Story = {
     await userEvent.click(d.getByLabelText('La lista de WhatsApp'))
     await userEvent.paste('Ana, Beto, Caro, Dani, Edu, Fede, Gabi, Hugo, Ivo, Juan, Kevin')
     await expect(d.getByText(/Entran 9\. Quedaron 2 afuera\./)).toBeVisible()
+    // El botón queda a la vista aunque la lista sea larga.
+    const add = d.getByRole('button', { name: 'Sumar a los 9' })
+    await waitFor(() =>
+      expect(add.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
+    )
     await userEvent.click(d.getByRole('button', { name: 'Ana, juega' }))
     await expect(d.getByText(/Quedó 1 afuera\./)).toBeVisible()
   },
@@ -495,6 +558,7 @@ export const ListaQueAcompania: Story = {
   args: { options: sinTurno },
   play: async ({ canvasElement, args }) => {
     const c = within(canvasElement)
+    await pickHour(canvasElement)
     await userEvent.click(c.getByRole('button', { name: 'Lo armo pero no juego' }))
     await userEvent.click(c.getByRole('button', { name: /¿Ya tenés la lista\?/ }))
     const d = within(await screen.findByRole('dialog'))
@@ -536,6 +600,7 @@ export const RotamosElArco: Story = {
   args: { options: sinTurno },
   play: async ({ canvasElement, args }) => {
     const c = within(canvasElement)
+    await pickHour(canvasElement)
     await expect(c.getByRole('button', { name: 'Con arqueros' })).toHaveAttribute(
       'aria-pressed',
       'true',

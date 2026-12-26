@@ -45,7 +45,7 @@ export function PublishToBoard({
   unpublishAction,
 }: {
   matchId: string
-  /** `null` = sin publicar; si no, el tipo con el que aparece ("Faltan 3", "Busca rival"…). */
+  /** `null` = sin publicar; si no, el tipo con el que aparece ("Faltan 3", "Buscan rival"…). */
   boardLabel: string | null
   whatsappPrefill: string | null
   /** "Buscamos rival" solo con cupo = formato y sin capitán rival confirmado (spec §3). */

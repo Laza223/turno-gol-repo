@@ -50,8 +50,8 @@ export function StatusCard({
         capacity={match.capacity}
         confirmed={match.confirmedCount}
         ended={ended}
-        // Un equipo que busca rival todavía no sabe si se juega: el titular es "Busca rival".
-        headline={match.seeking === 'rival' ? 'Busca rival' : undefined}
+        // Un equipo que busca rival todavía no sabe si se juega: el titular es "Buscan rival".
+        headline={match.seeking === 'rival' ? 'Buscan rival' : undefined}
       />
     </section>
   )

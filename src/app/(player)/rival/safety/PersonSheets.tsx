@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { startTransition, useEffect, useRef, useState, type ReactNode } from 'react'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
@@ -48,13 +49,13 @@ export function DotsButton({ name, onClick }: { name: string; onClick: () => voi
   )
 }
 
-type Step = 'menu' | 'report' | 'block' | 'sent'
+type Step = 'menu' | 'report' | 'block' | 'sent' | 'blocked'
 
 /**
  * Cada paso monta su propia hoja, y la última no sabe qué botón abrió la primera: al cerrar todo,
  * el foco quedaba en `<body>`. Se guarda ese botón al abrir y se vuelve a él.
  */
-function useReturnFocus() {
+export function useReturnFocus() {
   const [origin] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
   const timer = useRef(0)
   useEffect(() => {
@@ -165,6 +166,7 @@ export function PersonMenuSheet({
   useReturnFocus()
   const [step, setStep] = useState<Step>('menu')
   const [naming, setNaming] = useState(false)
+  const [alsoBlocked, setAlsoBlocked] = useState(false)
   const { info, loadError } = usePersonInfo(person, safety?.info)
 
   const who = name ?? info?.nickname ?? ''
@@ -182,12 +184,16 @@ export function PersonMenuSheet({
         name={who}
         info={info}
         action={safety.report}
-        onSent={() => setStep('sent')}
+        onSent={(blocked) => {
+          setAlsoBlocked(blocked)
+          setStep('sent')
+        }}
         onClose={onClose}
       />
     )
   }
-  if (step === 'sent') return <SentSheet onClose={onClose} />
+  if (step === 'sent') return <SentSheet blocked={alsoBlocked} onClose={onClose} />
+  if (step === 'blocked') return <BlockedSheet name={who} onClose={onClose} />
   if (safety && step === 'block') {
     return (
       <BlockStep
@@ -195,6 +201,7 @@ export function PersonMenuSheet({
         name={who}
         action={safety.block}
         onBack={() => setStep('menu')}
+        onBlocked={() => setStep('blocked')}
         onClose={onClose}
       />
     )
@@ -203,6 +210,8 @@ export function PersonMenuSheet({
   return (
     <StadiumSheet open onOpenChange={close} title={who || 'Opciones'}>
       <div className="rs-stack">
+        {/* Primero lo del grupo o del club: es a lo que se entra casi siempre. */}
+        {extra}
         {safety ? (
           <SafetyItems
             info={info}
@@ -214,7 +223,6 @@ export function PersonMenuSheet({
           />
         ) : null}
         <SheetError error={loadError} />
-        {extra}
       </div>
     </StadiumSheet>
   )
@@ -267,7 +275,8 @@ function ReportStep({
   name: string
   info: PersonInfo
   action: ReportPersonAction
-  onSent: () => void
+  /** `true` si además quedó bloqueado. */
+  onSent: (blocked: boolean) => void
   onClose: () => void
 }) {
   const router = useRouter()
@@ -279,10 +288,11 @@ function ReportStep({
   function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!reason) return
+    const block = alsoBlock && !info.blockId
     send.run(
-      () => action({ target: person, reason, alsoBlock: alsoBlock && !info.blockId }),
+      () => action({ target: person, reason, alsoBlock: block }),
       () => {
-        startTransition(onSent)
+        startTransition(() => onSent(block))
         router.refresh()
       },
     )
@@ -295,6 +305,7 @@ function ReportStep({
         if (!o) onClose()
       }}
       title={`Denunciar a ${name}`}
+      description="La revisa TurnoGol. No le decimos quién la hizo."
     >
       <form onSubmit={submit} className="rs-stack">
         <fieldset>
@@ -341,7 +352,31 @@ function ReportStep({
   )
 }
 
-function SentSheet({ onClose }: { onClose: () => void }) {
+/** Bloqueado: sin esto la hoja se cerraba y la pantalla quedaba igual. */
+function BlockedSheet({ name, onClose }: { name: string; onClose: () => void }) {
+  return (
+    <StadiumSheet
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose()
+      }}
+      title={`Listo, bloqueaste a ${name}`}
+      description="No le avisamos. Si te arrepentís, lo desbloqueás desde tu lista."
+    >
+      <div className="rs-stack">
+        <button type="button" className="rs-cta" onClick={onClose}>
+          Listo
+        </button>
+        {/* Con link propio: quien no está en la lista no tiene la pestaña Perfil. */}
+        <Link href="/rival/perfil/bloqueados" className="rs-ghost text-center">
+          Ver a quién bloqueaste
+        </Link>
+      </div>
+    </StadiumSheet>
+  )
+}
+
+function SentSheet({ blocked = false, onClose }: { blocked?: boolean; onClose: () => void }) {
   return (
     <StadiumSheet
       open
@@ -349,7 +384,7 @@ function SentSheet({ onClose }: { onClose: () => void }) {
         if (!o) onClose()
       }}
       title="Recibimos tu denuncia"
-      description="La revisa TurnoGol. No le decimos quién la hizo."
+      description={`${blocked ? 'También quedó bloqueado. ' : ''}La revisa TurnoGol. No le decimos quién la hizo.`}
     >
       <div className="rs-stack">
         <p className="rs-hint">Si estás en peligro, llamá al 911.</p>
@@ -366,12 +401,14 @@ function BlockStep({
   name,
   action,
   onBack,
+  onBlocked,
   onClose,
 }: {
   person: PersonRef
   name: string
   action: BlockPersonAction
   onBack: () => void
+  onBlocked: () => void
   onClose: () => void
 }) {
   const router = useRouter()
@@ -386,7 +423,10 @@ function BlockStep({
       description="No ves sus avisos, no ve los tuyos y no se pueden postular uno al otro. No le avisamos."
     >
       <div className="rs-stack">
-        <p className="rs-hint">Si comparten un grupo o un club, los dos siguen ahí.</p>
+        <p className="rs-hint">
+          Si ya comparten un partido, un grupo o un club, los dos siguen ahí. En WhatsApp hay que
+          bloquear aparte.
+        </p>
         <SheetError error={act.error} />
         <button
           type="button"
@@ -397,7 +437,7 @@ function BlockStep({
             act.run(
               () => action(person),
               () => {
-                onClose()
+                startTransition(onBlocked)
                 router.refresh()
               },
             )

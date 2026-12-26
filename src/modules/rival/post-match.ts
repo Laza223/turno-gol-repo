@@ -35,6 +35,8 @@ export type PostMatchState = {
   ownGoalsWhite: number
   ownGoalsBib: number
   figuraEntryId: string | null
+  /** Goles que subieron el marcador al cargarlos: si se restan, el marcador vuelve atrás. */
+  raised: Record<TeamSide, number>
 }
 
 /** ¿Quien mira puede cargar el resultado ahora? (3A). Corregir lo dice `result.correctable`. */
@@ -72,6 +74,7 @@ export function initialPostMatch(
       ownGoalsWhite: result.ownGoalsWhite,
       ownGoalsBib: result.ownGoalsBib,
       figuraEntryId: result.figuraEntryId,
+      raised: { white: 0, bib: 0 },
     }
   }
   const side: Record<string, TeamSide> = {}
@@ -85,6 +88,7 @@ export function initialPostMatch(
     ownGoalsWhite: 0,
     ownGoalsBib: 0,
     figuraEntryId: null,
+    raised: { white: 0, bib: 0 },
   }
 }
 
@@ -110,11 +114,8 @@ export function goalsLoaded(starters: MatchdayRosterEntry[], s: PostMatchState, 
   return sideMembers(starters, s, side).reduce((n, e) => n + (s.goals[e.entryId] ?? 0), own)
 }
 
-/** ¿Se puede sumar un gol más de ese lado? Tope: el marcador. */
-function canAddGoal(starters: MatchdayRosterEntry[], s: PostMatchState, side: TeamSide) {
-  const score = side === 'white' ? s.whiteScore : s.bibScore
-  return goalsLoaded(starters, s, side) < score
-}
+const scoreOf = (s: PostMatchState, side: TeamSide) =>
+  side === 'white' ? s.whiteScore : s.bibScore
 
 /** Cambiar un marcador. Si baja por debajo de los goles cargados, se descargan desde el final. */
 export function setScore(
@@ -124,8 +125,9 @@ export function setScore(
   value: number,
 ): PostMatchState {
   const score = Math.max(0, Math.min(MAX_SCORE, value))
+  const raised = { ...s.raised, [side]: 0 }
   let next: PostMatchState =
-    side === 'white' ? { ...s, whiteScore: score } : { ...s, bibScore: score }
+    side === 'white' ? { ...s, raised, whiteScore: score } : { ...s, raised, bibScore: score }
   let over = goalsLoaded(starters, next, side) - score
   if (over <= 0) return next
   const goals = { ...next.goals }
@@ -146,15 +148,42 @@ export function setScore(
   return next
 }
 
+/**
+ * Si los goles cargados ya son los del marcador, uno más lo sube: cada gol se carga una sola vez.
+ * Restarlo lo baja solo si lo había subido él; un marcador puesto a mano no se toca.
+ */
+function followScore(
+  starters: MatchdayRosterEntry[],
+  s: PostMatchState,
+  side: TeamSide,
+  delta: 1 | -1,
+): PostMatchState | null {
+  const score = scoreOf(s, side)
+  if (goalsLoaded(starters, s, side) < score) return s
+  if (delta === 1 && score >= MAX_SCORE) return null
+  if (delta === -1 && s.raised[side] === 0) return s
+  return {
+    ...s,
+    [side === 'white' ? 'whiteScore' : 'bibScore']: score + delta,
+    raised: { ...s.raised, [side]: s.raised[side] + delta },
+  }
+}
+
 /** Sumar o restar un gol a un jugador (o un gol en contra a un lado, con `entryId = null`). */
 export function bumpGoal(
   starters: MatchdayRosterEntry[],
-  s: PostMatchState,
+  prev: PostMatchState,
   side: TeamSide,
   entryId: string | null,
   delta: 1 | -1,
 ): PostMatchState {
-  if (delta === 1 && !canAddGoal(starters, s, side)) return s
+  const had =
+    entryId === null
+      ? prev[side === 'white' ? 'ownGoalsWhite' : 'ownGoalsBib']
+      : (prev.goals[entryId] ?? 0)
+  if (delta === -1 && had === 0) return prev
+  const s = followScore(starters, prev, side, delta)
+  if (!s) return prev
   if (entryId === null) {
     const key = side === 'white' ? 'ownGoalsWhite' : 'ownGoalsBib'
     return { ...s, [key]: Math.max(0, s[key] + delta) }
@@ -248,18 +277,21 @@ export function postMatchChanged(a: PostMatchState, b: PostMatchState): boolean 
 function normalize(s: PostMatchState) {
   const sorted = <T>(o: Record<string, T>) =>
     Object.fromEntries(Object.entries(o).sort(([x], [y]) => x.localeCompare(y)))
-  return { ...s, side: sorted(s.side), goals: sorted(s.goals), removed: [...s.removed].sort() }
+  const { raised: _raised, ...rest } = s
+  return { ...rest, side: sorted(s.side), goals: sorted(s.goals), removed: [...s.removed].sort() }
 }
 
-/** "Nico 2, Fede 1 · Tincho 3" para La cancha (con sesión). Sin en contra con nombre. */
-export function scorersText(result: MatchdayResult, roster: MatchdayRosterEntry[]): string | null {
+/** Los goleadores de cada equipo ("Nico 2, Fede 1") para La cancha. Sin en contra con nombre. */
+export function scorersBySide(
+  result: MatchdayResult,
+  roster: MatchdayRosterEntry[],
+): Record<TeamSide, string | null> {
   const byId = new Map(roster.map((e) => [e.entryId, e.displayName]))
   const side = (ids: string[]) =>
     ids
       .filter((id) => (result.goals[id] ?? 0) > 0 && byId.has(id))
       .sort((a, b) => (result.goals[b] ?? 0) - (result.goals[a] ?? 0))
       .map((id) => `${byId.get(id)} ${result.goals[id]}`)
-      .join(', ')
-  const parts = [side(result.white), side(result.bib)].filter((p) => p.length > 0)
-  return parts.length > 0 ? parts.join(' · ') : null
+      .join(', ') || null
+  return { white: side(result.white), bib: side(result.bib) }
 }

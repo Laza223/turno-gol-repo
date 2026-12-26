@@ -152,7 +152,7 @@ export async function createClubMatchAction(_prev: Result, formData: FormData): 
       }
     }
   }
-  redirect(`/rival/p/${code}?creado=1`)
+  redirect(`/rival/p/${code}?creado=1`, 'replace')
 }
 
 export async function acceptClubMatchAction(code: string, token: string): Promise<Result> {
@@ -260,7 +260,7 @@ export async function proposeClubResultAction(
   }
 }
 
-/** "Sí, confirmar" con el marcador que se vio. Si cambió, `stale` y la vista muestra el nuevo. */
+/** "Confirmar resultado" con el marcador que se vio. Si cambió, `stale` y la vista muestra el nuevo. */
 export async function confirmClubResultAction(
   code: string,
   payload: ResultPayload,

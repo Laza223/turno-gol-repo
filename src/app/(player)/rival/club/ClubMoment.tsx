@@ -2,7 +2,12 @@
 
 import { WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
 import { useEffect, useRef } from 'react'
-import { CLUB_OFFICIAL_AT, daysLeftLabel, formingDeadline } from '@/modules/rival/club-display'
+import {
+  CLUB_FORMING_DAYS,
+  CLUB_OFFICIAL_AT,
+  daysLeftLabel,
+  formingDeadline,
+} from '@/modules/rival/club-display'
 import type { ClubLook } from '@/modules/rival/club-visual'
 import { ClubAtmosphere, ClubCrest, ClubKit, ClubMeter, Kicker } from './ClubArt'
 
@@ -53,7 +58,11 @@ export function ClubMoment({
         onClose()
       }}
     >
-      <main className="rs-screen rc-screen">
+      {/* Con dos botones el pie es más alto que el de siempre: sin este lugar tapaba el aviso. */}
+      <main
+        className="rs-screen rc-screen"
+        style={moment.kind === 'founded' ? { paddingBottom: 168 } : undefined}
+      >
         <ClubAtmosphere look={look} tone={gold ? 'gold' : 'club'} />
         <MomentHero look={look} moment={moment} />
         {moment.kind === 'founded' ? (
@@ -130,6 +139,9 @@ function Founded({
       <p className="rc-me-line">
         <b>Vos, capitán</b> · con la {moment.number}
       </p>
+      <p className="rc-lead mt-4">
+        Juntá {CLUB_OFFICIAL_AT} fichados en {CLUB_FORMING_DAYS} días o el club se cierra.
+      </p>
       <div className="rc-pcard">
         <p className="rc-count">
           <span>
@@ -140,8 +152,8 @@ function Founded({
         <ClubMeter total={CLUB_OFFICIAL_AT} on={1} />
       </div>
       <p className="rc-fine rc-center">
-        Con {CLUB_OFFICIAL_AT} fichados el club es oficial. Si no llegan en 14 días, el nombre queda
-        libre.
+        Con {CLUB_OFFICIAL_AT} el club es oficial y puede jugarle a otro. Si se cierra, el nombre
+        queda libre.
       </p>
     </>
   )

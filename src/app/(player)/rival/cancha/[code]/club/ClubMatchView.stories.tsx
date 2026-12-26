@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { ClubMatchPlayer, ClubMatchView as View } from '@/modules/rival/club-match.types'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import { StadiumRoot } from '../../../stadium/StadiumRoot'
@@ -152,10 +152,36 @@ export const ConRival: Story = {
     view: { ...view, away: { ...BRAVOS, signed: 3 }, rivalToken: null },
     roster: [...homeRoster, ...awayRoster],
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ canvasElement, args }) => {
     const c = within(canvasElement)
     await expect(c.getByRole('heading', { name: 'Van por Los Bravos' })).toBeVisible()
-    await expect(c.getByRole('button', { name: 'Me bajo' })).toBeVisible()
+    // Con 3 firmas por club alcanza: no avisa que faltan.
+    await userEvent.click(c.getByRole('button', { name: 'Me bajo' }))
+    await expect(
+      await screen.findByRole('dialog', { name: '¿Te bajás del partido?' }),
+    ).toBeVisible()
+    await expect(args.actions.leaveAction).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Sí, me bajo' }))
+    await waitFor(() => expect(args.actions.leaveAction).toHaveBeenCalledTimes(1))
+  },
+}
+
+/** Antes de la hora, con pocos anotados: avisa que así no va a contar. */
+export const FaltanAnotados: Story = {
+  args: {
+    view: {
+      ...view,
+      away: { ...BRAVOS, signed: 1 },
+      rivalToken: null,
+      // Todavía no se jugó: el resultado se carga una hora después de empezar.
+      resultFrom: new Date(STARTS.getTime() + 3_600_000),
+    },
+    roster: homeRoster,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByText(/Para que el resultado cuente, cada club necesita/),
+    ).toBeVisible()
   },
 }
 
@@ -171,7 +197,7 @@ export const CargarResultado: Story = {
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
     await userEvent.click(c.getByRole('button', { name: 'Cargar resultado' }))
-    await expect(await screen.findByRole('button', { name: 'Guardar y avisarle' })).toBeVisible()
+    await expect(await screen.findByRole('button', { name: 'Guardar resultado' })).toBeVisible()
   },
 }
 
@@ -201,6 +227,10 @@ export const SalioAsi: Story = {
     const c = within(canvasElement)
     await expect(c.getByRole('heading', { name: '¿Salió así?' })).toBeVisible()
     await expect(c.getByRole('button', { name: 'Corregir marcador' })).toBeVisible()
+    // El segundo paso dice que falta un toque: cerrarlo no confirma.
+    await userEvent.click(c.getByRole('button', { name: 'Sí, salió así' }))
+    const sheet = within(await screen.findByRole('dialog', { name: 'Falta un toque: 3 a 1' }))
+    await expect(sheet.getByRole('button', { name: 'Confirmar resultado' })).toBeEnabled()
   },
 }
 

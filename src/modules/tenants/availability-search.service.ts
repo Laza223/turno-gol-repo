@@ -1,10 +1,11 @@
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import { getWorkerDb } from '@/shared/db/client'
-import { tenants } from '@/shared/db/schema'
+import { tenantSubscriptions, tenants } from '@/shared/db/schema'
 import { readThroughAvailSearch } from '@/shared/cache/slots-cache'
 import { track, withSpan } from '@/shared/observability'
 import { generateSlots } from './public.service'
 import { SEARCHABLE_TENANT_STATUSES } from './search.service'
+import { canTakeOnlineBookings, publicBookingAdvanceDays } from './tenant.lifecycle'
 import type { OpeningHours, TenantSettings } from './tenant.types'
 import { bookingMinAdvanceHours } from './tenant.utils'
 import { SLOT_DURATION_MINUTES } from '@/shared/constants'
@@ -137,8 +138,11 @@ async function loadAvailableTenantIds({
       closedDates: tenants.closedDates,
       closesNextDay: tenants.closesNextDay,
       settings: tenants.settings,
+      status: tenants.status,
+      periodEnd: tenantSubscriptions.currentPeriodEnd,
     })
     .from(tenants)
+    .leftJoin(tenantSubscriptions, eq(tenantSubscriptions.tenantId, tenants.id))
     .where(
       and(
         inArray(tenants.status, SEARCHABLE_TENANT_STATUSES as never),
@@ -158,6 +162,8 @@ async function loadAvailableTenantIds({
   const startMins = timeToMins(time)
   const candidates: Array<{ id: string; timeEnd: string }> = []
   for (const row of rows) {
+    // Una baja no ofrece turnos posteriores a lo que ya pagó: la misma regla que la ficha.
+    if (!canTakeOnlineBookings(row.status, row.periodEnd)) continue
     const s = row.settings as TenantSettings
     const durationMins = SLOT_DURATION_MINUTES
     const matches = tenantMatchesRequestedSlot(
@@ -166,7 +172,11 @@ async function loadAvailableTenantIds({
         closedDates: (row.closedDates ?? []) as string[],
         closesNextDay: row.closesNextDay ?? false,
         durationMins,
-        bookingAdvanceDays: s.booking_advance_days ?? 6,
+        bookingAdvanceDays: publicBookingAdvanceDays(
+          s.booking_advance_days ?? 6,
+          row.status,
+          row.periodEnd,
+        ),
         minLeadMins: bookingMinAdvanceHours(s) * 60,
       },
       date,
@@ -333,8 +343,11 @@ async function loadFreeSlotPillsByTenant({
       closedDates: tenants.closedDates,
       closesNextDay: tenants.closesNextDay,
       settings: tenants.settings,
+      status: tenants.status,
+      periodEnd: tenantSubscriptions.currentPeriodEnd,
     })
     .from(tenants)
+    .leftJoin(tenantSubscriptions, eq(tenantSubscriptions.tenantId, tenants.id))
     .where(inArray(tenants.id, tenantIds))
 
   // Current time in ART. Argentina = UTC-3, no DST.
@@ -348,9 +361,15 @@ async function loadFreeSlotPillsByTenant({
   // todavía no pasaron. generateSlots los devuelve en el orden del día operativo.
   const candidates = new Map<string, { times: string[]; durationMins: number }>()
   for (const row of rows) {
+    if (!canTakeOnlineBookings(row.status, row.periodEnd)) continue
     const s = row.settings as TenantSettings
     const durationMins = SLOT_DURATION_MINUTES
-    if (date > addDays(now.nowDateStr, s.booking_advance_days ?? 6)) continue
+    const advanceDays = publicBookingAdvanceDays(
+      s.booking_advance_days ?? 6,
+      row.status,
+      row.periodEnd,
+    )
+    if (date > addDays(now.nowDateStr, advanceDays)) continue
     const [y, mo, d] = date.split('-').map(Number)
     const dayKey = DAY_KEYS[new Date(Date.UTC(y!, (mo ?? 1) - 1, d ?? 1)).getUTCDay()]!
     const dayHours = (row.openingHours as OpeningHours)[dayKey as keyof OpeningHours]

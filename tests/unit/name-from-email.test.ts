@@ -3,7 +3,7 @@ import { nameFromEmail } from '@/shared/forms/name-from-email'
 
 describe('nameFromEmail', () => {
   it('separa por punto, saca los dígitos y capitaliza', () => {
-    expect(nameFromEmail('lazaro.feijoo2004@gmail.com')).toBe('Lazaro Feijoo')
+    expect(nameFromEmail('martin.quiroga1998@example.com')).toBe('Martin Quiroga')
   })
 
   it('separa por guion bajo y guion', () => {

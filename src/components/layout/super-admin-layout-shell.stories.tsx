@@ -14,7 +14,7 @@ const meta = {
   },
   args: {
     userEmail: 'duenio@turnogol.app',
-    adminName: 'Lázaro Feijoo',
+    adminName: 'Martín Quiroga',
     signOut: NEVER_RESOLVES,
     children: (
       <div className="rounded-xl border border-dashed border-border p-8 text-sm text-muted-foreground">

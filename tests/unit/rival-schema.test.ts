@@ -230,7 +230,7 @@ describe('inviteCodeSchema', () => {
 
 describe('bienvenida en dos momentos y denuncias', () => {
   it('armar pide solo el nombre', () => {
-    expect(rivalIdentitySchema.parse({ firstName: ' Lazaro ' }).firstName).toBe('Lazaro')
+    expect(rivalIdentitySchema.parse({ firstName: ' Martin ' }).firstName).toBe('Martin')
     expect(rivalIdentitySchema.safeParse({ firstName: '   ' }).success).toBe(false)
     expect(rivalIdentitySchema.safeParse({}).success).toBe(false)
   })

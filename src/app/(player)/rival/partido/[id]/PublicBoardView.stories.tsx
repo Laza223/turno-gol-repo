@@ -129,7 +129,7 @@ export const ConSesionSinBienvenida: Story = {
     viewer: {
       kind: 'player',
       welcome: {
-        firstName: 'Lazaro',
+        firstName: 'Martin',
         position: null,
         zone: null,
         needs: { identity: true, profile: true, position: true },
@@ -140,7 +140,7 @@ export const ConSesionSinBienvenida: Story = {
     const canvas = within(canvasElement)
     // El verde abre la bienvenida con el mismo label; su botón acepta y pide en un toque.
     await userEvent.click(canvas.getByRole('button', { name: 'Quiero sumarme' }))
-    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Lazaro')
+    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Martin')
     await expect(canvas.getByText('Para sumarte, contanos quién sos.')).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: 'Quiero sumarme' }))
     await waitFor(() => expect(args.acceptAndRequestAction).toHaveBeenCalled())
@@ -156,7 +156,7 @@ export const ConSesionFaltaElPerfil: Story = {
     viewer: {
       kind: 'player',
       welcome: {
-        firstName: 'Lazaro',
+        firstName: 'Martin',
         position: null,
         zone: null,
         needs: { identity: false, profile: true, position: true },

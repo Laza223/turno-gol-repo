@@ -1,15 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { and, asc, eq, sql } from 'drizzle-orm'
-import { z } from 'zod'
 import { activityOf, loadTenantActivity } from '@/modules/billing/lifecycle-activity'
 import { comparable, normalizeProvince } from '@/modules/geo/normalize'
 import { searchLocalities } from '@/modules/geo/localities.service'
 import type { GeoLocality } from '@/modules/geo/geo.types'
-import {
-  wizardPricesSchema,
-  wizardProfileSchema,
-  wizardScheduleSchema,
-} from '@/modules/onboarding/onboarding.schema'
 import { createDraftTenant, type DraftIdentity } from '@/modules/sales/draft.service'
 import { SUPER_ADMIN_SALES_PATHS } from '@/modules/sales/draft-steps'
 import { revokeHandoff } from '@/modules/sales/handoff.service'
@@ -20,6 +14,7 @@ import type { SalesGate } from '@/server/sales/draft-actions'
 import { getWorkerDb, withDisposableWorkerDb } from '@/shared/db/client'
 import { staffUsers, systemAdmins, tenantStaffMembers, tenants } from '@/shared/db/schema'
 import { parseAllowlist } from '@/shared/security/email-allowlist'
+import type { SetterDraftInput } from './setter.schema'
 
 /**
  * La puerta del setter (docs/producto/vendedores-y-referidos.md): un servicio nuestro arma el
@@ -38,71 +33,6 @@ export function isSetterRequest(authorization: string | null): boolean {
   return timingSafeEqual(digest(authorization.slice('Bearer '.length)), digest(secret))
 }
 
-export const referenceSchema = z.string().trim().min(8).max(80)
-
-/** Lo que llega: JSON en snake_case y centavos, como toda la API. Lo valida cada paso del alta. */
-export const setterDraftSchema = z
-  .object({
-    reference: referenceSchema,
-    name: z.string(),
-    address: z.string(),
-    city: z.string(),
-    province: z.string(),
-    owner_email: z.string(),
-    open_hour: z.number(),
-    close_hour: z.number(),
-    cut_hour: z.number().optional(),
-    courts: z.array(
-      z.object({
-        format: z.number(),
-        count: z.number(),
-        day_price: z.number(),
-        night_price: z.number().optional(),
-      }),
-    ),
-    booking_intake: wizardProfileSchema.shape.bookingIntake,
-    has_fixed_teams: z.boolean(),
-    canteen_enabled: z.boolean(),
-  })
-  .transform((body) => ({
-    reference: body.reference,
-    name: body.name,
-    address: body.address,
-    city: body.city,
-    province: body.province,
-    ownerEmail: body.owner_email,
-    schedule: { openHour: body.open_hour, closeHour: body.close_hour },
-    prices: {
-      formats: body.courts.map((c) => ({
-        format: c.format,
-        count: c.count,
-        dayPrice: c.day_price,
-        ...(c.night_price !== undefined && { nightPrice: c.night_price }),
-      })),
-      ...(body.cut_hour !== undefined && { cutHour: body.cut_hour }),
-    },
-    profile: {
-      bookingIntake: body.booking_intake,
-      hasFixedTeams: body.has_fixed_teams,
-      canteenEnabled: body.canteen_enabled,
-    },
-  }))
-  .pipe(
-    z.object({
-      reference: z.string(),
-      name: z.string(),
-      address: z.string(),
-      city: z.string(),
-      province: z.string(),
-      ownerEmail: z.string(),
-      schedule: wizardScheduleSchema,
-      prices: wizardPricesSchema,
-      profile: wizardProfileSchema,
-    }),
-  )
-
-type SetterDraftInput = z.infer<typeof setterDraftSchema>
-
 /** UUID v8 (de contenido propio) a partir de la referencia: la misma referencia, el mismo complejo. */
 function tenantIdFor(reference: string): string {
   const bytes = createHash('sha256').update(`setter:${reference}`).digest().subarray(0, 16)
@@ -120,13 +50,13 @@ function tenantIdFor(reference: string): string {
 
 /** Actúa en nombre del super admin más viejo que sigue activo y en la lista. Sin ninguno, no hay puerta. */
 async function setterActor(): Promise<SalesActor | null> {
-  const allowlist = parseAllowlist(process.env.SYSTEM_ADMIN_EMAILS)
+  const allowlist = new Set(parseAllowlist(process.env.SYSTEM_ADMIN_EMAILS))
   const admins = await getWorkerDb()
     .select({ id: systemAdmins.id, email: systemAdmins.email })
     .from(systemAdmins)
     .where(eq(systemAdmins.status, 'active'))
     .orderBy(asc(systemAdmins.createdAt))
-  const admin = admins.find((a) => allowlist.includes(a.email.trim().toLowerCase()))
+  const admin = admins.find((a) => allowlist.has(a.email.trim().toLowerCase()))
   return admin ? { kind: 'system_admin', systemAdminId: admin.id, via: 'setter' } : null
 }
 

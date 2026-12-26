@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { captureException } from '@/lib/sentry'
-import { isSetterRequest, readSetterComplex, referenceSchema } from '@/server/integrations/setter'
+import { isSetterRequest, readSetterComplex } from '@/server/integrations/setter'
+import { referenceSchema } from '@/server/integrations/setter.schema'
 import { internal, notFound, unauthorized } from '@/shared/api-error'
 
 export const runtime = 'nodejs'

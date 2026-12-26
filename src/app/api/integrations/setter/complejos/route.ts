@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { captureException } from '@/lib/sentry'
-import { createSetterDraft, isSetterRequest, setterDraftSchema } from '@/server/integrations/setter'
+import { createSetterDraft, isSetterRequest } from '@/server/integrations/setter'
+import { setterDraftSchema } from '@/server/integrations/setter.schema'
 import {
   businessRule,
   conflict,

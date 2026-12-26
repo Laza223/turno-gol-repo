@@ -11,12 +11,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/shared/rate-limit/route-guard', () => ({ guard: mocks.guard }))
 vi.mock('@/lib/sentry', () => ({ captureException: mocks.capture }))
 vi.mock('@/server/integrations/setter', async (original) => ({
-  ...(await original<typeof import('@/server/integrations/setter')>()),
+  ...(await original<typeof Setter>()),
   createSetterDraft: mocks.create,
   readSetterComplex: mocks.read,
 }))
 
 import { POST } from '@/app/api/integrations/setter/complejos/route'
+import type * as Setter from '@/server/integrations/setter'
 import { GET } from '@/app/api/integrations/setter/complejos/[reference]/route'
 
 const SECRET = 'un-secreto-de-prueba-bien-largo-0123456789'

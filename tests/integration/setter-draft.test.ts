@@ -1,0 +1,228 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// La base queda real; se mockea el borde externo (Supabase Auth), Sentry y la caché de Next.
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('@/lib/sentry', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }))
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({
+    auth: {
+      admin: {
+        createUser: async () => ({
+          data: { user: { id: '7c1f3c4e-0000-4000-8000-000000000001' } },
+          error: null,
+        }),
+        deleteUser: async () => ({ data: {}, error: null }),
+      },
+    },
+  }),
+}))
+const saveFails = vi.hoisted(() => ({ on: false }))
+vi.mock('@/modules/onboarding/onboarding.service', async (original) => {
+  const real = await original<typeof OnboardingService>()
+  return {
+    ...real,
+    saveOnboardingProfile: async (...args: Parameters<typeof real.saveOnboardingProfile>) => {
+      if (saveFails.on) throw new Error('se cortó la base')
+      return real.saveOnboardingProfile(...args)
+    },
+  }
+})
+
+import type * as OnboardingService from '@/modules/onboarding/onboarding.service'
+import { closeSql } from '@/shared/db/client'
+import { discardDraftTenant } from '@/modules/sales/draft.service'
+import { claimHandoff, readHandoff } from '@/modules/sales/handoff.service'
+import { createSetterDraft, readSetterComplex } from '@/server/integrations/setter'
+import { adminSql } from '../helpers/admin-db'
+import { cleanupAll, createTestSystemAdmin, ensureRoles } from '../helpers/tenant'
+
+/**
+ * La puerta del setter arma un borrador real con los servicios del modo venta. Lo que se afirma:
+ * queda completo y entregable, repetir el pedido no crea otro ni toca uno ya aceptado, y un error
+ * nuestro no se le cuenta al dueño como un dato mal.
+ */
+
+const draft = (reference: string, over: Record<string, unknown> = {}) => ({
+  reference,
+  name: 'Complejo de Prueba',
+  address: 'Calle 1 123',
+  city: 'rosario',
+  province: 'santa fe',
+  schedule: { openHour: 17, closeHour: 1 },
+  prices: {
+    formats: [{ format: 5, count: 2, dayPrice: 4_000_000, nightPrice: 4_800_000 }],
+    cutHour: 20,
+  },
+  profile: { bookingIntake: 'whatsapp' as const, hasFixedTeams: true, canteenEnabled: false },
+  ownerEmail: 'dueno-setter@example.com',
+  ...over,
+})
+
+let admin: { id: string; email: string }
+
+beforeAll(async () => {
+  await ensureRoles(adminSql())
+  await cleanupAll(adminSql())
+  admin = await createTestSystemAdmin(adminSql())
+}, 30_000)
+
+beforeEach(() => {
+  saveFails.on = false
+  vi.stubEnv('SYSTEM_ADMIN_EMAILS', admin.email)
+})
+
+afterAll(async () => {
+  await cleanupAll(adminSql())
+  await closeSql()
+})
+
+const tokenOf = (link: string) => link.split('/').at(-1)!
+
+async function issued(reference: string, over: Record<string, unknown> = {}) {
+  const result = await createSetterDraft(draft(reference, over))
+  if (!result.ok) throw new Error(result.message)
+  return result
+}
+
+describe('createSetterDraft', () => {
+  it('arma el borrador completo, con la localidad oficial, y el link abre', async () => {
+    const { id, link } = await issued('charla-completa')
+    const [t] = await adminSql()<
+      {
+        status: string
+        city: string
+        province: string
+        approx: boolean
+        closes: boolean
+        courts: number
+        vias: string[]
+      }[]
+    >`
+      SELECT t.status::text AS status, t.city, t.province, t.location_is_approximate AS approx,
+             t.closes_next_day AS closes,
+             (SELECT count(*)::int FROM courts c WHERE c.tenant_id = t.id) AS courts,
+             ARRAY(SELECT a.metadata->>'via' FROM audit_logs a
+                   WHERE a.resource_id = t.id AND a.action LIKE 'sales.%') AS vias
+      FROM tenants t WHERE t.id = ${id}
+    `
+    expect(t).toEqual({
+      status: 'draft',
+      city: 'Rosario',
+      province: 'Santa Fe',
+      approx: true,
+      closes: true,
+      courts: 2,
+      vias: ['setter', 'setter'],
+    })
+    expect(await readHandoff(tokenOf(link))).toMatchObject({
+      state: 'open',
+      ownerEmail: 'dueno-setter@example.com',
+    })
+    expect(await readSetterComplex('charla-completa')).toEqual({
+      status: 'draft',
+      emailVerified: false,
+      fixedTeams: 0,
+      onlineBookings: 0,
+    })
+  }, 30_000)
+
+  it('repetir el pedido corrige el mismo borrador y el link anterior deja de valer', async () => {
+    const first = await issued('charla-repetida')
+    const second = await issued('charla-repetida', {
+      name: 'Nombre Corregido',
+      prices: { formats: [{ format: 7, count: 1, dayPrice: 6_000_000 }] },
+    })
+    expect(second.id).toBe(first.id)
+    const [t] = await adminSql()<{ name: string; courts: number }[]>`
+      SELECT t.name, (SELECT count(*)::int FROM courts c WHERE c.tenant_id = t.id) AS courts
+      FROM tenants t WHERE t.id = ${first.id}`
+    expect(t).toEqual({ name: 'Nombre Corregido', courts: 1 })
+    expect((await readHandoff(tokenOf(first.link))).state).toBe('gone')
+    expect((await readHandoff(tokenOf(second.link))).state).toBe('open')
+  }, 30_000)
+
+  it('dos pedidos iguales a la vez: un solo complejo, y el último link abre', async () => {
+    const results = await Promise.all([
+      createSetterDraft(draft('charla-doble')),
+      createSetterDraft(draft('charla-doble')),
+    ])
+    const links = results.map((r) => {
+      if (!r.ok) throw new Error(r.message)
+      return r
+    })
+    const ids = new Set(links.map((r) => r.id))
+    expect(ids.size).toBe(1)
+    const states = await Promise.all(links.map((r) => readHandoff(tokenOf(r.link))))
+    expect(states.map((s) => s.state).sort()).toEqual(['gone', 'open'])
+    const [{ n }] = await adminSql()<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM courts WHERE tenant_id = ${[...ids][0]!}`
+    expect(n).toBe(2)
+  }, 30_000)
+
+  it('una localidad que no existe en esa provincia se rechaza sin crear nada', async () => {
+    const result = await createSetterDraft(draft('charla-sin-lugar', { city: 'Rosarioo' }))
+    expect(result).toMatchObject({ ok: false, reason: 'rejected' })
+    expect(await readSetterComplex('charla-sin-lugar')).toBeNull()
+  })
+
+  it('un mail que no sirve se corrige repitiendo el pedido', async () => {
+    const bad = await createSetterDraft(draft('charla-mail', { ownerEmail: 'sin arroba' }))
+    expect(bad).toMatchObject({ ok: false, reason: 'rejected' })
+    expect((await issued('charla-mail')).ok).toBe(true)
+  }, 30_000)
+
+  it('si falla algo nuestro no le echa la culpa al dato, y repetir lo termina', async () => {
+    saveFails.on = true
+    expect(await createSetterDraft(draft('charla-corte'))).toMatchObject({
+      ok: false,
+      reason: 'unavailable',
+    })
+    saveFails.on = false
+    const { link } = await issued('charla-corte')
+    expect((await readHandoff(tokenOf(link))).state).toBe('open')
+  }, 30_000)
+
+  it('cuando el dueño lo acepta, el estado lo dice y ya no se puede corregir', async () => {
+    const { id, link } = await issued('charla-aceptada', { ownerEmail: 'acepta@example.com' })
+    const claim = await claimHandoff(tokenOf(link), {
+      firstName: 'Marcelo',
+      phone: '+54 341 555-1234',
+      password: 'una-clave-larga',
+    })
+    expect(claim.ok).toBe(true)
+    expect(await createSetterDraft(draft('charla-aceptada', { name: 'Otro' }))).toMatchObject({
+      ok: false,
+      reason: 'closed',
+    })
+    const [t] = await adminSql()<{ name: string; done: boolean }[]>`
+      SELECT name, (settings->>'onboarding_completed')::boolean AS done
+      FROM tenants WHERE id = ${id}`
+    expect(t).toEqual({ name: 'Complejo de Prueba', done: true })
+    expect(await readSetterComplex('charla-aceptada')).toMatchObject({
+      status: 'claimed',
+      emailVerified: false,
+    })
+    await adminSql()`UPDATE staff_users SET email_verified_at = now() WHERE email = 'acepta@example.com'`
+    expect((await readSetterComplex('charla-aceptada'))?.emailVerified).toBe(true)
+  }, 30_000)
+
+  it('un complejo que dejó de ser borrador no se toca más', async () => {
+    const { id } = await issued('charla-cerrada')
+    await discardDraftTenant(id, { kind: 'system_admin', systemAdminId: admin.id })
+    expect(await createSetterDraft(draft('charla-cerrada', { name: 'Otro' }))).toMatchObject({
+      ok: false,
+      reason: 'closed',
+    })
+    expect((await readSetterComplex('charla-cerrada'))?.status).toBe('discarded')
+    const [t] = await adminSql()<{ name: string }[]>`SELECT name FROM tenants WHERE id = ${id}`
+    expect(t?.name).toBe('Complejo de Prueba')
+  }, 30_000)
+
+  it('sin un super admin habilitado no crea nada', async () => {
+    vi.stubEnv('SYSTEM_ADMIN_EMAILS', 'otro@example.com')
+    expect(await createSetterDraft(draft('charla-sin-admin'))).toMatchObject({
+      ok: false,
+      reason: 'unavailable',
+    })
+  })
+})

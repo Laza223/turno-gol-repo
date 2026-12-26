@@ -9,7 +9,12 @@ import type { AuditEntry } from '@/shared/db/audit'
  * atribución: la crea el alta del borrador y nadie desde la web la puede cambiar.
  */
 export type SalesActor =
-  | { kind: 'system_admin'; systemAdminId: string }
+  | {
+      kind: 'system_admin'
+      systemAdminId: string
+      /** Lo hizo un sistema en su nombre, no una persona en el panel. Queda en la auditoría. */
+      via?: 'setter'
+    }
   | {
       kind: 'seller'
       sellerId: string
@@ -21,7 +26,11 @@ export function auditActor(
   actor: SalesActor,
 ): Pick<AuditEntry, 'actorId' | 'actorType' | 'metadata'> {
   return actor.kind === 'system_admin'
-    ? { actorId: actor.systemAdminId, actorType: 'system' }
+    ? {
+        actorId: actor.systemAdminId,
+        actorType: 'system',
+        ...(actor.via && { metadata: { via: actor.via } }),
+      }
     : { actorId: actor.staffUserId, actorType: 'staff', metadata: { seller_id: actor.sellerId } }
 }
 

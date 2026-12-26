@@ -216,10 +216,15 @@ function DraftSummary({
       {done >= 3 && (
         <Block
           title="Horario y precios"
-          changes={[
-            { href: paths.step(id, 3), label: 'Cambiar horario' },
-            ...(done >= 4 ? [{ href: paths.step(id, 4), label: 'Cambiar precios' }] : []),
-          ]}
+          changes={
+            // Sin horario guardado no hay a qué ponerle precio: se cargan los dos, en orden.
+            pending.length > 0
+              ? [{ href: paths.step(id, 3), label: 'Cargar horario y precios' }]
+              : [
+                  { href: paths.step(id, 3), label: 'Cambiar horario' },
+                  ...(done >= 4 ? [{ href: paths.step(id, 4), label: 'Cambiar precios' }] : []),
+                ]
+          }
         >
           <p>
             {pending.includes('hours')

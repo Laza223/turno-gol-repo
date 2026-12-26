@@ -49,7 +49,10 @@ import {
 import { updateHorariosAction } from '@/app/(admin)/settings/horarios/actions'
 import { DAY_KEYS } from '@/shared/time/week-days'
 import { getTenantById } from '@/modules/tenants/tenant.service'
-import { searchPublicTenants } from '@/modules/tenants/search.service'
+import { getPublicTenant } from '@/modules/tenants/public.service'
+import { listPublicCities, searchPublicTenants } from '@/modules/tenants/search.service'
+import { listSitemapTenants } from '@/modules/tenants/sitemap.service'
+import { revalidatePublicListings } from '@/shared/cache/public-listings'
 import { adminSql } from '../helpers/admin-db'
 import { cleanupAll, createTestSystemAdmin, ensureRoles } from '../helpers/tenant'
 
@@ -176,9 +179,16 @@ describe('createSetterDraft', () => {
       status: 'claimed',
       missing: ['hours', 'prices'],
     })
-    const listado = async () =>
-      (await searchPublicTenants({ city: 'Rosario' })).results.some((x) => x.id === id)
-    expect(await listado()).toBe(false)
+    // Ni en el buscador, ni en la lista de ciudades, ni en el sitemap. Su link abre y dice que
+    // todavía no toma reservas (`pendingSetup`).
+    const publico = async () => ({
+      buscador: (await searchPublicTenants({ city: 'Rosario' })).results.some((x) => x.id === id),
+      ciudades: (await listPublicCities()).length,
+      sitemap: (await listSitemapTenants()).some((x) => x.id === id),
+      pendiente: (await getPublicTenant((await getTenantById(id))!.slug))?.pendingSetup ?? false,
+    })
+    const antes = await publico()
+    expect(antes).toMatchObject({ buscador: false, sitemap: false, pendiente: true })
 
     // Carga las dos cosas en Horarios: abre, aparece, y no se pierde el resto de la configuración.
     owner.tenant = await getTenantById(id)
@@ -191,7 +201,12 @@ describe('createSetterDraft', () => {
       SELECT id FROM courts WHERE tenant_id = ${id}`
     for (const c of courtRows) form.set(`price_${c.id}`, '4000000')
     expect(await updateHorariosAction({ success: true }, form)).toEqual({ success: true })
-    expect(await state()).toMatchObject({ abiertos: 7, canchas: 2, reglas: 2 })
+    expect(await state()).toMatchObject({ abiertos: 7, canchas: 2 })
+    // El único precio que existe es el que puso él.
+    const precios = await adminSql()<{ precio: number }[]>`
+      SELECT DISTINCT (r->>'price')::int AS precio
+      FROM courts c, jsonb_array_elements(c.pricing->'rules') r WHERE c.tenant_id = ${id}`
+    expect(precios.map((r) => r.precio)).toEqual([4_000_000])
     const [saved] = await adminSql()<{ settings: Record<string, unknown> }[]>`
       SELECT settings FROM tenants WHERE id = ${id}`
     expect(saved!.settings).not.toHaveProperty('pending_setup')
@@ -200,7 +215,13 @@ describe('createSetterDraft', () => {
       booking_intake: 'whatsapp',
     })
     expect((await readSetterComplex('charla-sin-precio'))?.missing).toEqual([])
-    expect(await listado()).toBe(true)
+    expect(await publico()).toEqual({
+      buscador: true,
+      ciudades: antes.ciudades + 1,
+      sitemap: true,
+      pendiente: false,
+    })
+    expect(revalidatePublicListings).toHaveBeenCalled()
   }, 30_000)
 
   it('con el horario y sin el precio guarda el horario para mostrárselo, pero no abre', async () => {

@@ -21,7 +21,11 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ slug: st
     captureException(err)
     return internal('No se pudo procesar la solicitud.')
   }
-  if (!tenant || !isPublicProfileVisible(tenant.status, tenant.canceledPeriodEnd)) {
+  if (
+    !tenant ||
+    !isPublicProfileVisible(tenant.status, tenant.canceledPeriodEnd) ||
+    tenant.pendingSetup
+  ) {
     // Un complejo suspendido/bloqueado/dado de baja no debe exponer su perfil
     // público vía esta API (security scan F14 — mismo gate que availability).
     return NextResponse.json({ error: 'not_found' }, { status: 404 })

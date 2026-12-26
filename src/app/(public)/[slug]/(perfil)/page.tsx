@@ -51,7 +51,7 @@ export default async function PublicComplexPage(props: Props) {
 
   // Gate server-side: un complejo suspendido/dado de baja no expone su perfil.
   // Con ISR puede servirse stale hasta 300s tras el cambio de estado (aceptable).
-  if (!isPublicProfileVisible(tenant.status, tenant.canceledPeriodEnd)) {
+  if (!isPublicProfileVisible(tenant.status, tenant.canceledPeriodEnd) || tenant.pendingSetup) {
     return (
       <PortalResult icon={PauseCircleIcon} tone="neutral" title={tenant.name}>
         <p>Este complejo no está tomando reservas en este momento.</p>
@@ -151,7 +151,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
   const tenant = await getPublicTenant(params.slug)
   if (!tenant) return {}
-  if (!isPublicPortalIndexable(tenant.status)) {
+  if (!isPublicPortalIndexable(tenant.status) || tenant.pendingSetup) {
     return buildMetadata({
       title: tenant.name,
       description: `Reservá cancha de fútbol en ${tenant.name} (${tenant.city}). Mirá los horarios libres y confirmá online.`,

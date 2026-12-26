@@ -91,10 +91,13 @@ export function HorariosForm({
             </p>
             <ul className="space-y-2">
               {askPrices.map((court) => (
-                <li key={court.id} className="flex items-center justify-between gap-3">
+                <li
+                  key={court.id}
+                  className="grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-x-3"
+                >
                   <label
                     htmlFor={`horarios-precio-${court.id}`}
-                    className="min-w-0 truncate text-sm font-medium text-foreground"
+                    className="flex min-h-11 items-center text-sm font-medium text-foreground"
                   >
                     {court.name}
                   </label>
@@ -107,7 +110,7 @@ export function HorariosForm({
                     onValueChange={(cents) => setPrices((prev) => ({ ...prev, [court.id]: cents }))}
                     minCents={100}
                     required
-                    className="w-36"
+                    className="w-full"
                   />
                 </li>
               ))}

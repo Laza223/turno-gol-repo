@@ -27,3 +27,12 @@ export const FaltanLosDos: Story = {
 }
 
 export const FaltaElPrecio: Story = { args: { hours: false, prices: true } }
+
+/** En Horarios no se repite: la pantalla ya pide lo que falta. */
+export const EnHorarios: Story = {
+  args: { hours: true, prices: true },
+  parameters: { nextjs: { navigation: { pathname: '/settings/horarios' } } },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).queryByRole('status')).toBeNull()
+  },
+}

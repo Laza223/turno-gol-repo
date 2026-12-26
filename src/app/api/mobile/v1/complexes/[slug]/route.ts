@@ -50,7 +50,11 @@ export const GET = withMobileCache(
   withPublicApp(async (_req: NextRequest, context: Context) => {
     const parsed = slugSchema.safeParse((await context.params).slug)
     const tenant = parsed.success ? await getPublicTenant(parsed.data) : null
-    if (!tenant || !isPublicProfileVisible(tenant.status, tenant.canceledPeriodEnd)) {
+    if (
+      !tenant ||
+      !isPublicProfileVisible(tenant.status, tenant.canceledPeriodEnd) ||
+      tenant.pendingSetup
+    ) {
       return notFound(NOT_FOUND)
     }
 

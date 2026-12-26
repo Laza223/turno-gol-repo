@@ -35,7 +35,8 @@ async function pendingSetup(tenant: TenantRow) {
       .filter((c) => c.pricing.rules.length === 0)
       .map((c) => ({
         id: c.id,
-        name: c.name,
+        // Las canchas las armó otro: el dueño reconoce la suya por el tamaño.
+        name: `${c.name}, de ${c.format}`,
         suggestedCents: onboarding_draft_prices?.[String(c.format)]?.dayPrice ?? null,
       })),
   }

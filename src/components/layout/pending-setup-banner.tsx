@@ -1,11 +1,17 @@
+'use client'
+
 import Link from 'next/link'
-import { ClockIcon } from '@phosphor-icons/react/ssr'
+import { usePathname } from 'next/navigation'
+import { ClockIcon } from '@phosphor-icons/react'
 import { buttonVariants } from '@/components/ui/button'
 import { Notice } from '@/components/ui/notice'
 
+const HORARIOS = '/settings/horarios'
+
 /**
  * Al dueño le armaron el complejo sin saber su horario o cuánto cobra: hasta que lo cargue está
- * cerrado y nadie puede reservar. Los dos datos se completan juntos en Horarios.
+ * cerrado y nadie puede reservar. Los dos datos se completan juntos en Horarios, y ahí adentro el
+ * aviso no se muestra: la pantalla ya los está pidiendo.
  */
 export function PendingSetupBanner({
   hours,
@@ -16,7 +22,8 @@ export function PendingSetupBanner({
   /** Falta el precio de alguna cancha. */
   prices: boolean
 }) {
-  if (!hours && !prices) return null
+  const pathname = usePathname()
+  if ((!hours && !prices) || pathname === HORARIOS) return null
   const title =
     hours && prices
       ? 'Faltan tu horario y el precio de tus canchas.'
@@ -31,10 +38,7 @@ export function PendingSetupBanner({
       role="status"
       title={title}
       action={
-        <Link
-          href="/settings/horarios"
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
-        >
+        <Link href={HORARIOS} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
           Cargar
         </Link>
       }

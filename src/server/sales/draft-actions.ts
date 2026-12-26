@@ -193,16 +193,19 @@ export async function saveDraftSchedule(
 
   const { closesNextDay, ...openingHours } = parsed.data
   return saving('sales.draft.schedule', async () => {
-    await saveOnboardingSchedule(id, openingHours, closesNextDay, stepToStore(draft.settings, 3))
+    const step = stepToStore(draft.settings, 3)
     const pending = draft.settings.pending_setup
     if (pending) {
-      // Nació sin horario o sin precio: este horario reemplaza al que había dicho el dueño.
+      // Nació sin horario o sin precio: este horario reemplaza al que había dicho el dueño. Va antes
+      // de abrir los días: si se corta en el medio, el borrador ya no se puede entregar.
       const rest = pending.filter((x) => x !== 'hours')
       await updateTenantSettings(id, {
         onboarding_draft_hours: undefined,
         pending_setup: rest.length > 0 ? rest : undefined,
+        onboarding_step: step,
       })
     }
+    await saveOnboardingSchedule(id, openingHours, closesNextDay, step)
     revalidateSales(gate)
     return { success: true, next: gate.paths.afterStep(id, 3, draft.settings.onboarding_step ?? 1) }
   })

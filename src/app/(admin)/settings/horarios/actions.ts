@@ -178,6 +178,7 @@ export async function updateHorariosAction(
 
   revalidatePath('/settings/horarios')
   revalidatePath('/canchas')
+  revalidatePath(`/${tenant.slug}`)
   // Recién ahora aparece en el buscador.
   if (tenant.settings.pending_setup) revalidatePublicListings()
   return {

@@ -346,7 +346,7 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     const sql = getSql()
     const me = (await createTestPlayer(sql)).id
     const staff = await createTestStaffUser(sql)
-    await sql`UPDATE players SET phone = '+54 9 2323 55-0142' WHERE id = ${me}`
+    await sql`UPDATE players SET phone = '02323 15 550142' WHERE id = ${me}`
     const calls: string[] = []
     // Dos turnos suyos (uno con su número y otro con el de un amigo) y uno ajeno donde se anotó.
     for (const [playerId, digits] of [

@@ -4,6 +4,7 @@ import { withPlayer } from '@/server/middleware/with-player'
 import { notFound } from '@/shared/api-error'
 import { getWorkerSql } from '@/shared/db/client'
 import { players } from '@/shared/db/schema'
+import { toWhatsappDigits } from '@/lib/whatsapp'
 import { captureException, captureMessage } from '@/lib/sentry'
 
 export const dynamic = 'force-dynamic'
@@ -296,17 +297,21 @@ export const GET = withPlayer(async (_req, user, tx) => {
     `
     const contacts = await adminSql<Record<string, unknown>[]>`
       SELECT t.name AS complex_name, c.kind, c.starts_at AS match_starts_at,
-             k.whatsapp_digits AS whatsapp
+             k.whatsapp_digits AS whatsapp, p.phone AS account_phone
       FROM match_call_contacts k
       JOIN match_calls c ON c.id = k.call_id
       JOIN bookings b ON b.id = c.booking_id
       JOIN tenants t ON t.id = c.tenant_id
       JOIN players p ON p.id = b.player_id
       WHERE b.player_id = ${user.playerId}
-        AND right(k.whatsapp_digits, 8) = right(regexp_replace(p.phone, '[^0-9]', '', 'g'), 8)
       ORDER BY c.starts_at DESC
     `
-    matchCalls = { signups, my_number: contacts }
+    const mine = contacts.flatMap(({ account_phone, ...row }) =>
+      typeof account_phone === 'string' && toWhatsappDigits(account_phone) === row.whatsapp
+        ? [row]
+        : [],
+    )
+    matchCalls = { signups, my_number: mine }
   } catch (err) {
     captureException(err, { tags: { module: 'data-export', part: 'match_calls' } })
   }

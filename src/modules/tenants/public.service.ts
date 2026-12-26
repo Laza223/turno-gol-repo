@@ -234,7 +234,7 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     // Plan no activo (`trial_expired`) → la ficha no ofrece reservar: muestra el contacto.
     allowOnlineBooking: effectiveAllowOnlineBooking({
       status,
-      allowOnlineBookingSetting: s.allow_online_booking ?? true,
+      allowOnlineBookingSetting: (s.allow_online_booking ?? true) && !s.pending_setup?.length,
     }),
     // Con MP marcado como desconectado la reserva online entra sin seña
     // (decisión 2026-10-22, `depositUnpayable` en reservar/actions.ts): el

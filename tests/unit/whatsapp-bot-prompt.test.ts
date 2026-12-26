@@ -240,6 +240,20 @@ describe('buildStaticComplexContext', () => {
     expect(buildStaticComplexContext(makeTenant(), [])).toContain('- (sin canchas cargadas)')
   })
 
+  it('si el dueño no cargó su horario, no le dice al jugador que está cerrado', () => {
+    const hours = Object.fromEntries(
+      ALL_DAYS.map((day) => [day, { open: '08:00', close: '00:00', closed: true }]),
+    ) as PublicTenant['openingHours']
+    const cerrado = buildStaticComplexContext(makeTenant({ openingHours: hours }), [])
+    expect(cerrado).toContain('- Lunes: cerrado')
+    const pendiente = buildStaticComplexContext(
+      makeTenant({ openingHours: hours, pendingSetup: true }),
+      [],
+    )
+    expect(pendiente).not.toContain('- Lunes: cerrado')
+    expect(pendiente).toContain('El dueño todavía no los cargó')
+  })
+
   it('con closesNextDay incluye la aclaración operativa y sin closesNextDay no', () => {
     const withLate = buildStaticComplexContext(lateNight(), [])
     expect(withLate).toContain(

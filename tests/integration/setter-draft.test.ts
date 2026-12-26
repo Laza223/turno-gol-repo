@@ -34,6 +34,7 @@ vi.mock('@/modules/onboarding/onboarding.service', async (original) => {
   }
 })
 
+import { revalidatePath } from 'next/cache'
 import type * as OnboardingService from '@/modules/onboarding/onboarding.service'
 import { closeSql } from '@/shared/db/client'
 import { discardDraftTenant } from '@/modules/sales/draft.service'
@@ -222,6 +223,7 @@ describe('createSetterDraft', () => {
       pendiente: false,
     })
     expect(revalidatePublicListings).toHaveBeenCalled()
+    expect(revalidatePath).toHaveBeenCalledWith(`/${(await getTenantById(id))!.slug}`)
   }, 30_000)
 
   it('con el horario y sin el precio guarda el horario para mostrárselo, pero no abre', async () => {

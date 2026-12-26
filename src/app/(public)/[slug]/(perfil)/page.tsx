@@ -154,7 +154,9 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!isPublicPortalIndexable(tenant.status) || tenant.pendingSetup) {
     return buildMetadata({
       title: tenant.name,
-      description: `Reservá cancha de fútbol en ${tenant.name} (${tenant.city}). Mirá los horarios libres y confirmá online.`,
+      description: tenant.pendingSetup
+        ? `Cancha de fútbol en ${tenant.name} (${tenant.city}).`
+        : `Reservá cancha de fútbol en ${tenant.name} (${tenant.city}). Mirá los horarios libres y confirmá online.`,
       path: `/${tenant.slug}`,
       noIndex: true,
     })

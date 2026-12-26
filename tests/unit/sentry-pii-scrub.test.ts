@@ -176,6 +176,10 @@ describe('links con el secreto en el path', () => {
       '/auth/callback?next=%252Frival%252Fp%252FABCD234567&via=email',
       '/auth/callback?next=%252Frival%252Fp%252F[REDACTED]&via=email',
     ],
+    [
+      '/la-redonda/se-busca/11111111-2222-4333-8444-555555555555/mio/abc_DEF-123',
+      '/la-redonda/se-busca/11111111-2222-4333-8444-555555555555/mio/[REDACTED]',
+    ],
     ['/rival/p/ABCD234567?desafio=xyz_123', '/rival/p/[REDACTED]?desafio=[REDACTED]'],
     [
       '/ingresar?next=%2Frival%2Fp%2FABCD234567%3Fdesafio%3Dxyz_123%26rival_intent%3Daaa.bbb',

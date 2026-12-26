@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { REFERRAL_CODE_ALPHABET } from '@/modules/referrals/referral.schema'
 import {
   isBookingPath,
+  isMatchCallPath,
   isRivalPath,
   isRivalReturnPath,
   parseIntent,
@@ -35,6 +36,26 @@ describe('parseIntent', () => {
     expect(parseIntent('')).toBe('login')
     expect(parseIntent(null)).toBe('login')
     expect(parseIntent(undefined)).toBe('login')
+  })
+})
+
+describe('isMatchCallPath', () => {
+  const path = '/club-norte/se-busca/11111111-2222-4333-8444-555555555555'
+  it('true para el aviso de un complejo, con o sin query', () => {
+    expect(isMatchCallPath(path)).toBe(true)
+    expect(isMatchCallPath(`${path}?x=1`)).toBe(true)
+  })
+  it('false para el link privado de quien lo pidió y para cualquier otro destino', () => {
+    for (const other of [
+      `${path}/mio/abc`,
+      `${path}/`,
+      `//evil.com/se-busca/11111111-2222-4333-8444-555555555555`,
+      `/a/b${path}`,
+      '/club-norte/se-busca/x',
+      '/club-norte',
+    ]) {
+      expect(isMatchCallPath(other), other).toBe(false)
+    }
   })
 })
 

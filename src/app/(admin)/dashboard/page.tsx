@@ -37,6 +37,13 @@ import {
   listBookingChargesAction,
   voidBookingChargeAction,
 } from '@/app/(admin)/reservas/actions'
+import {
+  closeMatchCallAction,
+  getMatchCallDetailAction,
+  publishMatchCallAction,
+  trackMatchCallShareAction,
+} from '@/app/(admin)/grilla/match-call-actions'
+import { isMatchCallsEnabled } from '@/modules/match-calls/match-call.flags'
 import { getBookingEditDetailAction } from '@/app/(admin)/reservas/edit-detail-actions'
 import {
   settleAbonadoPeriodAction,
@@ -107,43 +114,49 @@ export default async function DashboardPage() {
   // solo falta el código para decidir del todo.
   const wantsReferralCode = isAdmin && !tenant.settings.referral_banner_dismissed_at
 
-  const [{ data, courts, dayBookings, earlierUnpaid }, checklistState, referralCode, storyDays] =
-    await Promise.all([
-      withTenantContext(tenant.id, async (tx) => {
-        // La cola de cobro sale del MISMO loader que la Grilla (`listDayGridBookings`):
-        // el "falta cobrar" de cada fila es el número de la Grilla, del detalle y de Caja.
-        const [hoy, courtRows, bookingRows, earlierRows] = await Promise.all([
-          getHoyData(tenant.id, tx, {
-            date,
-            cutoffMins,
-            openingHours: tenant.openingHours,
-            closedDates: tenant.closedDates,
-            closesNextDay: tenant.closesNextDay,
-            mpDisconnectedAt: tenant.mpDisconnectedAt,
-          }),
-          listCourts(tenant.id, tx),
-          listDayGridBookings(tenant.id, date, tx),
-          // Lo que se jugó en días anteriores y nadie cobró, con el mismo cálculo de
-          // saldo que Caja › Cuentas: Hoy lo muestra debajo de "Cobrar ahora".
-          listUnpaidGridBookingsBefore(tenant.id, date, tx, {
-            limit: EARLIER_UNPAID_LIMIT,
-            now,
-          }),
-        ])
-        return {
-          data: hoy,
-          courts: courtRows,
-          dayBookings: bookingRows,
-          earlierUnpaid: earlierRows,
-        }
-      }),
-      // El checklist de arranque es solo del dueño: al Encargado no se le pagan sus queries.
-      // Y si el dueño ya lo descartó tampoco: Hoy se refresca cada minuto y no tiene
-      // sentido consultar siete pasos para no dibujarlos.
-      wantsChecklist ? getChecklistState(tenant, tenant.settings, !!tenant.mpConnectedAt) : null,
-      wantsReferralCode ? getTenantReferralCode(tenant.id) : null,
-      getStoryShareAdvanceDays(tenant),
-    ])
+  const [
+    { data, courts, dayBookings, earlierUnpaid },
+    checklistState,
+    referralCode,
+    storyDays,
+    matchCallsEnabled,
+  ] = await Promise.all([
+    withTenantContext(tenant.id, async (tx) => {
+      // La cola de cobro sale del MISMO loader que la Grilla (`listDayGridBookings`):
+      // el "falta cobrar" de cada fila es el número de la Grilla, del detalle y de Caja.
+      const [hoy, courtRows, bookingRows, earlierRows] = await Promise.all([
+        getHoyData(tenant.id, tx, {
+          date,
+          cutoffMins,
+          openingHours: tenant.openingHours,
+          closedDates: tenant.closedDates,
+          closesNextDay: tenant.closesNextDay,
+          mpDisconnectedAt: tenant.mpDisconnectedAt,
+        }),
+        listCourts(tenant.id, tx),
+        listDayGridBookings(tenant.id, date, tx),
+        // Lo que se jugó en días anteriores y nadie cobró, con el mismo cálculo de
+        // saldo que Caja › Cuentas: Hoy lo muestra debajo de "Cobrar ahora".
+        listUnpaidGridBookingsBefore(tenant.id, date, tx, {
+          limit: EARLIER_UNPAID_LIMIT,
+          now,
+        }),
+      ])
+      return {
+        data: hoy,
+        courts: courtRows,
+        dayBookings: bookingRows,
+        earlierUnpaid: earlierRows,
+      }
+    }),
+    // El checklist de arranque es solo del dueño: al Encargado no se le pagan sus queries.
+    // Y si el dueño ya lo descartó tampoco: Hoy se refresca cada minuto y no tiene
+    // sentido consultar siete pasos para no dibujarlos.
+    wantsChecklist ? getChecklistState(tenant, tenant.settings, !!tenant.mpConnectedAt) : null,
+    wantsReferralCode ? getTenantReferralCode(tenant.id) : null,
+    getStoryShareAdvanceDays(tenant),
+    isMatchCallsEnabled(),
+  ])
 
   // Todos los pasos de la checklist, no solo 2 de 7 (bug: antes el complejo
   // podía dar "por terminado" el onboarding con canchas/horarios sin cargar).
@@ -273,6 +286,14 @@ export default async function DashboardPage() {
           }
           lateCancelHours={tenant.settings.late_cancel_hours ?? 0}
           actions={{
+            matchCall: matchCallsEnabled
+              ? {
+                  getDetailAction: getMatchCallDetailAction,
+                  publishAction: publishMatchCallAction,
+                  closeAction: closeMatchCallAction,
+                  trackShareAction: trackMatchCallShareAction,
+                }
+              : undefined,
             chargeDebtAction,
             writeOffBookingAction,
             undoWriteOffAction,

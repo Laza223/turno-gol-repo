@@ -3,6 +3,8 @@ import type { CancelReason } from '@/shared/cancel-reasons'
 import type { ChargeLine } from '@/components/admin/SplitPaymentFields'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import type { CourtRow } from '@/modules/courts/court.types'
+import type { MatchCallDetail } from '@/modules/match-calls/match-call.types'
+import type { PublishMatchCallInput } from '@/modules/match-calls/match-call.schema'
 import type { BookingConsumo } from '@/modules/canteen/canteen.types'
 import type {
   AbonadoBillingOverviewResult,
@@ -66,6 +68,16 @@ export type WriteOffActions = {
   undoWriteOffAction: (input: { bookingId: string }) => Promise<ActionResult>
 }
 
+/** "Buscar rival o jugadores" (migr. 150). Van juntas: sin ellas la opción no se ofrece. */
+export type MatchCallActions = {
+  getDetailAction: (bookingId: string) => Promise<ActionResult<{ detail: MatchCallDetail }>>
+  publishAction: (
+    input: PublishMatchCallInput,
+  ) => Promise<ActionResult<{ detail: MatchCallDetail }>>
+  closeAction: (callId: string) => Promise<ActionResult>
+  trackShareAction: (method: 'share' | 'download' | 'link' | 'requester') => Promise<ActionResult>
+}
+
 /** Lo que recibe cualquiera de las tres acciones que cobran un turno. */
 type TurnChargeInput = {
   bookingId: string
@@ -78,6 +90,7 @@ type TurnChargeInput = {
 }
 
 export type SlotPanelActions = Partial<WriteOffActions> & {
+  matchCall?: MatchCallActions
   /** Turno ya jugado con saldo: cobra lo que falta. Admite método mixto. */
   chargeDebtAction: (
     input: TurnChargeInput,

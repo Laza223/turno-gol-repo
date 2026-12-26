@@ -3,6 +3,7 @@ import { and, count, eq, lt, or, sql } from 'drizzle-orm'
 import { withTenant } from '@/server/middleware/with-tenant'
 import { abonados, bookings, bookingSettlements, courts, players } from '@/shared/db/schema'
 import { sumBookingChargesByBooking } from '@/app/(admin)/reservas/queries'
+import { openMatchCallsByBooking } from '@/modules/match-calls/match-call-badges'
 import { shownSettlementSql, summarizeBookingCharges } from '@/modules/bookings/booking.charges'
 import { artTodayStr } from '@/shared/dates/art'
 import type { NextRequest } from 'next/server'
@@ -118,6 +119,12 @@ export const GET = withTenant(
       tx,
     )
 
+    const matchCallByBooking = await openMatchCallsByBooking(
+      tenantId,
+      pageRows.map((r) => r.booking.id),
+      tx,
+    )
+
     const data = pageRows.map((r) => toApiRow(r))
 
     function toApiRow(r: (typeof pageRows)[number]) {
@@ -172,6 +179,7 @@ export const GET = withTenant(
         settlement_kind: r.settlementKind ?? null,
         settlement_origin: r.settlementOrigin ?? null,
         settlement_amount: r.settlementAmount ?? null,
+        match_call: matchCallByBooking.get(r.booking.id) ?? null,
       }
     }
 

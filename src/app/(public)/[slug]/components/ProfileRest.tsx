@@ -11,6 +11,7 @@ import type { OpenSearchItem } from '@/modules/rival/search.types'
 import type { PublicTournamentCard } from '@/modules/tournaments/tournament-public.service'
 import ComplexDetails from './ComplexDetails'
 import CourtTile from './CourtTile'
+import type { MatchCallFeedItem } from '@/modules/match-calls/match-call.types'
 import OpenMatches from './OpenMatches'
 import ReviewsSection from './ReviewsSection'
 import TenantGallery from './TenantGallery'
@@ -44,6 +45,7 @@ export default function ProfileRest({
   reviews,
   openMatches = [],
   openSearches,
+  matchCalls,
 }: {
   tenant: PublicTenant
   courts: PublicCourtCard[]
@@ -52,6 +54,8 @@ export default function ProfileRest({
   /** Partidos de RIVAL publicados en este complejo; vacío con el flag apagado. */
   openMatches?: RivalBoardItem[]
   openSearches?: OpenSearchItem[]
+  /** Los avisos "Se busca" que publicó el complejo desde su panel. */
+  matchCalls?: MatchCallFeedItem[]
 }) {
   const gallery = [...new Set(courts.flatMap((c) => c.photos))].filter(Boolean)
 
@@ -61,7 +65,13 @@ export default function ProfileRest({
         courts={courts.map(({ format, name, isCovered }) => ({ format, name, isCovered }))}
         directions={buildDirectionsHref(tenant)}
       />
-      <OpenMatches items={openMatches} searches={openSearches} tenantId={tenant.id} />
+      <OpenMatches
+        items={openMatches}
+        searches={openSearches}
+        calls={matchCalls}
+        slug={tenant.slug}
+        tenantId={tenant.id}
+      />
 
       {courts.length > 0 && (
         <section aria-label="Canchas" className="profile-courts fr-blk fr-reveal">

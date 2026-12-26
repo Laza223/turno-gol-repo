@@ -4,6 +4,7 @@ import { withPlayer } from '@/server/middleware/with-player'
 import { notFound } from '@/shared/api-error'
 import { getWorkerSql } from '@/shared/db/client'
 import { players } from '@/shared/db/schema'
+import { toWhatsappDigits } from '@/lib/whatsapp'
 import { captureException, captureMessage } from '@/lib/sentry'
 
 export const dynamic = 'force-dynamic'
@@ -282,6 +283,39 @@ export const GET = withPlayer(async (_req, user, tx) => {
     captureException(err, { tags: { module: 'data-export', part: 'rival_searches' } })
   }
 
+  // Migr. 150: los avisos "Se busca" de un complejo en los que se anotó, y su WhatsApp en los de
+  // sus turnos. Solo si es el de su cuenta: el complejo pudo cargar el de otro que se lo pidió. Aislado como los anteriores.
+  let matchCalls: Record<string, unknown> | null = null
+  try {
+    const signups = await adminSql<Record<string, unknown>[]>`
+      SELECT t.name AS complex_name, c.kind, c.starts_at AS match_starts_at, s.created_at, s.left_at
+      FROM match_call_signups s
+      JOIN match_calls c ON c.id = s.call_id
+      JOIN tenants t ON t.id = c.tenant_id
+      WHERE s.player_id = ${user.playerId}
+      ORDER BY s.created_at DESC
+    `
+    const contacts = await adminSql<Record<string, unknown>[]>`
+      SELECT t.name AS complex_name, c.kind, c.starts_at AS match_starts_at,
+             k.whatsapp_digits AS whatsapp, p.phone AS account_phone
+      FROM match_call_contacts k
+      JOIN match_calls c ON c.id = k.call_id
+      JOIN bookings b ON b.id = c.booking_id
+      JOIN tenants t ON t.id = c.tenant_id
+      JOIN players p ON p.id = b.player_id
+      WHERE b.player_id = ${user.playerId}
+      ORDER BY c.starts_at DESC
+    `
+    const mine = contacts.flatMap(({ account_phone, ...row }) =>
+      typeof account_phone === 'string' && toWhatsappDigits(account_phone) === row.whatsapp
+        ? [row]
+        : [],
+    )
+    matchCalls = { signups, my_number: mine }
+  } catch (err) {
+    captureException(err, { tags: { module: 'data-export', part: 'match_calls' } })
+  }
+
   // Migr. 144: los números de Tu Carta. No se guardan: se calculan igual que en la pantalla. Aislado
   // como los anteriores.
   let cardTotals: Record<string, unknown> | null = null
@@ -454,6 +488,9 @@ export const GET = withPlayer(async (_req, user, tx) => {
       ...(searches === null
         ? { searches_error: 'No pudimos incluir tus avisos. Volvé a descargar.' }
         : { searches }),
+      ...(matchCalls === null
+        ? { match_calls_error: 'No pudimos incluir los avisos de complejos. Volvé a descargar.' }
+        : { match_calls: matchCalls }),
       ...(safety === null
         ? { safety_error: 'No pudimos incluir tus bloqueos y denuncias. Volvé a descargar.' }
         : { safety }),

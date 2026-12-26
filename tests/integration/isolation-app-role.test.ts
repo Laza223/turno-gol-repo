@@ -112,6 +112,10 @@ const TENANT_SCOPED_DECLARADA = [
   'daily_cash_closes',
   'daily_cash_opens',
   'feature_flags',
+  // "Se busca" desde el panel (migr. 150).
+  'match_call_contacts',
+  'match_call_signups',
+  'match_calls',
   'notifications',
   'payments',
   'player_tenant_relationships',
@@ -151,8 +155,9 @@ const PLAYER_SCOPED_DECLARADA = [
   'tenant_player_bans',
 ]
 
-/** La agenda es un singleton por complejo: su UUID de fila es tenant_id. */
-function rowKey(table: string): 'id' | 'tenant_id' {
+/** La agenda es un singleton por complejo y el contacto uno por aviso: su clave no es `id`. */
+function rowKey(table: string): 'id' | 'tenant_id' | 'call_id' {
+  if (table === 'match_call_contacts') return 'call_id'
   return table === 'staff_agenda_state' ? 'tenant_id' : 'id'
 }
 
@@ -337,8 +342,10 @@ beforeAll(async () => {
     [tenantB, B, 'b'],
   ] as const) {
     const target = tag === 'a' ? rowA : rowB
-    const one = async (table: string, q: Promise<Array<{ id: string }>>): Promise<void> => {
-      target[table] = (await q)[0]!.id
+    const one = async (table: string, q: Promise<Array<{ id: string }>>): Promise<string> => {
+      const { id } = (await q)[0]!
+      target[table] = id
+      return id
     }
     await one(
       'push_subscriptions',
@@ -378,6 +385,23 @@ beforeAll(async () => {
       'booking_write_offs',
       su`INSERT INTO booking_write_offs (tenant_id, booking_id, amount, written_off_by)
          VALUES (${tenant.id}, ${seed.bookingId}, 1000, ${seed.staffUserId}) RETURNING id`,
+    )
+    // "Se busca" (migr. 150): el aviso, el número y un anotado.
+    const callId = await one(
+      'match_calls',
+      su`INSERT INTO match_calls (tenant_id, booking_id, starts_at, kind, created_by_staff)
+         SELECT tenant_id, id, starts_at, 'rival', ${seed.staffUserId}
+         FROM bookings WHERE id = ${seed.bookingId} RETURNING id`,
+    )
+    await one(
+      'match_call_contacts',
+      su`INSERT INTO match_call_contacts (call_id, tenant_id, whatsapp_digits)
+         VALUES (${callId}, ${tenant.id}, '5492323550142') RETURNING call_id AS id`,
+    )
+    await one(
+      'match_call_signups',
+      su`INSERT INTO match_call_signups (tenant_id, call_id, player_id)
+         VALUES (${tenant.id}, ${callId}, ${seed.playerId}) RETURNING id`,
     )
     await one(
       'canteen_products',
@@ -542,6 +566,10 @@ describe('0. controles', () => {
       audit_logs: 'INSERT,SELECT',
       // Migración 108 ("Dar por perdido"): se crea o se borra, nunca se edita.
       booking_write_offs: 'DELETE,INSERT,SELECT',
+      // Migración 150: el aviso se cierra (UPDATE solo de dos columnas, por eso no sale acá); el
+      // número se crea o se borra, nunca se edita. `match_call_signups` se mide aparte.
+      match_calls: 'INSERT,SELECT',
+      match_call_contacts: 'DELETE,INSERT,SELECT',
       daily_cash_closes: 'INSERT,SELECT',
       stock_movements: 'INSERT,SELECT',
       canteen_products: 'INSERT,SELECT,UPDATE',
@@ -567,6 +595,19 @@ describe('0. controles', () => {
     for (const [t, esperado] of Object.entries(recortes)) {
       expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=${esperado}`)
     }
+    // Quién se anotó: sin permiso de tabla, y de las columnas todas menos `player_id`.
+    expect(actual['match_call_signups'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
+    const signupColumns = await su<Array<{ c: string }>>`
+      SELECT column_name || ':' || privilege_type AS c FROM information_schema.column_privileges
+      WHERE grantee = 'turnogol_app' AND table_name = 'match_call_signups' ORDER BY 1
+    `
+    expect(signupColumns.map((r) => r.c)).toEqual([
+      'call_id:SELECT',
+      'created_at:SELECT',
+      'id:SELECT',
+      'left_at:SELECT',
+      'tenant_id:SELECT',
+    ])
     // Deny-all: el registro de envíos de push no es visible para la app.
     expect(actual['push_send_log'] ?? 'SIN PERMISOS').toBe('SIN PERMISOS')
     // Ídem el dedupe de alertas por mail (migr. 097).
@@ -804,7 +845,8 @@ describe('1. grilla cross-tenant (contexto de A contra filas de B)', () => {
       // querría decir que el alta murió antes de llegar a la policy — pasaría
       // por la razón equivocada, que es como esta clase de test ya falló acá.
       expect(`${t}: ${mecanismo}`).toContain(`42501`)
-      expect(`${t}: ${mecanismo.toLowerCase()}`).toContain(`for table "${t}"`)
+      // Sin comillas es el permiso revocado (`match_call_signups`: el alta va solo por función).
+      expect(`${t}: ${mecanismo.toLowerCase()}`).toMatch(new RegExp(`for table ("${t}"|${t}$)`))
     })
   })
 
@@ -849,6 +891,9 @@ function tenantTablesLazy(): string[] {
     'daily_cash_closes',
     'daily_cash_opens',
     'feature_flags',
+    'match_call_contacts',
+    'match_call_signups',
+    'match_calls',
     'notifications',
     'payments',
     'player_favorites',

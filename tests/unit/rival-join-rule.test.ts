@@ -24,7 +24,7 @@ describe('welcomeNeeds: la bienvenida pide solo lo que falta', () => {
     welcomed: boolean,
     position: string | null,
     zone: string | null,
-    lastName: string | null = 'Feijoo',
+    lastName: string | null = 'Quiroga',
   ) => ({
     welcomed,
     lastName,

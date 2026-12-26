@@ -58,8 +58,8 @@ const AUTH_FIXTURE = {
   admin: {
     id: 'sa-1',
     email: 'duenio@turnogol.app',
-    firstName: 'Lázaro',
-    lastName: 'Feijoo',
+    firstName: 'Martín',
+    lastName: 'Quiroga',
   },
 }
 
@@ -86,7 +86,7 @@ describe('SuperAdminLayout (server component)', () => {
     expect(tree.type).toBe(SuperAdminLayoutShell)
     const props = tree.props as { userEmail: string; adminName: string }
     expect(props.userEmail).toBe('duenio@turnogol.app')
-    expect(props.adminName).toBe('Lázaro Feijoo')
+    expect(props.adminName).toBe('Martín Quiroga')
   })
 
   it('no rompe el render si el update de last_login falla', async () => {
@@ -103,7 +103,7 @@ describe('SuperAdminLayoutShell', () => {
     render(
       <SuperAdminLayoutShell
         userEmail="duenio@turnogol.app"
-        adminName="Lázaro Feijoo"
+        adminName="Martín Quiroga"
         signOut={vi.fn() as unknown as () => Promise<never>}
       >
         <p>hola</p>
@@ -120,7 +120,7 @@ describe('SuperAdminLayoutShell', () => {
     render(
       <SuperAdminLayoutShell
         userEmail="duenio@turnogol.app"
-        adminName="Lázaro Feijoo"
+        adminName="Martín Quiroga"
         signOut={vi.fn() as unknown as () => Promise<never>}
       >
         <p>hola</p>
@@ -136,7 +136,7 @@ describe('SuperAdminLayoutShell', () => {
     render(
       <SuperAdminLayoutShell
         userEmail="duenio@turnogol.app"
-        adminName="Lázaro Feijoo"
+        adminName="Martín Quiroga"
         signOut={vi.fn() as unknown as () => Promise<never>}
       >
         <p>hola</p>

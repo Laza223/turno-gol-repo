@@ -12,6 +12,8 @@ const ALLOWED = new Set([
   'src/app/(admin)/caja/cantina/actions.ts',
   'src/app/(admin)/caja/deudas/actions.ts',
   'src/app/(admin)/caja/devoluciones/actions.ts',
+  // "Se busca" (migr. 150): ver y cerrar un aviso ya publicado, nunca publicar.
+  'src/app/(admin)/grilla/match-call-actions.ts',
   // Definición del mecanismo, no usos.
   'src/modules/staff/guards.ts',
   'src/server/middleware/with-tenant.ts',
@@ -63,6 +65,16 @@ describe('allowExpired: lista cerrada de lo que abre el plan no activo', () => {
       .filter((m) => m[0].match(/allowExpired\s*\??:/))
       .map((m) => m[1])
     expect(withOptIn.sort()).toEqual([...RESERVAS_ACTIONS_WITH_ALLOW_EXPIRED].sort())
+  })
+
+  it('en match-call-actions.ts lo piden ver, compartir y cerrar un aviso (no publicar)', () => {
+    const src = readFileSync(join(ROOT, 'src/app/(admin)/grilla/match-call-actions.ts'), 'utf8')
+    const withOptIn = [...src.matchAll(/export async function (\w+)[\s\S]*?\n}\n/g)]
+      .filter((m) => m[0].match(/allowExpired\s*\??:/))
+      .map((m) => m[1])
+    expect(withOptIn.sort()).toEqual(
+      ['closeMatchCallAction', 'getMatchCallDetailAction', 'trackMatchCallShareAction'].sort(),
+    )
   })
 
   it('en cantina/actions.ts solo lo piden los consumos anotados a un turno (no vender)', () => {

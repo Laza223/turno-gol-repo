@@ -342,6 +342,52 @@ describe('ARCO data export endpoint (B9.2 — Ley 25.326 Art. 14)', () => {
     expect(raw).not.toContain('invite_code')
   })
 
+  it('avisos de complejos: en qué se anotó y su número, nunca el que cargaron de otra persona', async () => {
+    const sql = getSql()
+    const me = (await createTestPlayer(sql)).id
+    const staff = await createTestStaffUser(sql)
+    await sql`UPDATE players SET phone = '+54 9 2323 55-0142' WHERE id = ${me}`
+    const calls: string[] = []
+    // Dos turnos suyos (uno con su número y otro con el de un amigo) y uno ajeno donde se anotó.
+    for (const [playerId, digits] of [
+      [me, '5492323550142'],
+      [me, '5492323999888'],
+      [null, '5492323777666'],
+    ] as const) {
+      const bookingId = await insertBooking(sql, {
+        tenantId: tenant.id,
+        courtId: await insertCourt(sql, tenant.id),
+        playerId,
+        status: 'confirmed',
+      })
+      const [call] = await sql<{ id: string }[]>`
+        INSERT INTO match_calls (tenant_id, booking_id, starts_at, kind, created_by_staff)
+        SELECT tenant_id, id, starts_at, 'rival', ${staff.id} FROM bookings WHERE id = ${bookingId}
+        RETURNING id
+      `
+      await sql`
+        INSERT INTO match_call_contacts (call_id, tenant_id, whatsapp_digits)
+        VALUES (${call!.id}, ${tenant.id}, ${digits})
+      `
+      calls.push(call!.id)
+    }
+    await sql`
+      INSERT INTO match_call_signups (tenant_id, call_id, player_id)
+      VALUES (${tenant.id}, ${calls[2]!}, ${me})
+    `
+    ;(globalThis as Record<string, unknown>).__AS_PLAYER__ = me
+    const res = await exportData(new NextRequest('http://localhost/api/player/data-export'))
+    ;(globalThis as Record<string, unknown>).__AS_PLAYER__ = player.id
+
+    const raw = await res.text()
+    expect(raw).not.toContain('match_calls_error')
+    expect(raw).toContain('5492323550142')
+    expect(raw).not.toContain('5492323999888')
+    expect(raw).not.toContain('5492323777666')
+    const found = raw.match(/"signups":(\[.*?\])/)
+    expect(JSON.parse(found![1]!)).toHaveLength(1)
+  })
+
   it('RLS isolation: another player cannot read this player export', async () => {
     const sql = getSql()
     const otherPlayer = await createTestPlayer(sql)

@@ -20,6 +20,7 @@ import type {
   DepositStatus,
   PaymentMethodValue,
 } from '@/modules/bookings/booking.types'
+import { openMatchCallsByBooking } from '@/modules/match-calls/match-call.service'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import {
   DEFAULT_STREET_MONEY_WINDOW,
@@ -605,6 +606,12 @@ async function selectGridBookingsWithBalance(
     tx,
   )
 
+  const matchCalls = await openMatchCallsByBooking(
+    tenantId,
+    rows.map((r) => r.id),
+    tx,
+  )
+
   return rows.map((r) => {
     const sum = charges.get(r.id)
     const { totalPaid, pending, writtenOff } = summarizeBookingCharges({
@@ -645,6 +652,7 @@ async function selectGridBookingsWithBalance(
       settlementKind: (r.settlementKind as SettlementKind | null) ?? null,
       settlementOrigin: (r.settlementOrigin as SettlementPaymentOrigin | null) ?? null,
       settlementAmount: r.settlementAmount ?? null,
+      matchCall: matchCalls.get(r.id) ?? null,
     }
   })
 }

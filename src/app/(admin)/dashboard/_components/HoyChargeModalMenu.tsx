@@ -6,6 +6,7 @@ import {
   CalendarDotsIcon,
   ChecksIcon,
   DotsThreeIcon,
+  MegaphoneIcon,
   MinusCircleIcon,
   PencilSimpleIcon,
   TrashIcon,
@@ -33,11 +34,14 @@ export function HoyChargeModalMenu({
   items,
   disabled,
   writeOffCents,
+  hasMatchCall = false,
 }: {
   items: HoyChargeMenuItems
   disabled: boolean
   /** Lo que se resignaría con "No pagó": va en el texto, para no tocarlo a ciegas. */
   writeOffCents?: number
+  /** El turno ya tiene un aviso publicado: la misma opción lo reabre. */
+  hasMatchCall?: boolean
 }) {
   const row = (item: Item | undefined, icon: React.ReactNode, label: string, danger = false) =>
     item?.onSelect ? (
@@ -55,6 +59,7 @@ export function HoyChargeModalMenu({
   const danger = [items.cancel, items.releaseBlock]
   const has = (group: Array<Item | undefined>) => group.some((i) => i?.onSelect)
   const iconClass = 'h-4 w-4 shrink-0'
+  const others = [...charge, ...turn, ...danger]
 
   return (
     // En la cabecera, a la izquierda (molde 2026-12-04; la X va a la derecha). `modal={false}`:
@@ -69,6 +74,12 @@ export function HoyChargeModalMenu({
         <DotsThreeIcon aria-hidden className="h-5 w-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-56">
+        {row(
+          items.matchCall,
+          <MegaphoneIcon aria-hidden className={iconClass} />,
+          hasMatchCall ? 'Ver el aviso publicado' : 'Buscar rival o jugadores',
+        )}
+        {has([items.matchCall]) && has(others) && <DropdownMenuSeparator />}
         {row(
           items.writeOff,
           <MinusCircleIcon aria-hidden className={iconClass} />,

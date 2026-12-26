@@ -84,7 +84,7 @@ const ENCODED_SIGNED_PARAM = /(booking_intent|rival_intent|desafio)(%3D|%253D)[\
 // puede venir codificada, igual que arriba: `/ingresar?next=%2Frival%2Ffichar%2F<token>`.
 const SLASH = String.raw`(?:/|%2F|%252F)`
 const PATH_TOKEN = new RegExp(
-  `(${SLASH}(?:entrega|rival${SLASH}(?:fichar|p|cancha|tarjeta))${SLASH})[\\w-]+`,
+  `(${SLASH}(?:entrega|rival${SLASH}(?:fichar|p|cancha|tarjeta)|se-busca${SLASH}[\\w-]+${SLASH}mio)${SLASH})[\\w-]+`,
   'gi',
 )
 

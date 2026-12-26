@@ -183,6 +183,24 @@ type StoryCtx = {
   daysAhead?: number
 }
 
+/**
+ * "Se busca" desde el panel (migr. 150). `match_call.found` ("Ya conseguí") sobre `published` es el
+ * número que dice si sirve. Sin personas: el complejo, qué se busca y cómo se compartió.
+ */
+type MatchCallEvent =
+  | 'match_call.published'
+  | 'match_call.shared'
+  | 'match_call.joined'
+  | 'match_call.found'
+
+type MatchCallCtx = {
+  tenantId?: string
+  kind?: 'rival' | 'goalkeeper' | 'players'
+  method?: 'share' | 'download' | 'link' | 'requester'
+  /** found: lo cerró el complejo o quien lo pidió, desde su link. */
+  by?: 'tenant' | 'requester'
+}
+
 type SearchEvent = 'search.public.query' | 'search.availability.query' | 'search.availability.pills'
 
 type SearchCtx = {
@@ -426,6 +444,7 @@ export const track = {
   auth: (ev: AuthEvent, ctx: AuthCtx) => emit('auth', ev, ctx),
   availability: (ev: AvailabilityEvent, ctx: AvailabilityCtx) => emit('availability', ev, ctx),
   story: (ev: StoryEvent, ctx: StoryCtx) => emit('story', ev, ctx),
+  matchCall: (ev: MatchCallEvent, ctx: MatchCallCtx) => emit('match_call', ev, ctx),
   search: (ev: SearchEvent, ctx: SearchCtx) => emit('search', ev, ctx),
   notification: (ev: NotificationEvent, ctx: NotificationCtx) => emit('notification', ev, ctx),
   cashflow: (ev: CashflowEvent, ctx: CashflowCtx) => emit('cashflow', ev, ctx),

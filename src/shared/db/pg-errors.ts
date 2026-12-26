@@ -105,15 +105,20 @@ const RIVAL_ERROR_CODE_RE = /^rival_[a-z_]+$/
  * motivo que `asPgError`: Drizzle 0.45 envuelve el error de postgres-js.
  */
 export function rivalErrorCode(err: unknown): string | null {
+  return raisedCode(err, RIVAL_ERROR_CODE_RE)
+}
+
+/** Lo mismo para los `match_call_*` ("Se busca" desde el panel, migr. 150). */
+export function matchCallErrorCode(err: unknown): string | null {
+  return raisedCode(err, /^match_call_[a-z_]+$/)
+}
+
+function raisedCode(err: unknown, pattern: RegExp): string | null {
   let current: unknown = err
   for (let depth = 0; depth < 5 && current != null; depth++) {
     if (typeof current === 'object') {
       const { code, message } = current as { code?: unknown; message?: unknown }
-      if (
-        code === PG_RAISE_EXCEPTION &&
-        typeof message === 'string' &&
-        RIVAL_ERROR_CODE_RE.test(message)
-      ) {
+      if (code === PG_RAISE_EXCEPTION && typeof message === 'string' && pattern.test(message)) {
         return message
       }
     }

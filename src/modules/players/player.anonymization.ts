@@ -101,6 +101,16 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
       (r) => r.tenantId,
     )
 
+    // Su WhatsApp en los avisos "Se busca" de sus turnos (migr. 150). Primero: abajo los turnos se
+    // desvinculan de él y ya no habría por dónde encontrarlos.
+    await tx.execute(sql`
+      DELETE FROM match_call_contacts k
+      USING match_calls c, bookings b
+      LEFT JOIN abonados a ON a.id = b.abonado_id
+      WHERE c.id = k.call_id AND b.id = c.booking_id
+        AND (b.player_id = ${playerId} OR a.player_id = ${playerId})
+    `)
+
     await tx.execute(sql`
       DELETE FROM tenant_player_bans WHERE player_id = ${playerId}
     `)
@@ -218,6 +228,8 @@ export async function anonymizePlayer(playerId: string): Promise<void> {
     // Suspensiones y turnos soltados (migr. 146).
     await tx.execute(sql`DELETE FROM rival_suspensions WHERE player_id = ${playerId}`)
     await tx.execute(sql`DELETE FROM rival_link_vetoes WHERE player_id = ${playerId}`)
+    // "Se busca" desde el panel (migr. 150): en qué se anotó.
+    await tx.execute(sql`DELETE FROM match_call_signups WHERE player_id = ${playerId}`)
     // Sus dispositivos dejan de recibir recordatorios (migr. 114).
     await tx.execute(sql`DELETE FROM player_push_subscriptions WHERE player_id = ${playerId}`)
 

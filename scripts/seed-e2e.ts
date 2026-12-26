@@ -97,6 +97,9 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM rival_matchdays WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM rival_fijos WHERE tenant_id = ${E2E.tenantId}`
   await sql`UPDATE payments SET booking_id = NULL WHERE tenant_id = ${E2E.tenantId}`
+  await sql`DELETE FROM match_call_contacts WHERE tenant_id = ${E2E.tenantId}`
+  await sql`DELETE FROM match_call_signups WHERE tenant_id = ${E2E.tenantId}`
+  await sql`DELETE FROM match_calls WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM bookings WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM booking_settlements WHERE tenant_id = ${E2E.tenantId}`
   await sql`DELETE FROM payments WHERE tenant_id = ${E2E.tenantId}`
@@ -156,6 +159,9 @@ async function cleanup(sql: SqlClient): Promise<void> {
   await sql`DELETE FROM rival_matchdays WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM rival_fijos WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`UPDATE payments SET booking_id = NULL WHERE tenant_id = ${E2E.depositTenantId}`
+  await sql`DELETE FROM match_call_contacts WHERE tenant_id = ${E2E.depositTenantId}`
+  await sql`DELETE FROM match_call_signups WHERE tenant_id = ${E2E.depositTenantId}`
+  await sql`DELETE FROM match_calls WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM bookings WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM booking_settlements WHERE tenant_id = ${E2E.depositTenantId}`
   await sql`DELETE FROM payments WHERE tenant_id = ${E2E.depositTenantId}`

@@ -202,6 +202,7 @@ export function HoyChargeModal({
   const [releaseBlockOpen, setReleaseBlockOpen] = useState(false)
   const [alreadySettledOpen, setAlreadySettledOpen] = useState(false)
   const [undoSettlementOpen, setUndoSettlementOpen] = useState(false)
+  const [matchCallOpen, setMatchCallOpen] = useState(false)
   const [writeOffOpen, setWriteOffOpen] = useState(false)
   const [voidTarget, setVoidTarget] = useState<BookingChargeEntry | null>(null)
   const [abonadoTarget, setAbonadoTarget] = useState<AbonadoSettlementTarget | null>(null)
@@ -352,7 +353,16 @@ export function HoyChargeModal({
   const restLost = offerRest && form.rest === 'lost'
   const ctaPlan = restLost ? withRestLost(form.plan, restCents) : form.plan
 
+  // Un turno de alguien que todavía no empezó: después no hay a quién buscar.
+  const canSearchPlayers =
+    Boolean(actions.matchCall) &&
+    gates.isClientBooking &&
+    booking.status === 'confirmed' &&
+    typeof booking.startsAtMs === 'number' &&
+    booking.startsAtMs > nowMs
+
   const menuItems: HoyChargeMenuItems = {
+    matchCall: canSearchPlayers ? { onSelect: () => setMatchCallOpen(true) } : undefined,
     writeOff: writeOffActions && cancha > 0 ? { onSelect: () => setWriteOffOpen(true) } : undefined,
     markSettled: canMarkAlreadySettled
       ? { onSelect: () => setAlreadySettledOpen(true) }
@@ -526,6 +536,7 @@ export function HoyChargeModal({
                   items={menuItems}
                   disabled={turnLocked}
                   writeOffCents={cancha}
+                  hasMatchCall={Boolean(booking.matchCall)}
                 />
               ) : undefined
             }
@@ -739,6 +750,9 @@ export function HoyChargeModal({
         daySlots={daySlots}
         gates={gates}
         actions={actions}
+        matchCallOpen={matchCallOpen}
+        setMatchCallOpen={setMatchCallOpen}
+        courtName={courtName}
         rescheduleOpen={rescheduleOpen}
         setRescheduleOpen={setRescheduleOpen}
         editOpen={editOpen}

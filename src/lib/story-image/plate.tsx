@@ -17,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat('es-AR', {
 })
 const monthFormat = new Intl.DateTimeFormat('es-AR', { month: 'short', timeZone: 'UTC' })
 
-function fit(text: string, width: number, max: number, min = 25) {
+export function fit(text: string, width: number, max: number, min = 25) {
   const em = [...text].reduce((sum, char) => {
     if ('Iil1:./ '.includes(char)) return sum + 0.34
     if ('MWmw'.includes(char)) return sum + 0.95

@@ -38,6 +38,13 @@ import {
   listBookingChargesAction,
   voidBookingChargeAction,
 } from '@/app/(admin)/reservas/actions'
+import {
+  closeMatchCallAction,
+  getMatchCallDetailAction,
+  publishMatchCallAction,
+  trackMatchCallShareAction,
+} from '@/app/(admin)/grilla/match-call-actions'
+import { isMatchCallsEnabled } from '@/modules/match-calls/match-call.flags'
 import { getBookingEditDetailAction } from '@/app/(admin)/reservas/edit-detail-actions'
 import {
   createAbonadoAction,
@@ -107,7 +114,10 @@ export default async function GrillaPage(props: {
       : await listDayGridBookings(tenant.id, dateStr, tx)
     return { courts: courtList, dayBookings: bookingRows, weekCourt }
   })
-  const storyDays = await getStoryShareAdvanceDays(tenant)
+  const [storyDays, matchCallsEnabled] = await Promise.all([
+    getStoryShareAdvanceDays(tenant),
+    isMatchCallsEnabled(),
+  ])
   // Cancha que ofrece el selector aunque se esté mirando el día (para pasar a la semana).
   const switchCourtId =
     weekCourt?.id ?? courts.find((c) => c.status === 'online')?.id ?? courts[0]?.id
@@ -158,6 +168,14 @@ export default async function GrillaPage(props: {
         checkAvailabilityAction={checkSlotAvailabilityAction}
         searchPlayersAction={searchBookingPlayersAction}
         slotPanelActions={{
+          matchCall: matchCallsEnabled
+            ? {
+                getDetailAction: getMatchCallDetailAction,
+                publishAction: publishMatchCallAction,
+                closeAction: closeMatchCallAction,
+                trackShareAction: trackMatchCallShareAction,
+              }
+            : undefined,
           chargeDebtAction,
           writeOffBookingAction,
           undoWriteOffAction,

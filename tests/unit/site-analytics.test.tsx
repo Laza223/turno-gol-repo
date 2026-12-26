@@ -30,6 +30,10 @@ describe('SiteAnalytics: lo que viaja a Vercel', () => {
     ['/rival/fichar/abc_DEF-123', '/rival/fichar/:token'],
     ['/rival/p/ABCD234567?desafio=xyz', '/rival/p/:token'],
     ['/rival/cancha/ABCD23456789', '/rival/cancha/:token'],
+    [
+      '/la-redonda/se-busca/11111111-2222-4333-8444-555555555555/mio/abc_DEF-123',
+      '/la-redonda/se-busca/:id/mio/:token',
+    ],
   ])('tapa el secreto de %s y sigue midiendo la visita', (path, sent) => {
     expect(sentUrl(path)).toBe(sent)
   })

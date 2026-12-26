@@ -81,8 +81,12 @@ function draftSlug(id: string): string {
   return `borrador-${id}`
 }
 
-export async function createDraftTenant(input: DraftIdentity, actor: SalesActor): Promise<string> {
-  const id = randomUUID()
+/** `id`: solo lo elige quien necesita que repetir el pedido no cree dos (el setter). */
+export async function createDraftTenant(
+  input: DraftIdentity,
+  actor: SalesActor,
+  id: string = randomUUID(),
+): Promise<string> {
   await withDisposableWorkerDb(WORKER_TIMEOUT_MS, (db) =>
     db.transaction(async (tx) => {
       const limit = SELLER_DRAFT_POLICY.maxOpenDrafts

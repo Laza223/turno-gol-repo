@@ -170,6 +170,7 @@ describe('HorariosPage — minDate en ART (regresión 05-horarios-mindate-utc)',
     vi.mocked(requireAdminStaff).mockResolvedValue({
       user: { type: 'staff', staffUserId: 'staff-1' },
       tenant: {
+        settings: {},
         openingHours: {},
         closedDates: ['2026-06-11', '2026-06-12', '2026-06-13'],
         closesNextDay: false,

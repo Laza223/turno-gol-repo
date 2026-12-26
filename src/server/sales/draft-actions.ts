@@ -12,10 +12,12 @@ import {
   saveOnboardingCourtCounts,
   saveOnboardingProfile,
   saveOnboardingSchedule,
+  savePendingSetup,
   stepToStore,
 } from '@/modules/onboarding/onboarding.service'
 import {
   wizardCourtCountsSchema,
+  wizardPendingSetupSchema,
   wizardPricesSchema,
   wizardProfileSchema,
   wizardScheduleSchema,
@@ -216,6 +218,25 @@ export async function saveDraftPrices(
       stepToStore(draft.settings, 4),
     )
     if (!result.success) return result
+    revalidateSales(gate)
+    return { success: true, next: gate.paths.afterStep(id, 4, draft.settings.onboarding_step ?? 1) }
+  })
+}
+
+/** Horarios y precios cuando falta alguno: queda anotado y lo completa el dueño en su panel. */
+export async function saveDraftPendingSetup(
+  gate: SalesGate,
+  id: string,
+  input: unknown,
+): Promise<WizardActionResult> {
+  const draft = await loadDraft(gate, id)
+  if (!draft.ok) return { success: false, error: draft.error }
+
+  const parsed = wizardPendingSetupSchema.safeParse(input)
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) }
+
+  return saving('sales.draft.pending_setup', async () => {
+    await savePendingSetup(draft.tenant, parsed.data, stepToStore(draft.settings, 4))
     revalidateSales(gate)
     return { success: true, next: gate.paths.afterStep(id, 4, draft.settings.onboarding_step ?? 1) }
   })

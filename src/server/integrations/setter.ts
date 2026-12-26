@@ -9,6 +9,7 @@ import { SUPER_ADMIN_SALES_PATHS } from '@/modules/sales/draft-steps'
 import { revokeHandoff } from '@/modules/sales/handoff.service'
 import type { SalesActor } from '@/modules/sales/sales-actor'
 import { updateWizardIdentitySchema } from '@/modules/tenants/tenant.schema'
+import type { PendingSetup, TenantSettings } from '@/modules/tenants/tenant.types'
 import * as drafts from '@/server/sales/draft-actions'
 import type { SalesGate } from '@/server/sales/draft-actions'
 import { getWorkerDb, withDisposableWorkerDb } from '@/shared/db/client'
@@ -74,13 +75,17 @@ function findLocality(city: string, province: string): GeoLocality | null {
   )
 }
 
-async function tenantStatus(id: string): Promise<string | null> {
+async function tenantState(
+  id: string,
+): Promise<{ status: string; missing: PendingSetup[] } | null> {
   const [row] = await getWorkerDb()
-    .select({ status: tenants.status })
+    .select({ status: tenants.status, settings: tenants.settings })
     .from(tenants)
     .where(eq(tenants.id, id))
     .limit(1)
-  return row?.status ?? null
+  if (!row) return null
+  const { pending_setup: missing = [] } = row.settings as unknown as TenantSettings
+  return { status: row.status, missing }
 }
 
 export type SetterDraftResult =
@@ -167,22 +172,28 @@ async function saveAndIssue(
     paths: SUPER_ADMIN_SALES_PATHS,
   }
 
-  const existed = (await tenantStatus(id)) !== null
+  const existed = (await tenantState(id)) !== null
   if (existed) {
     // Primero se cancela el link: sin link nadie lo puede aceptar mientras se corrige. Y si lo
     // aceptaron justo antes, el estado leído después lo dice y no se toca nada.
     await revokeHandoff(id, actor)
-    if ((await tenantStatus(id)) !== 'draft') return failure(drafts.DRAFT_ERRORS.notDraft)
+    if ((await tenantState(id))?.status !== 'draft') return failure(drafts.DRAFT_ERRORS.notDraft)
   } else {
     await createDraftTenant(identity, actor, id)
   }
 
-  const counts = Object.fromEntries(input.prices.formats.map((f) => [String(f.format), f.count]))
+  const { schedule, ...prices } = input.setup
+  const counts = Object.fromEntries(prices.formats.map((f) => [String(f.format), f.count]))
+  const complete = schedule !== undefined && prices.formats.every((f) => f.dayPrice !== undefined)
   const steps = [
     ...(existed ? [() => drafts.updateDraftIdentity(gate, id, form)] : []),
     () => drafts.saveDraftCourts(gate, id, counts),
-    () => drafts.saveDraftSchedule(gate, id, input.schedule),
-    () => drafts.saveDraftPrices(gate, id, input.prices),
+    ...(complete
+      ? [
+          () => drafts.saveDraftSchedule(gate, id, schedule),
+          () => drafts.saveDraftPrices(gate, id, prices),
+        ]
+      : [() => drafts.saveDraftPendingSetup(gate, id, input.setup)]),
     () => drafts.saveDraftProfile(gate, id, input.profile),
   ]
   // En orden: los precios se calculan sobre el horario ya guardado.
@@ -206,13 +217,16 @@ export type SetterComplexStatus = {
   emailVerified: boolean
   fixedTeams: number
   onlineBookings: number
+  /** Lo que el dueño todavía no cargó. Con algo acá, el complejo está cerrado. */
+  missing: PendingSetup[]
 }
 
 /** En qué anda un complejo que armó el setter. Solo cantidades: ningún dato de sus clientes. */
 export async function readSetterComplex(reference: string): Promise<SetterComplexStatus | null> {
   const id = tenantIdFor(reference)
-  const status = await tenantStatus(id)
-  if (!status) return null
+  const state = await tenantState(id)
+  if (!state) return null
+  const { status, missing } = state
   const [owner] = await getWorkerDb()
     .select({
       verified: sql<boolean>`coalesce(bool_or(${staffUsers.emailVerifiedAt} is not null), false)`,
@@ -226,5 +240,6 @@ export async function readSetterComplex(reference: string): Promise<SetterComple
     emailVerified: owner?.verified ?? false,
     fixedTeams: activity.fijos,
     onlineBookings: activity.onlineBookings,
+    missing,
   }
 }

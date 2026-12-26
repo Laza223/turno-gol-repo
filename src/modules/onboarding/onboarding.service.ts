@@ -6,6 +6,7 @@ import { updateTenantSettings } from '@/modules/tenants/tenant.service'
 import type {
   OpeningHours,
   OpeningHoursDay,
+  PendingSetup,
   TenantRow,
   TenantSettings,
 } from '@/modules/tenants/tenant.types'
@@ -33,6 +34,7 @@ import {
   DEFAULT_CUT_HOUR,
   WIZARD_FORMATS,
   wizardScheduleSchema,
+  type WizardPendingSetupInput,
   type WizardPricesInput,
   type WizardProfileInput,
 } from './onboarding.schema'
@@ -243,20 +245,22 @@ export function planWizardCourts(
 
 type CourtInput = z.infer<typeof createCourtSchema>
 
+const wizardCourt = (name: string, format: number, rules: PricingRule[]) => ({
+  name,
+  surfaceType: 'synthetic_grass' as const,
+  isCovered: false,
+  format: format as CourtInput['format'],
+  pricing: { rules } as CourtInput['pricing'],
+  photos: [],
+})
+
 function buildCourtInputs(
   tenant: Pick<TenantRow, 'openingHours' | 'closesNextDay'>,
   planned: readonly PlannedCourt[],
 ): { ok: true; inputs: CourtInput[] } | { ok: false; error: string } {
   const inputs: CourtInput[] = []
   for (const court of planned) {
-    const parsed = createCourtSchema.safeParse({
-      name: court.name,
-      surfaceType: 'synthetic_grass',
-      isCovered: false,
-      format: court.format,
-      pricing: { rules: court.rules },
-      photos: [],
-    })
+    const parsed = createCourtSchema.safeParse(wizardCourt(court.name, court.format, court.rules))
     if (!parsed.success) {
       return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos inválidos' }
     }
@@ -321,6 +325,69 @@ export async function createOnboardingCourts(
   const built = buildCourtInputs(tenant, plan.courts)
   if (!built.ok) return { success: false, error: built.error }
 
+  await replaceWizardCourts(tenant, built.inputs)
+
+  const prices: DraftPrices = {}
+  for (const f of input.formats) {
+    prices[String(f.format)] = hasNightPrice(f)
+      ? { dayPrice: f.dayPrice, nightPrice: f.nightPrice }
+      : { dayPrice: f.dayPrice }
+  }
+  const anyNight = input.formats.some(hasNightPrice)
+  await updateTenantSettings(tenant.id, {
+    onboarding_draft_prices: prices,
+    ...(anyNight ? { onboarding_draft_cut_hour: input.cutHour ?? DEFAULT_CUT_HOUR } : {}),
+    // Con horario y precios ya no falta nada: se borra lo que haya quedado de `savePendingSetup`.
+    onboarding_draft_hours: undefined,
+    pending_setup: undefined,
+    onboarding_step: step,
+  })
+  return { success: true }
+}
+
+/**
+ * Pasos Horarios y Precios de un complejo que arma otro sin saber cuánto cobra el dueño o a qué
+ * hora abre. Las canchas nacen sin precio y los siete días, cerrados: así nadie ve libre un turno
+ * que no se puede reservar. Lo que sí se sabe queda guardado, y el dueño lo encuentra puesto en
+ * Horarios, donde completa el resto.
+ */
+export async function savePendingSetup(
+  tenant: Pick<TenantRow, 'id' | 'settings'>,
+  input: WizardPendingSetupInput,
+  step: number,
+): Promise<void> {
+  const week = buildUniformWeek(DEFAULT_OPEN_HOUR, DEFAULT_CLOSE_HOUR).openingHours
+  for (const day of DAY_KEYS) week[day].closed = true
+  // Baja al paso Horarios: si se corta acá, el complejo no figura completo.
+  await saveOnboardingSchedule(tenant.id, week, false, 3)
+
+  const formats = [...input.formats].sort((a, b) => a.format - b.format)
+  const planned = formats.flatMap((row) => Array.from({ length: row.count }, () => row.format))
+  await replaceWizardCourts(
+    tenant,
+    planned.map((format, i) => wizardCourt(`Cancha ${i + 1}`, format, [])),
+  )
+
+  const prices: DraftPrices = {}
+  for (const f of formats) {
+    if (f.dayPrice !== undefined) prices[String(f.format)] = { dayPrice: f.dayPrice }
+  }
+  const pending: PendingSetup[] = []
+  if (!input.schedule) pending.push('hours')
+  if (formats.some((f) => f.dayPrice === undefined)) pending.push('prices')
+  await updateTenantSettings(tenant.id, {
+    onboarding_draft_prices: prices,
+    onboarding_draft_hours: input.schedule,
+    pending_setup: pending,
+    onboarding_step: step,
+  })
+}
+
+/** Crea, corrige o saca canchas hasta que queden las de `inputs` (ver `createOnboardingCourts`). */
+async function replaceWizardCourts(
+  tenant: Pick<TenantRow, 'id' | 'settings'>,
+  inputs: readonly CourtInput[],
+): Promise<void> {
   await withTenantContext(tenant.id, async (tx) => {
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`onboarding-courts:${tenant.id}`}, 0))`,
@@ -331,7 +398,7 @@ export async function createOnboardingCourts(
     const unmatched: CourtInput[] = []
     const matches: { court: CourtRow; data: CourtInput }[] = []
 
-    for (const data of built.inputs) {
+    for (const data of inputs) {
       const court = byName.get(norm(data.name))
       if (court) {
         used.add(court.id)
@@ -378,18 +445,4 @@ export async function createOnboardingCourts(
       await changeBilledCourts(tenant.id, after.onlineCourts, getBillingGateway(), tx)
     }
   })
-
-  const prices: DraftPrices = {}
-  for (const f of input.formats) {
-    prices[String(f.format)] = hasNightPrice(f)
-      ? { dayPrice: f.dayPrice, nightPrice: f.nightPrice }
-      : { dayPrice: f.dayPrice }
-  }
-  const anyNight = input.formats.some(hasNightPrice)
-  await updateTenantSettings(tenant.id, {
-    onboarding_draft_prices: prices,
-    ...(anyNight ? { onboarding_draft_cut_hour: input.cutHour ?? DEFAULT_CUT_HOUR } : {}),
-    onboarding_step: step,
-  })
-  return { success: true }
 }

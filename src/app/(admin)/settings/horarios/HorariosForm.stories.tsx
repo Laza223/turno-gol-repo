@@ -101,6 +101,29 @@ export const PideElPrecioDelDiaSinTarifa: Story = {
   },
 }
 
+/** Complejo que le armaron al dueño sin saber cuánto cobra: el precio se pide de entrada, con lo que
+ *  ya dijo puesto y vacío lo que no. */
+export const NacioSinPrecio: Story = {
+  globals: { viewport: { value: 'mobile-primary', isRotated: false } },
+  args: {
+    hours: openingHours(),
+    courtsToPrice: [
+      { id: 'cancha-1', name: 'Cancha 1', suggestedCents: 4_000_000 },
+      { id: 'cancha-2', name: 'Cancha 2', suggestedCents: null },
+    ],
+    action: fn(async () => ({ success: true as const })),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('Poné cuánto cobrás el turno.')).toBeVisible()
+    await expect(canvas.getByLabelText('Cancha 1')).toHaveValue('40.000')
+    await expect(canvas.getByLabelText('Cancha 2')).toHaveValue('')
+    await userEvent.type(canvas.getByLabelText('Cancha 2'), '52000')
+    await userEvent.click(canvas.getByRole('button', { name: 'Guardar horarios y precios' }))
+    await expect(args.action).toHaveBeenCalled()
+  },
+}
+
 export const ErrorDelServidor: Story = {
   globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   args: {

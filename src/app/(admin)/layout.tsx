@@ -25,6 +25,7 @@ import { getStaffRole } from '@/modules/staff/staff.service'
 import { AdminLayoutShell } from '@/components/layout/admin-layout-shell'
 import { ImpersonationBanner } from '@/components/layout/impersonation-banner'
 import { EmailVerifyBanner } from '@/components/layout/email-verify-banner'
+import { PendingSetupBanner } from '@/components/layout/pending-setup-banner'
 import { getEmailVerificationState } from '@/modules/auth/email-verification.service'
 import {
   changeUnverifiedEmailAction,
@@ -40,15 +41,27 @@ import { VenderProvider } from '@/app/(admin)/dashboard/_components/VenderProvid
 import { stopImpersonationAction } from '@/app/(super-admin)/super-admin/tenants/[id]/actions'
 
 /**
- * Lo que el dueño todavía no completó y el jugador sí nota (canchas sin foto,
- * perfil sin portada/logo/ubicación). Se calcula acá, una vez por render, y de acá
+ * Lo que el dueño todavía no completó y el jugador sí nota (canchas sin foto o sin
+ * precio, sin horario, perfil sin portada/logo/ubicación). Se calcula acá, una vez por render, y de acá
  * salen los puntos rojos del menú y de las pestañas. Tras cada acción que sube o
  * borra una imagen, `revalidatePath` vuelve a renderizar este layout, así que el
  * punto se apaga solo cuando se completa.
  */
 async function loadSetupAlerts(tenant: TenantRow): Promise<SetupAlerts> {
   const courts = await withTenantContext(tenant.id, (tx) => countCourtsWithoutPhotos(tenant.id, tx))
-  return { courts, profile: getProfileGaps(tenant).length }
+  const pending = tenant.settings.pending_setup ?? []
+  return {
+    courts: courts + (pending.includes('prices') ? 1 : 0),
+    profile: getProfileGaps(tenant).length + pending.length,
+  }
+}
+
+function pendingSetupBanner(tenant: TenantRow): ReactNode {
+  const pending = tenant.settings.pending_setup
+  if (!pending?.length) return null
+  return (
+    <PendingSetupBanner hours={pending.includes('hours')} prices={pending.includes('prices')} />
+  )
 }
 
 type SubscriptionSummary = {
@@ -138,6 +151,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             <ImpersonationBanner tenantName={imp.tenant.name} action={stopImpersonationAction} />
           }
           staffRole="admin"
+          pendingSetupBanner={pendingSetupBanner(imp.tenant)}
           setupAlerts={impAlerts}
           readOnly={readOnlyNotice(imp.tenant)}
         >
@@ -236,6 +250,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             />
           ) : null
         }
+        pendingSetupBanner={staffRole === 'admin' ? pendingSetupBanner(tenant) : null}
       >
         {children}
       </AdminLayoutShell>

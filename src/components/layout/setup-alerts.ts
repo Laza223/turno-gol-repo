@@ -6,9 +6,9 @@
  * porque ese es 'use client' y el layout —servidor— necesita el valor de verdad.
  */
 export interface SetupAlerts {
-  /** Canchas sin ninguna foto (se avisa en Canchas). */
+  /** Canchas sin ninguna foto, y una más si falta el precio (se avisa en Canchas). */
   courts: number
-  /** Faltantes de la página pública (se avisa en Ajustes → Página pública). */
+  /** Faltantes de la página pública y del horario (se avisa en Ajustes). */
   profile: number
 }
 

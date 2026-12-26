@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { requireAdminStaffAction } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { adminRateLimited } from '@/shared/rate-limit/server-action'
@@ -23,6 +23,13 @@ import {
   type DayKey,
 } from '@/modules/courts/pricing-grid'
 
+export type HorariosCourtToPrice = {
+  id: string
+  name: string
+  /** Lo que ya mandó el dueño, o la tarifa que más cobra esa cancha. */
+  suggestedCents: number | null
+}
+
 /**
  * Canchas que quedarían con un día abierto sin ningún precio. El horario NO se
  * guarda hasta que el dueño ponga cuánto cobra en cada una: abrir un día sin
@@ -30,12 +37,7 @@ import {
  */
 type HorariosNeedsPrices = {
   days: DayKey[]
-  courts: {
-    id: string
-    name: string
-    /** Lo que ya mandó el dueño, o la tarifa que más cobra esa cancha. */
-    suggestedCents: number | null
-  }[]
+  courts: HorariosCourtToPrice[]
 }
 
 export type HorariosActionResult =
@@ -131,7 +133,15 @@ export async function updateHorariosAction(
 
       await tx
         .update(tenants)
-        .set({ openingHours, closesNextDay, updatedAt: new Date() })
+        .set({
+          openingHours,
+          closesNextDay,
+          updatedAt: new Date(),
+          // Lo que faltaba al armarle el complejo ya está: se apagan el aviso y los puntos rojos.
+          ...(tenant.settings.pending_setup && {
+            settings: sql`${tenants.settings} - 'pending_setup'`,
+          }),
+        })
         .where(eq(tenants.id, tenant.id))
 
       let filledCourts = 0

@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-26 | Un complejo que arma otro nunca lleva un precio ni un horario puestos por nosotros: queda cerrado y con aviso hasta que el dueño los carga | vigente | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
 | 2026-12-26 | El bot de WhatsApp se ofrece a todos los complejos, ya no solo al piloto | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-26 | "Extender trial" en Superadmin también funciona con la prueba vencida: el complejo vuelve a estar en prueba | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-26 | `/privacidad` y `/terminos` se corrigen para decir lo que hace el código (datos financieros, consentimientos, contraseñas, baja de cuenta, cookies y proveedores); no se construye lo que prometían | vigente | [legal/privacidad.md](legal/privacidad.md) |

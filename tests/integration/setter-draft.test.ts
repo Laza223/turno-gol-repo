@@ -48,8 +48,8 @@ const draft = (reference: string, over: Record<string, unknown> = {}) => ({
   address: 'Calle 1 123',
   city: 'rosario',
   province: 'santa fe',
-  schedule: { openHour: 17, closeHour: 1 },
-  prices: {
+  setup: {
+    schedule: { openHour: 17, closeHour: 1 },
     formats: [{ format: 5, count: 2, dayPrice: 4_000_000, nightPrice: 4_800_000 }],
     cutHour: 20,
   },
@@ -123,14 +123,82 @@ describe('createSetterDraft', () => {
       emailVerified: false,
       fixedTeams: 0,
       onlineBookings: 0,
+      missing: [],
     })
+  }, 30_000)
+
+  it('sin precio ni horario no inventa ninguno: nace cerrado y dice qué falta', async () => {
+    const { id, link } = await issued('charla-sin-precio', {
+      ownerEmail: 'sin-precio@example.com',
+      setup: { formats: [{ format: 5, count: 2 }] },
+    })
+    const state = async () => {
+      const [t] = await adminSql()<
+        { abiertos: number; canchas: number; reglas: number; draft_hours: unknown }[]
+      >`
+        SELECT (SELECT count(*)::int FROM jsonb_each(t.opening_hours) d
+                WHERE COALESCE((d.value->>'closed')::boolean, false) = false) AS abiertos,
+               (SELECT count(*)::int FROM courts c WHERE c.tenant_id = t.id) AS canchas,
+               (SELECT COALESCE(sum(jsonb_array_length(c.pricing->'rules')), 0)::int
+                FROM courts c WHERE c.tenant_id = t.id) AS reglas,
+               t.settings->'onboarding_draft_hours' AS draft_hours
+        FROM tenants t WHERE t.id = ${id}`
+      return t
+    }
+    expect(await state()).toEqual({ abiertos: 0, canchas: 2, reglas: 0, draft_hours: null })
+    expect((await readSetterComplex('charla-sin-precio'))?.missing).toEqual(['hours', 'prices'])
+
+    // El dueño lo puede aceptar igual, y lo que falta le sigue apareciendo.
+    const claim = await claimHandoff(tokenOf(link), {
+      firstName: 'Marcelo',
+      phone: '+54 341 555-1234',
+      password: 'una-clave-larga',
+    })
+    expect(claim.ok).toBe(true)
+    expect(await readSetterComplex('charla-sin-precio')).toMatchObject({
+      status: 'claimed',
+      missing: ['hours', 'prices'],
+    })
+  }, 30_000)
+
+  it('con el horario y sin el precio guarda el horario para mostrárselo, pero no abre', async () => {
+    const { id } = await issued('charla-con-horario', {
+      setup: {
+        schedule: { openHour: 15, closeHour: 2 },
+        formats: [
+          { format: 7, count: 1 },
+          { format: 5, count: 3, dayPrice: 4_000_000 },
+        ],
+      },
+    })
+    const [t] = await adminSql()<{ settings: Record<string, unknown>; formatos: number[] }[]>`
+      SELECT t.settings,
+             ARRAY(SELECT c.format FROM courts c WHERE c.tenant_id = t.id ORDER BY c.name) AS formatos
+      FROM tenants t WHERE t.id = ${id}`
+    expect(t!.formatos).toEqual([5, 5, 5, 7])
+    expect(t!.settings).toMatchObject({
+      pending_setup: ['prices'],
+      onboarding_draft_hours: { openHour: 15, closeHour: 2 },
+      onboarding_draft_prices: { '5': { dayPrice: 4_000_000 } },
+    })
+
+    // Si antes de aceptarlo dice lo que faltaba, queda completo.
+    await issued('charla-con-horario')
+    expect((await readSetterComplex('charla-con-horario'))?.missing).toEqual([])
+    const [after] = await adminSql()<{ settings: Record<string, unknown> }[]>`
+      SELECT settings FROM tenants WHERE id = ${id}`
+    expect(after!.settings).not.toHaveProperty('pending_setup')
+    expect(after!.settings).not.toHaveProperty('onboarding_draft_hours')
   }, 30_000)
 
   it('repetir el pedido corrige el mismo borrador y el link anterior deja de valer', async () => {
     const first = await issued('charla-repetida')
     const second = await issued('charla-repetida', {
       name: 'Nombre Corregido',
-      prices: { formats: [{ format: 7, count: 1, dayPrice: 6_000_000 }] },
+      setup: {
+        schedule: { openHour: 17, closeHour: 1 },
+        formats: [{ format: 7, count: 1, dayPrice: 6_000_000 }],
+      },
     })
     expect(second.id).toBe(first.id)
     const [t] = await adminSql()<{ name: string; courts: number }[]>`

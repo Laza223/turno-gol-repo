@@ -59,27 +59,57 @@ const MAX_PRICE_CENTS = 100_000_000
 
 const priceCents = z.number().int().positive('Cargá cuánto cobrás el turno.').max(MAX_PRICE_CENTS)
 
+const wizardCourtRow = z.object({
+  format: wizardFormat,
+  count: z.number().int().min(1).max(MAX_WIZARD_COURTS),
+  dayPrice: priceCents,
+  nightPrice: priceCents.optional(),
+})
+
+/** Una fila por formato, sin repetir y hasta el tope de canchas del alta. */
+const courtRows = <Row extends z.ZodType<{ format: number; count: number }>>(row: Row) =>
+  z
+    .array(row)
+    .min(1, 'Elegí al menos una cancha.')
+    .refine((rows) => new Set(rows.map((r) => r.format)).size === rows.length, 'Formato repetido')
+    .refine((rows) => rows.reduce((a, r) => a + r.count, 0) <= MAX_WIZARD_COURTS, {
+      message: `Máximo ${MAX_WIZARD_COURTS} canchas.`,
+    })
+
+const wizardCutHour = z.number().int().min(1).max(23).optional()
+
 /**
  * Paso Precios: un precio por formato (turno de 60 min), con precio de noche
  * opcional a partir de `cutHour`. Montos en centavos.
  */
 export const wizardPricesSchema = z.object({
-  formats: z
-    .array(
-      z.object({
-        format: wizardFormat,
-        count: z.number().int().min(1).max(MAX_WIZARD_COURTS),
-        dayPrice: priceCents,
-        nightPrice: priceCents.optional(),
-      }),
-    )
-    .min(1, 'Elegí al menos una cancha.')
-    .refine((rows) => new Set(rows.map((r) => r.format)).size === rows.length, 'Formato repetido')
-    .refine((rows) => rows.reduce((a, r) => a + r.count, 0) <= MAX_WIZARD_COURTS, {
-      message: `Máximo ${MAX_WIZARD_COURTS} canchas.`,
-    }),
-  cutHour: z.number().int().min(1).max(23).optional(),
+  formats: courtRows(wizardCourtRow),
+  cutHour: wizardCutHour,
 })
+
+/**
+ * Lo mismo cuando otro le arma el complejo al dueño y todavía no sabe cuánto cobra o a qué hora
+ * abre. Lo que falta queda sin cargar, nunca con un valor de relleno.
+ */
+export const wizardPendingSetupSchema = z
+  .object({
+    schedule: wizardScheduleSchema.optional(),
+    formats: courtRows(wizardCourtRow.partial({ dayPrice: true })),
+    cutHour: wizardCutHour,
+  })
+  // En Horarios se pide un precio por cancha: el de noche se perdería sin que el dueño lo note.
+  .refine(
+    (v) =>
+      v.formats.every((f) => f.nightPrice === undefined) ||
+      (v.schedule !== undefined && v.formats.every((f) => f.dayPrice !== undefined)),
+    {
+      message:
+        'Con precio de noche hacen falta el horario y el precio de día de todas las canchas.',
+      path: ['formats'],
+    },
+  )
+
+export type WizardPendingSetupInput = z.infer<typeof wizardPendingSetupSchema>
 
 export type WizardPricesInput = z.infer<typeof wizardPricesSchema>
 

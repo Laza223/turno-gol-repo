@@ -13,7 +13,7 @@ import {
 } from '@/lib/schedule/schedule-view'
 import { horariosPriceField } from '@/modules/tenants/opening-hours.schema'
 import { DAY_LABELS_LONG } from '@/shared/time/week-days'
-import type { HorariosActionResult } from './actions'
+import type { HorariosActionResult, HorariosCourtToPrice } from './actions'
 import { useSuccessToast } from '../use-success-toast'
 
 const INITIAL: HorariosActionResult = { success: true }
@@ -35,9 +35,12 @@ export type UpdateHorariosAction = (
  */
 export function HorariosForm({
   hours,
+  courtsToPrice,
   action,
 }: {
   hours: LooseOpeningHours
+  /** Canchas que nacieron sin precio: se pide de entrada, junto con el horario. */
+  courtsToPrice?: HorariosCourtToPrice[]
   action: UpdateHorariosAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
@@ -46,6 +49,8 @@ export function HorariosForm({
   // borrar un precio que el dueño ya tipeó.
   const [prices, setPrices] = useState<Record<string, number | null>>({})
   const needsPrices = state.success ? undefined : state.needsPrices
+  const saved = state.success && state !== INITIAL
+  const askPrices = needsPrices?.courts ?? (saved ? undefined : courtsToPrice)
   // Si completamos precios, el aviso queda a la vista (dice qué revisar); si no, un toast.
   useSuccessToast(state, state.success && state.pricingFilled ? null : 'Horarios guardados.')
 
@@ -60,27 +65,32 @@ export function HorariosForm({
       {/* Un día abierto sin precio no se guarda (El Vagón, 2026-10-24): el turno
           se ve libre y nadie lo puede reservar. Se pide acá mismo, con la
           tarifa que más cobra cada cancha ya puesta pero a la vista. */}
-      {needsPrices && (
+      {askPrices && askPrices.length > 0 && (
         <Notice
           tone="warning"
-          role="alert"
+          role={needsPrices ? 'alert' : undefined}
           title={
-            <>
-              Falta el precio{' '}
-              {DAYS_LIST.format(
-                needsPrices.days.map((day) => `del ${DAY_LABELS_LONG[day].toLowerCase()}`),
-              )}
-              .
-            </>
+            needsPrices && !courtsToPrice ? (
+              <>
+                Falta el precio{' '}
+                {DAYS_LIST.format(
+                  needsPrices.days.map((day) => `del ${DAY_LABELS_LONG[day].toLowerCase()}`),
+                )}
+                .
+              </>
+            ) : (
+              'Poné cuánto cobrás el turno.'
+            )
           }
         >
           <div className="space-y-3">
             <p>
-              Sin precio nadie puede reservar esos turnos, así que el horario todavía no se guardó.
-              Te dejamos el precio que más cobrás en cada cancha: cambialo si es distinto y guardá.
+              {courtsToPrice
+                ? 'Sin precio nadie puede reservar. Si de noche o el fin de semana cobrás distinto, lo cambiás después en Canchas.'
+                : 'Sin precio nadie puede reservar esos turnos, así que el horario todavía no se guardó. Te dejamos el precio que más cobrás en cada cancha: cambialo si es distinto y guardá.'}
             </p>
             <ul className="space-y-2">
-              {needsPrices.courts.map((court) => (
+              {askPrices.map((court) => (
                 <li key={court.id} className="flex items-center justify-between gap-3">
                   <label
                     htmlFor={`horarios-precio-${court.id}`}
@@ -124,7 +134,7 @@ export function HorariosForm({
       <div className="flex rounded-xl border border-border bg-card px-5 py-4 shadow-xs md:justify-end">
         <SubmitButton className="w-full md:w-auto">
           <CheckIcon aria-hidden="true" />
-          {needsPrices ? 'Guardar horarios y precios' : 'Guardar horarios'}
+          {askPrices?.length ? 'Guardar horarios y precios' : 'Guardar horarios'}
         </SubmitButton>
       </div>
     </form>

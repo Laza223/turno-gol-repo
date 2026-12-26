@@ -15,6 +15,8 @@ import type {
   SettlementPaymentOrigin,
 } from '@/modules/settlements/settlement.types'
 
+import type { MatchCallBadge } from '@/modules/match-calls/match-call.types'
+
 export type RealtimeStatus = 'CONNECTING' | 'SUBSCRIBED' | 'OFFLINE'
 
 type RawRow = Record<string, unknown>
@@ -48,6 +50,7 @@ type ApiResponse = {
     settlement_kind: SettlementKind | null
     settlement_origin: SettlementPaymentOrigin | null
     settlement_amount: number | null
+    match_call?: MatchCallBadge | null
   }>
 }
 
@@ -139,6 +142,12 @@ function carryMoney(next: GridBooking, prev: GridBooking | undefined): GridBooki
     settlementKind: sameSettlement ? (prev.settlementKind ?? null) : null,
     settlementOrigin: sameSettlement ? (prev.settlementOrigin ?? null) : null,
     settlementAmount: sameSettlement ? (prev.settlementAmount ?? null) : null,
+    // El aviso no viaja por este canal. Si el turno se canceló o se movió ya no vale: lo confirma
+    // el reconcile, y mientras tanto no se muestra.
+    matchCall:
+      next.status === 'confirmed' && next.startsAtMs === prev.startsAtMs
+        ? (prev.matchCall ?? null)
+        : null,
   }
 }
 
@@ -179,6 +188,7 @@ function normalizeApiRow(row: ApiResponse['data'][number]): GridBooking {
     settlementKind: row.settlement_kind ?? null,
     settlementOrigin: row.settlement_origin ?? null,
     settlementAmount: row.settlement_amount ?? null,
+    matchCall: row.match_call ?? null,
   }
 }
 

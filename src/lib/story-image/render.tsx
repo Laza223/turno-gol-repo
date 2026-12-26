@@ -4,6 +4,7 @@ import { ImageResponse } from 'next/og'
 import sharp from 'sharp'
 import { DEFAULT_STORY_DESIGN, type StoryDesign } from './designs'
 import type { StoryModel } from './model'
+import { MatchCallPreview, MatchCallStory, type MatchCallPlateModel } from './match-call-plate'
 import { HEIGHT, StoryPlate, WIDTH } from './plate'
 
 type LoadedFont = {
@@ -76,7 +77,26 @@ export async function renderStoryPng(
     />,
     { width: WIDTH, height: HEIGHT, fonts },
   ).arrayBuffer()
-  // La foto y las texturas no necesitan un PNG de varios MB para verse bien en el celular.
+  return compressPng(raw)
+}
+
+/** La imagen de "Se busca" (migr. 150): la de la historia o la vista previa del link. */
+export async function renderMatchCallPng(
+  model: MatchCallPlateModel,
+  shape: 'story' | 'preview',
+): Promise<ArrayBuffer> {
+  const { fonts, backgrounds } = await loadAssets()
+  const story = shape === 'story'
+  const Plate = story ? MatchCallStory : MatchCallPreview
+  const raw = await new ImageResponse(<Plate model={model} background={backgrounds.noche} />, {
+    ...(story ? { width: WIDTH, height: HEIGHT } : { width: 1200, height: 630 }),
+    fonts,
+  }).arrayBuffer()
+  return compressPng(raw)
+}
+
+// La foto y las texturas no necesitan un PNG de varios MB para verse bien en el celular.
+async function compressPng(raw: ArrayBuffer): Promise<ArrayBuffer> {
   const png = await sharp(raw).png({ palette: true, colours: 128, dither: 0 }).toBuffer()
   return Uint8Array.from(png).buffer
 }

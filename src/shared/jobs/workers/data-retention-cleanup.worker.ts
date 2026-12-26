@@ -492,6 +492,30 @@ async function purgeOldSearchData(): Promise<void> {
 }
 
 /**
+ * "Se busca" desde el panel (migr. 150), pool worker BYPASSRLS. El WhatsApp de quien lo pidió deja
+ * de verse cuando el aviso se cierra o empieza el partido (al cerrarlo a mano ya se borró); acá se
+ * borra el de los que terminaron solos: pasó la hora, o el turno se movió o se canceló. El aviso y
+ * quiénes se anotaron, a los 30 días.
+ */
+async function purgeOldMatchCalls(): Promise<void> {
+  const sql = getWorkerSql()
+  const contacts = await sql`
+    DELETE FROM match_call_contacts k
+    USING match_calls c, bookings b
+    WHERE c.id = k.call_id AND b.id = c.booking_id
+      AND (
+        c.closed_at IS NOT NULL
+        OR c.starts_at <= NOW()
+        OR b.status <> 'confirmed'
+        OR b.starts_at <> c.starts_at
+      )
+  `
+  logger.info('purged match_call_contacts', { module: 'data-retention', count: contacts.count })
+  const calls = await sql`DELETE FROM match_calls WHERE starts_at < NOW() - INTERVAL '30 days'`
+  logger.info('purged match_calls', { module: 'data-retention', count: calls.count })
+}
+
+/**
  * RIVAL Fase 1 (migr. 130), purga GLOBAL por antigüedad, pool worker BYPASSRLS. Sentencias
  * separadas: si una falla, las anteriores ya quedaron.
  *
@@ -827,6 +851,8 @@ export async function wipeTenant(
       WHERE fijo_id IN (SELECT id FROM rival_fijos WHERE tenant_id = ${tenantId})
     `)
     await tx.execute(drizzleSql`DELETE FROM rival_fijos WHERE tenant_id = ${tenantId}`)
+    // "Se busca" desde el panel (migr. 150): el número y los anotados caen por CASCADE.
+    await tx.execute(drizzleSql`DELETE FROM match_calls WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM whatsapp_messages WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM bookings WHERE tenant_id = ${tenantId}`)
     await tx.execute(drizzleSql`DELETE FROM whatsapp_chats WHERE tenant_id = ${tenantId}`)
@@ -987,6 +1013,15 @@ export async function runDataRetentionCleanup(): Promise<void> {
     await purgeOldSearchData()
   } catch (err) {
     logger.error('purge rival searches failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
+  try {
+    await purgeOldMatchCalls()
+  } catch (err) {
+    logger.error('purge match_calls failed (non-fatal, retried next run)', {
       module: 'data-retention',
       error: err instanceof Error ? err.message : String(err),
     })

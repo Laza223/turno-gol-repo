@@ -25,7 +25,7 @@ const meta = {
   title: 'Player/TenantProfile/OpenMatches',
   component: OpenMatches,
   parameters: { layout: 'fullscreen' },
-  args: { tenantId: TENANT_ID },
+  args: { tenantId: TENANT_ID, slug: 'la-redonda' },
   decorators: [
     (Story) => (
       <div data-portal-glass className="portal-ambient p-4 text-portal-ink">
@@ -82,5 +82,35 @@ export const SinPartidos: Story = {
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByRole('heading')).toBeNull()
     await expect(within(canvasElement).queryByRole('link')).toBeNull()
+  },
+}
+
+/** Solo avisos que publicó el complejo: cada uno lleva a su página, sin link a RIVAL. */
+export const AvisosDelComplejo: Story = {
+  args: {
+    items: [],
+    calls: [
+      {
+        id: 'c1',
+        kind: 'rival',
+        playersWanted: null,
+        format: 5,
+        startsAt: new Date('2026-03-15T00:00:00Z'),
+      },
+      {
+        id: 'c2',
+        kind: 'players',
+        playersWanted: 3,
+        format: 7,
+        startsAt: new Date('2026-03-16T00:00:00Z'),
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const links = within(canvasElement).getAllByRole('link')
+    await expect(links.map((a) => a.getAttribute('href'))).toEqual([
+      '/la-redonda/se-busca/c1',
+      '/la-redonda/se-busca/c2',
+    ])
   },
 }

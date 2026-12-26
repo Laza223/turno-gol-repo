@@ -4,6 +4,7 @@ verificado: 2026-12-26
 codigo:
   - src/modules/bookings
   - src/modules/courts
+  - src/modules/match-calls
   - src/modules/tenants/tenant.lifecycle.ts
   - src/modules/tenants/public-availability.ts
   - src/shared/time/operating-day.ts
@@ -135,12 +136,25 @@ El jugador reserva un turno de una hora desde el link web del complejo (turnogol
 
 - Grilla (`/grilla`): vista principal del panel de escritorio. Matriz de canchas en columnas y horas en filas con eje horario a la izquierda, borde de 3 px del color del estado, "+" en lugares libres, línea de ahora, banda plegada de madrugada sin actividad ("Mostrar"), degradé y "N canchas →" si hay scroll horizontal, columnas de 4,75 rem mínimo desde `lg`, fecha centrada. En el teléfono es la misma matriz (la lista por hora y el carrusel por cancha se probaron y se revirtieron el 2026-10-22). Funciona desde 375 px.
 - Selector de vistas único: "Día · Semana · Lista" (`GrillaTabs`), donde Lista es la Agenda (`/reservas`, la URL no cambia). En celular y tablet va en un menú. La vista Semana de una cancha arranca el día que se mira (hoy y 6 días), no el lunes. En la compu hay atajos de flechas y H para volver a hoy.
-- Tocar un turno abre el mismo modal de cobro de Hoy (`HoyChargeModal`, "Caja Rápida", una columna de 480 px). El panel lateral de la Grilla se borró. A la vista solo "Cobrar" y "Sumar cantina"; el menú ⋯ concentra "No pagó", "Ya lo pagó antes (mes o pack)", "Deshacer saldado", "Gestionar mes / pack", "Editar", "Reprogramar", "Marcar ausente", "Deshacer ausencia", "Cancelar reserva" y "Liberar bloqueo", cada una solo cuando corresponde (cancelar y liberar en rojo).
+- Tocar un turno abre el mismo modal de cobro de Hoy (`HoyChargeModal`, "Caja Rápida", una columna de 480 px). El panel lateral de la Grilla se borró. A la vista solo "Cobrar" y "Sumar cantina"; el menú ⋯ concentra "No pagó", "Ya lo pagó antes (mes o pack)", "Deshacer saldado", "Gestionar mes / pack", "Editar", "Reprogramar", "Marcar ausente", "Deshacer ausencia", "Buscar rival o jugadores", "Cancelar reserva" y "Liberar bloqueo", cada una solo cuando corresponde (cancelar y liberar en rojo).
 - Cartel "Nueva reserva online": arriba a la derecha, queda hasta que lo cierran o tocan "Ver turno"; el turno queda marcado "Nuevo" hasta que alguien lo abre; sonido corto igual para todos, sin opción de apagarlo. Se avisa una sola vez por reserva (hasta 3 carteles, `sessionStorage` por pestaña).
 - Tiempo real: Hoy se refresca solo cada 60 s (salvo modal abierto, pestaña oculta o sin red) y no tiene Realtime. La Grilla escucha `postgres_changes` sobre `bookings` (canal `bookings:<tenantId>`), con polling de respaldo cada 30 s si cae y un reconcile cada 30 s aun conectada (cobrar inserta en `cash_flows` y no emite sobre `bookings`); aviso "Sin internet." si la conexión se cae por más de 1,5 s. La reserva nueva pulsa 700 ms con anuncio `aria-live`. Solo `public.bookings` está en la publication `supabase_realtime` (migración 013); `payments` y `cash_flows` no. El jugador no tiene Realtime.
 - Agenda (`/reservas`, "Lista" de la Grilla): buscador por nombre, teléfono (solo dígitos) o prefijo del id; segmentos "Próximos | Pasados" por instante físico; chips Todos (sin cancelados ni expirados) / Esperando seña / Ausentes / Cancelados; filtro por cancha; teléfono en la fila; 50 por página con total real. Los links viejos `?dia=hoy|proximas|historial` redirigen a próximos/pasados. No hay chip "Sin cobrar" ni "Online", ni tablero por cancha, ni toggle de densidad. El botón "Volver" de `/reservas/[id]` vuelve a donde estabas (Hoy, Cuentas, ficha de cliente o Reservas) y sin historial cae en `/reservas`.
 - Cada pantalla contesta una pregunta: Hoy (qué plata falta esta noche), Grilla (hay lugar), Grilla > Lista/Agenda (dónde está el turno de X), Caja (cuánto entró y qué quedó colgado: Cuentas y Productos). Vender y cobrar viven en Hoy y se abren desde cualquier vista (tecla V).
 - Permisos: reservas son de admin y manager; solo admin entra a Configuración (horarios, equipo, y lo demás).
+
+### "Se busca": buscar rival, arquero o jugadores desde un turno
+
+Flag global `match_calls` (prendido para todos; apagarlo no pide deploy). Migración 150, src/modules/match-calls.
+
+- **Publicar**: tocar un turno confirmado que no empezó → ⋯ → "Buscar rival o jugadores". Se elige *Rival*, *Arquero* o *Jugadores* (cuántos). El WhatsApp de quien lo pidió es opcional y viene cargado si el turno lo tiene; vacío, le escriben al complejo. Lo hacen el dueño y el encargado. Un aviso abierto por turno, aunque publiquen dos puestos a la vez.
+- **Compartir**: queda una imagen para el estado de WhatsApp (`/api/public/match-call-image`), sin precio, personas ni números. Al compartirla se copia el link, porque la imagen no lo lleva pegado. "Avisarle a quien lo pidió" abre un `wa.me` con su link privado. TurnoGol no manda ningún mensaje.
+- **La página del aviso** (`/<slug>/se-busca/<id>`, noindex): quien se suma entra con su cuenta, toca "Me sumo" y recién ahí ve el botón para escribir por WhatsApp. Hasta 10 personas por aviso y 5 avisos vivos por persona. No se anotan quien reservó el turno, quien fue suspendido en RIVAL ni quien fue baneado a mano por el complejo (el softban por ausencias no cuenta: frena reservar, no jugar con otros).
+- **El link privado** de quien lo pidió (`…/mio/<token>`): cierra el aviso o saca su número, sin cuenta y siempre con un botón, nunca al abrirlo. El token es una firma del id (`src/shared/security/match-call-token.ts`), no se guarda, y anda con el flag apagado.
+- **Cuándo se cierra**: "Ya conseguí" (del complejo o de quien lo pidió), o solo, porque "abierto" se calcula al leer: el turno sigue confirmado, a la misma hora y no empezó. Cancelar o reprogramar el turno lo cierra; en el horario nuevo se publica otro. Con la prueba vencida no se publica, pero lo ya publicado se ve y se cierra.
+- **Dónde se ve**: el turno lleva un megáfono en la Grilla y dice "Busca rival", "Falta arquero" o "Faltan N", sin color propio (el color es la plata). También sale en "Partidos abiertos" de la ficha del complejo, aunque RIVAL esté apagado.
+- **Qué ve el complejo**: cuántos se anotaron, nunca quiénes. No cambia la reserva, la caja ni el bot.
+- **Medición** (`analytics_events`): publicado, compartido, anotado y conseguido, sin ids de personas y sin contar impersonación.
 
 ## Por qué
 
@@ -153,6 +167,7 @@ El jugador reserva un turno de una hora desde el link web del complejo (turnogol
 - 2026-11-19: un dato de verificación que se le muestra al jugador (código de reserva, comprobante, QR) tiene que tener contraparte real en el panel; por eso se sacaron de su pantalla. `bookingCode()` sigue vivo solo donde el complejo lo recibe escrito (WhatsApp del jugador al pedir devolución, mails de cancelación, devoluciones, export) y el buscador de `/reservas` acepta el prefijo del UUID.
 - 2026-11-27: acuerdos por mes y packs (escuelitas) en abonados (migración 121); supera el "solo precio por sesión".
 - 2026-12-04 / 2026-12-06: Caja Rápida y modal único para tocar un turno. Hoy se queda como está y pasa a ser la vista de quien maneja el complejo desde el celular; la Grilla es la pantalla de la compu y se pule primero en escritorio, con imágenes antes de código. Cambiarlo requiere decisión escrita del dueño. El dato "Hoy vs Grilla" es de un solo cliente (n=1) y el panel no tiene métricas de uso por pantalla (excluido de analytics). Antes de unificar "cobrar varios" hay que saber si algún complejo usa "Saldar varios".
+- 2026-12-26: el complejo publica "Se busca" desde el turno. A los dueños les escriben "se me bajó el rival" y lo subían a mano a su estado; en RIVAL solo publica un jugador con partido armado, y rival solo un club. El dueño decidió que el complejo cargue el número de quien lo pidió, con estos resguardos: aclaración al publicar, el número nunca en la imagen ni en la página, tope de 10 personas y un link para sacarlo sin cuenta. Sale para todos los complejos, sin lista de fijos.
 - 2026-12-23: se pregunta antes de guardar un precio más de 3 veces mayor al de la cancha, porque suele ser un cero de más.
 - 2026-12-01: el push web se eliminó; los avisos al complejo van por mail y por WhatsApp. La Grilla avisa reservas online nuevas con cartel y sonido dentro del panel.
 - ADR-006: Supabase Realtime unidireccional con polling de respaldo, sin WebSockets propios.
@@ -190,6 +205,7 @@ El jugador reserva un turno de una hora desde el link web del complejo (turnogol
 
 ## No decidido / falta construir
 
+- Decidido y sin construir (2026-12-26), "Se busca": **abrir un partido** desde un horario libre (la cancha sigue libre hasta que se completa y ahí se ocupa sola; si se ocupa antes, el partido se cae y se avisa) y sumar los avisos del complejo a la lista de `/rival`.
 - Canchas divisibles o transformables (una grande entera o como dos): diseñada y pausada por el dueño el 2026-11-10 ("no es prioridad"). No hay código (ni `parent_court_id` ni tabla de grupos). No implementar sin que el dueño la reabra.
 - Sin construir y sin decidir, no reproponer sin que el dueño lo pida: "cumpleaños y eventos a pedido" (botón "Festejá tu cumple" en la ficha), lista de espera (anotarse si el turno está ocupado) y barra de comando ("juan 21 c2").
 - Sincronía Grilla -> RIVAL (propuesta de la Fase 1 de RIVAL): cambiar de cancha actualizaría el nombre, reprogramar avisaría por mail, cancelar el turno cancelaría solo esa instancia del partido sin tocar al Fijo. Hoy el vínculo es solo `rival_matchdays.booking_id` con ON DELETE SET NULL (migración 131, inerte hasta cargar `RIVAL_V2_ALLOWLIST`); ni `rescheduleBooking` ni la cancelación tocan RIVAL.

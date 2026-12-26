@@ -91,6 +91,19 @@ export const LibreCanchaPausada: Story = {
   args: { courtId: undefined, onSlotClick: undefined },
 }
 
+/** Turno con un aviso "Se busca" abierto: el megáfono va en el lugar del monto. */
+export const BuscaRival: Story = {
+  args: {
+    booking: {
+      ...toGridBooking(bookingConfirmedNoDeposit()),
+      matchCall: { id: 'c1', kind: 'rival', playersWanted: null },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByText(/rival/i)[0]).toBeInTheDocument()
+  },
+}
+
 // ─── Ocupado: 1 story por estado de gridMoneyVisual() ──────────────────────
 
 export const Bloqueado: Story = {

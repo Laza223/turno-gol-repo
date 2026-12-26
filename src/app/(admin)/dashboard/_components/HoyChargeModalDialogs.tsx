@@ -22,6 +22,10 @@ const BookingEditDialog = dynamic(
   () => import('@/components/booking/BookingEditDialog').then((m) => m.BookingEditDialog),
   { ssr: false },
 )
+const MatchCallDialog = dynamic(
+  () => import('@/app/(admin)/grilla/_components/MatchCallDialog').then((m) => m.MatchCallDialog),
+  { ssr: false },
+)
 const AbonadoSettlementDialog = dynamic(
   () =>
     import('@/app/(admin)/abonados/AbonadoSettlementDialog').then((m) => m.AbonadoSettlementDialog),
@@ -47,6 +51,9 @@ export function HoyChargeModalDialogs({
   daySlots,
   gates,
   actions,
+  matchCallOpen,
+  setMatchCallOpen,
+  courtName,
   rescheduleOpen,
   setRescheduleOpen,
   editOpen,
@@ -84,6 +91,9 @@ export function HoyChargeModalDialogs({
   daySlots: string[]
   gates: SlotGates
   actions: SlotPanelActions
+  matchCallOpen: boolean
+  setMatchCallOpen: (open: boolean) => void
+  courtName: string
   rescheduleOpen: boolean
   setRescheduleOpen: (open: boolean) => void
   editOpen: boolean
@@ -111,6 +121,19 @@ export function HoyChargeModalDialogs({
 }) {
   return (
     <>
+      {matchCallOpen && actions.matchCall && typeof booking.startsAtMs === 'number' && (
+        <MatchCallDialog
+          bookingId={booking.id}
+          startsAtMs={booking.startsAtMs}
+          nowMs={nowMs}
+          courtName={courtName}
+          format={court ? court.capacity / 2 : null}
+          actions={actions.matchCall}
+          onClose={() => setMatchCallOpen(false)}
+          onMutated={onMutated}
+        />
+      )}
+
       {gates.canReschedule &&
         rescheduleOpen &&
         actions.listRescheduleSlotsAction &&

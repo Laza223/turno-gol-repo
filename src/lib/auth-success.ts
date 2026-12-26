@@ -73,6 +73,15 @@ export function isRivalReturnPath(next: string): boolean {
   return RIVAL_HOME_RE.test(next) || isRivalPath(next)
 }
 
+// `/<slug>/se-busca/<uuid>`: el aviso que publica un complejo. Mismo cuidado con las barras y los
+// sufijos: `/x/se-busca/<uuid>/mio/<token>` (el link privado de quien lo pidió) NO entra.
+const MATCH_CALL_PATH_RE = new RegExp(`^/[^/\\\\?#]+/se-busca/${RIVAL_ID_PATTERN}(?:\\?|$)`)
+
+/** ¿`next` es un aviso "Se busca" de un complejo? Quien tocó "Me sumo" vuelve directo ahí. */
+export function isMatchCallPath(next: string): boolean {
+  return MATCH_CALL_PATH_RE.test(next)
+}
+
 /** Arma el path de éxito de `/verify` con `next` encodeado e `intent`. */
 export function successVerifyPath(next: string, intent: SuccessIntent): string {
   return `/verify?status=success&next=${encodeURIComponent(next)}&intent=${intent}`

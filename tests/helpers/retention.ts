@@ -135,6 +135,27 @@ export async function setupTenant(
     INSERT INTO booking_write_offs (tenant_id, booking_id, amount, written_off_by)
     VALUES (${tenant.id}, ${bookingId}, 1000, ${staff.id})
   `
+  // "Se busca" (migr. 150): el aviso con el WhatsApp de quien lo pidió y un anotado. Va en un turno
+  // propio y confirmado: en uno terminado, la limpieza borra el número de cualquier complejo.
+  const callBookingId = await insertBooking(sql, {
+    tenantId: tenant.id,
+    courtId,
+    timeStart: '18:00',
+    timeEnd: '19:00',
+    status: 'confirmed',
+  })
+  await sql`
+    WITH c AS (
+      INSERT INTO match_calls (tenant_id, booking_id, starts_at, kind, created_by_staff)
+      SELECT tenant_id, id, starts_at, 'rival', ${staff.id} FROM bookings WHERE id = ${callBookingId}
+      RETURNING id, tenant_id
+    ), k AS (
+      INSERT INTO match_call_contacts (call_id, tenant_id, whatsapp_digits)
+      SELECT id, tenant_id, '5492323550142' FROM c
+    )
+    INSERT INTO match_call_signups (tenant_id, call_id, player_id)
+    SELECT tenant_id, id, ${player.id} FROM c
+  `
   const abonadoId = await insertAbonado(sql, tenant.id, courtId)
   // Turno saldado (migr. 121): un acuerdo mensual y una reserva terminal enlazada a él.
   // El settlement_id se enlaza en el MISMO UPDATE que la vuelve terminal (el trigger solo
@@ -350,6 +371,9 @@ export type ChildCounts = {
   cashFlows: number
   bookingSettlements: number
   bookingWriteOffs: number
+  matchCalls: number
+  matchCallContacts: number
+  matchCallSignups: number
   notifications: number
   auditLogs: number
   abonados: number
@@ -398,6 +422,9 @@ export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCo
       (SELECT COUNT(*) FROM cash_flows WHERE tenant_id = ${tenantId})::text AS "cashFlows",
       (SELECT COUNT(*) FROM booking_settlements WHERE tenant_id = ${tenantId})::text AS "bookingSettlements",
       (SELECT COUNT(*) FROM booking_write_offs WHERE tenant_id = ${tenantId})::text AS "bookingWriteOffs",
+      (SELECT COUNT(*) FROM match_calls WHERE tenant_id = ${tenantId})::text AS "matchCalls",
+      (SELECT COUNT(*) FROM match_call_contacts WHERE tenant_id = ${tenantId})::text AS "matchCallContacts",
+      (SELECT COUNT(*) FROM match_call_signups WHERE tenant_id = ${tenantId})::text AS "matchCallSignups",
       (SELECT COUNT(*) FROM notifications WHERE tenant_id = ${tenantId})::text AS notifications,
       (SELECT COUNT(*) FROM audit_logs WHERE tenant_id = ${tenantId})::text AS "auditLogs",
       (SELECT COUNT(*) FROM abonados WHERE tenant_id = ${tenantId})::text AS abonados,
@@ -438,6 +465,9 @@ export async function countChildren(sql: Sql, tenantId: string): Promise<ChildCo
     cashFlows: Number(r.cashFlows),
     bookingSettlements: Number(r.bookingSettlements),
     bookingWriteOffs: Number(r.bookingWriteOffs),
+    matchCalls: Number(r.matchCalls),
+    matchCallContacts: Number(r.matchCallContacts),
+    matchCallSignups: Number(r.matchCallSignups),
     notifications: Number(r.notifications),
     auditLogs: Number(r.auditLogs),
     abonados: Number(r.abonados),
@@ -480,6 +510,9 @@ export const ZERO: ChildCounts = {
   cashFlows: 0,
   bookingSettlements: 0,
   bookingWriteOffs: 0,
+  matchCalls: 0,
+  matchCallContacts: 0,
+  matchCallSignups: 0,
   notifications: 0,
   auditLogs: 0,
   abonados: 0,
@@ -516,12 +549,15 @@ export const ZERO: ChildCounts = {
 }
 
 export const FULL: ChildCounts = {
-  bookings: 2,
+  bookings: 3,
   payments: 1,
   // Dos: el cobro del turno y el de la inscripción del torneo (migr. 066).
   cashFlows: 2,
   bookingSettlements: 1,
   bookingWriteOffs: 1,
+  matchCalls: 1,
+  matchCallContacts: 1,
+  matchCallSignups: 1,
   notifications: 1,
   auditLogs: 1,
   abonados: 1,

@@ -7,6 +7,7 @@ import { TgBallSpinner } from '@/components/ui/tg-ball-spinner'
 import { PortalAuthFrame } from '@/components/world/PortalAuthFrame'
 import { PORTAL_LINK } from '@/components/world/portal-auth-styles'
 import {
+  isMatchCallPath,
   isRivalReturnPath,
   parseIntent,
   parseVia,
@@ -140,7 +141,10 @@ const RIVAL_SUCCESS_COPY = {
   cta: 'Volver a RIVAL',
 }
 
+const MATCH_CALL_SUCCESS_COPY = { ...RIVAL_SUCCESS_COPY, cta: 'Volver al aviso' }
+
 function successCopy(intent: SuccessIntent, safeNext: string) {
+  if (intent === 'login' && isMatchCallPath(safeNext)) return MATCH_CALL_SUCCESS_COPY
   return intent === 'login' && isRivalReturnPath(safeNext)
     ? RIVAL_SUCCESS_COPY
     : SUCCESS_COPY[intent]

@@ -1,0 +1,79 @@
+/* "Se busca" desde el panel: la página del link y la privada de quien lo pidió (migr. 150). La
+   columna y los títulos son los de `reserva.css`; acá va el azul oscuro con la foto de la home
+   (solo en oscuro) y la tarjeta. */
+.sb {
+  position: relative;
+  isolation: isolate;
+  min-height: 88vh;
+}
+html.dark .sb::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 360px;
+  background:
+    linear-gradient(180deg, #02061766, #02061799 45%, #020617 96%),
+    url('/home-night.webp') right top / cover no-repeat;
+}
+.sb-head {
+  display: grid;
+  gap: 6px;
+  padding-top: 20px;
+  text-align: center;
+}
+.sb-kicker {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--portal-green);
+}
+.sb-when {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--portal-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sb-card {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0 20px;
+  padding: 20px;
+  border: 1px solid rgb(15 23 42 / 0.09);
+  border-radius: 24px;
+  background: #fff;
+}
+html.dark .sb-card {
+  border-color: #27344b;
+  background: #0f172a;
+}
+.sb-card b {
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sb-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: var(--portal-muted);
+  overflow-wrap: anywhere;
+}
+.sb-line svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--portal-soft);
+}
+.sb-card hr {
+  border: 0;
+  border-top: 1px solid var(--portal-inner-line);
+}
+.sb-note {
+  text-align: center;
+  font-size: 14.5px;
+  line-height: 1.42;
+  color: var(--portal-soft);
+  text-wrap: pretty;
+}

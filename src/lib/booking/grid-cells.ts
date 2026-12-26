@@ -9,6 +9,7 @@ import type {
   SettlementKind,
   SettlementPaymentOrigin,
 } from '@/modules/settlements/settlement.types'
+import type { MatchCallBadge } from '@/modules/match-calls/match-call.types'
 import type { CourtRow } from '@/modules/courts/court.types'
 import { effectiveCloseMins } from '@/shared/time/operating-day'
 
@@ -80,6 +81,8 @@ export type GridBooking = {
   settlementKind?: SettlementKind | null
   settlementOrigin?: SettlementPaymentOrigin | null
   settlementAmount?: number | null
+  /** El aviso "Se busca" abierto de este turno (migr. 150). No viaja por Realtime. */
+  matchCall?: MatchCallBadge | null
 }
 
 export type CellState =

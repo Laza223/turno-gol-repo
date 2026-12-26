@@ -20,7 +20,7 @@ import type {
   DepositStatus,
   PaymentMethodValue,
 } from '@/modules/bookings/booking.types'
-import { openMatchCallsByBooking } from '@/modules/match-calls/match-call.service'
+import { openMatchCallsByBooking } from '@/modules/match-calls/match-call-badges'
 import type { GridBooking } from '@/lib/booking/grid-cells'
 import {
   DEFAULT_STREET_MONEY_WINDOW,

@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { Button } from '@/components/ui/button'
+import { joinLabel } from '@/modules/match-calls/match-call-display'
 import type { PublicMatchCall } from '@/modules/match-calls/match-call.types'
-import { joinLabel, MatchCallView } from './MatchCallView'
+import { MatchCallView } from './MatchCallView'
 
 const call: PublicMatchCall = {
   id: '22222222-2222-4222-8222-222222222222',

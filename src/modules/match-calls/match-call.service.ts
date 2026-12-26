@@ -7,10 +7,8 @@ import { signMatchCallToken } from '@/shared/security/match-call-token'
 import { isUuid } from '@/shared/validation/primitives'
 import { requesterMessage } from './match-call-display'
 import { mapMatchCallDbError, MatchCallError } from './match-call.errors'
-import { isMatchCallsEnabledIn } from './match-call.flags'
 import type { PublishMatchCallInput } from './match-call.schema'
 import type {
-  MatchCallBadge,
   MatchCallDetail,
   MatchCallFeedItem,
   MatchCallKind,
@@ -51,29 +49,6 @@ const requesterPath = (slug: string, callId: string): string =>
 const firstWord = (name: string | null): string | null => name?.trim().split(/\s+/)[0] || null
 
 // ─── Panel ──────────────────────────────────────────────────────────────────
-
-/** Los avisos abiertos de estos turnos, para marcarlos en la Grilla. */
-export async function openMatchCallsByBooking(
-  tenantId: string,
-  bookingIds: string[],
-  tx: DbTx,
-): Promise<Map<string, MatchCallBadge>> {
-  if (bookingIds.length === 0 || !(await isMatchCallsEnabledIn(tx))) return new Map()
-  const ids = sql.join(
-    bookingIds.map((id) => sql`${id}::uuid`),
-    sql`, `,
-  )
-  const rows = await rowsOf(
-    tx,
-    sql`
-      SELECT c.id, c.booking_id, c.kind, c.players_wanted
-      FROM match_calls c
-      WHERE c.tenant_id = ${tenantId} AND c.closed_at IS NULL
-        AND c.booking_id IN (${ids}) AND match_call_is_open(c.id)
-    `,
-  )
-  return new Map(rows.map((r) => [String(r.booking_id), { id: String(r.id), ...needOf(r) }]))
-}
 
 /** El aviso abierto de un turno, o con qué precargar uno nuevo. `null` = el turno no existe. */
 export async function getMatchCallDetail(

@@ -58,6 +58,10 @@ export function requesterMessage(
   return `Hola${name ? ` ${name}` : ''}, ya publicamos que buscás ${needLabel(call)} para ${when}. Los que se anoten te escriben a este número. Cuando consigas, avisá acá y no te escriben más: ${url}`
 }
 
+/** "Me sumo con mi equipo" o "Me sumo": el mismo texto con y sin cuenta. */
+export const joinLabel = (call: Pick<MatchCallNeed, 'kind'>): string =>
+  call.kind === 'rival' ? 'Me sumo con mi equipo' : 'Me sumo'
+
 /** "Se anotó 1 equipo", "Se anotaron 3 personas". */
 export function signupsLabel(kind: MatchCallNeed['kind'], count: number): string {
   if (count === 0) return 'Todavía no se anotó nadie'

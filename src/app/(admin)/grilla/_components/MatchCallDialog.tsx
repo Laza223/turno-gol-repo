@@ -126,37 +126,43 @@ export function MatchCallDialog({
             }}
           />
         ) : (
-          <DialogBody>
-            {loadError ? (
-              <Notice
-                tone="error"
-                action={
-                  <Button
-                    variant="link"
-                    onClick={() => {
-                      setLoadError(null)
-                      setAttempt((n) => n + 1)
-                    }}
-                  >
-                    Reintentar
-                  </Button>
-                }
-              >
-                {loadError}
-              </Notice>
-            ) : (
-              <div
-                role="status"
-                className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
-              >
-                <TgBallSpinner size="sm" aria-hidden="true" />
-                Cargando...
-              </div>
-            )}
-          </DialogBody>
+          <LoadState
+            error={loadError}
+            onRetry={() => {
+              setLoadError(null)
+              setAttempt((n) => n + 1)
+            }}
+          />
         )}
       </DialogContent>
     </Dialog>
+  )
+}
+
+function LoadState({ error, onRetry }: { error: string | null; onRetry: () => void }) {
+  return (
+    <DialogBody>
+      {error ? (
+        <Notice
+          tone="error"
+          action={
+            <Button variant="link" onClick={onRetry}>
+              Reintentar
+            </Button>
+          }
+        >
+          {error}
+        </Notice>
+      ) : (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground"
+        >
+          <TgBallSpinner size="sm" aria-hidden="true" />
+          Cargando...
+        </div>
+      )}
+    </DialogBody>
   )
 }
 

@@ -24,13 +24,12 @@ import {
   joinMatchCall,
   leaveMatchCall,
   listMatchCallFeed,
-  openMatchCallsByBooking,
   publishMatchCall,
   removeRequesterNumber,
 } from '@/modules/match-calls/match-call.service'
+import { openMatchCallsByBooking } from '@/modules/match-calls/match-call-badges'
 import { anonymizePlayer } from '@/modules/players/player.anonymization'
 import { runDataRetentionCleanup } from '@/shared/jobs/workers/data-retention-cleanup.worker'
-import { clearFeatureFlagCache } from '@/shared/feature-flags'
 import { adminSql } from '../helpers/admin-db'
 import { insertBooking, insertCourt } from '../helpers/factories'
 import {
@@ -88,7 +87,6 @@ beforeAll(async () => {
 
   await cleanupAll(su)
   await su`INSERT INTO feature_flags (key, value, tenant_id) VALUES ('match_calls', true, NULL)`
-  clearFeatureFlagCache()
   tenant = await createTestTenant(su, { name: 'Complejo Uno' })
   other = await createTestTenant(su, { name: 'Complejo Dos' })
   staffId = (await createTestStaffUser(su)).id
@@ -245,13 +243,11 @@ describe('publicar', () => {
 
     // Apagado (o sin la migración): la Grilla y Hoy cargan igual, sin tocar las tablas.
     await adminSql()`UPDATE feature_flags SET value = false WHERE key = 'match_calls'`
-    clearFeatureFlagCache()
     const off = await withTenantContext(tenant.id, (tx) =>
       openMatchCallsByBooking(tenant.id, ids, tx),
     )
     expect(off.size).toBe(0)
     await adminSql()`UPDATE feature_flags SET value = true WHERE key = 'match_calls'`
-    clearFeatureFlagCache()
   })
 })
 

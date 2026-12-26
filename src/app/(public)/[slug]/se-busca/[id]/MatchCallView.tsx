@@ -2,7 +2,12 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
-import { callHeadline, joinerMessage, needLabel } from '@/modules/match-calls/match-call-display'
+import {
+  callHeadline,
+  joinerMessage,
+  joinLabel,
+  needLabel,
+} from '@/modules/match-calls/match-call-display'
 import type { PublicMatchCall } from '@/modules/match-calls/match-call.types'
 import type { ActionResult } from '@/shared/types/action-result'
 import { MatchCallForm } from './MatchCallForm'
@@ -12,10 +17,6 @@ export type MatchCallContact = { whatsappUrl: string | null; toTenant: boolean }
 
 const pill = (variant: 'pill' | 'pill-link') =>
   buttonVariants({ variant, size: 'pill', className: 'w-full' })
-
-/** "Me sumo con mi equipo" o "Me sumo": el mismo texto con y sin cuenta. */
-export const joinLabel = (call: Pick<PublicMatchCall, 'kind'>): string =>
-  call.kind === 'rival' ? 'Me sumo con mi equipo' : 'Me sumo'
 
 /**
  * La página del link de un aviso "Se busca" que publicó el complejo (migr. 150). Sin personas ni

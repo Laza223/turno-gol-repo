@@ -10,7 +10,12 @@ import {
 import { buttonVariants } from '@/components/ui/button'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
-import { callDayTime, joinerMessage, needLabel } from '@/modules/match-calls/match-call-display'
+import {
+  callDayTime,
+  joinerMessage,
+  joinLabel,
+  needLabel,
+} from '@/modules/match-calls/match-call-display'
 import { isMatchCallsEnabled } from '@/modules/match-calls/match-call.flags'
 import {
   getMatchCallContact,
@@ -19,7 +24,7 @@ import {
 } from '@/modules/match-calls/match-call.service'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { joinMatchCallAction, leaveMatchCallAction } from './actions'
-import { joinLabel, MatchCallView } from './MatchCallView'
+import { MatchCallView } from './MatchCallView'
 
 type Props = { params: Promise<{ slug: string; id: string }> }
 

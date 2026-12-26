@@ -17,6 +17,12 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }))
 const saveFails = vi.hoisted(() => ({ on: false }))
+const owner = vi.hoisted(() => ({ tenant: null as unknown }))
+vi.mock('@/modules/staff/guards', () => ({
+  requireAdminStaffAction: async () => ({ ok: true, tenant: owner.tenant }),
+}))
+vi.mock('@/shared/rate-limit/server-action', () => ({ adminRateLimited: async () => null }))
+vi.mock('@/shared/cache/public-listings', () => ({ revalidatePublicListings: vi.fn() }))
 vi.mock('@/modules/onboarding/onboarding.service', async (original) => {
   const real = await original<typeof OnboardingService>()
   return {
@@ -31,8 +37,19 @@ vi.mock('@/modules/onboarding/onboarding.service', async (original) => {
 import type * as OnboardingService from '@/modules/onboarding/onboarding.service'
 import { closeSql } from '@/shared/db/client'
 import { discardDraftTenant } from '@/modules/sales/draft.service'
+import { SUPER_ADMIN_SALES_PATHS } from '@/modules/sales/draft-steps'
 import { claimHandoff, readHandoff } from '@/modules/sales/handoff.service'
 import { createSetterDraft, readSetterComplex } from '@/server/integrations/setter'
+import {
+  saveDraftPrices,
+  saveDraftProfile,
+  saveDraftSchedule,
+  type SalesGate,
+} from '@/server/sales/draft-actions'
+import { updateHorariosAction } from '@/app/(admin)/settings/horarios/actions'
+import { DAY_KEYS } from '@/shared/time/week-days'
+import { getTenantById } from '@/modules/tenants/tenant.service'
+import { searchPublicTenants } from '@/modules/tenants/search.service'
 import { adminSql } from '../helpers/admin-db'
 import { cleanupAll, createTestSystemAdmin, ensureRoles } from '../helpers/tenant'
 
@@ -159,6 +176,31 @@ describe('createSetterDraft', () => {
       status: 'claimed',
       missing: ['hours', 'prices'],
     })
+    const listado = async () =>
+      (await searchPublicTenants({ city: 'Rosario' })).results.some((x) => x.id === id)
+    expect(await listado()).toBe(false)
+
+    // Carga las dos cosas en Horarios: abre, aparece, y no se pierde el resto de la configuración.
+    owner.tenant = await getTenantById(id)
+    const form = new FormData()
+    for (const day of DAY_KEYS) {
+      form.set(`${day}_open`, '15:00')
+      form.set(`${day}_close`, '02:00')
+    }
+    const courtRows = await adminSql()<{ id: string }[]>`
+      SELECT id FROM courts WHERE tenant_id = ${id}`
+    for (const c of courtRows) form.set(`price_${c.id}`, '4000000')
+    expect(await updateHorariosAction({ success: true }, form)).toEqual({ success: true })
+    expect(await state()).toMatchObject({ abiertos: 7, canchas: 2, reglas: 2 })
+    const [saved] = await adminSql()<{ settings: Record<string, unknown> }[]>`
+      SELECT settings FROM tenants WHERE id = ${id}`
+    expect(saved!.settings).not.toHaveProperty('pending_setup')
+    expect(saved!.settings).toMatchObject({
+      onboarding_completed: true,
+      booking_intake: 'whatsapp',
+    })
+    expect((await readSetterComplex('charla-sin-precio'))?.missing).toEqual([])
+    expect(await listado()).toBe(true)
   }, 30_000)
 
   it('con el horario y sin el precio guarda el horario para mostrárselo, pero no abre', async () => {
@@ -189,6 +231,32 @@ describe('createSetterDraft', () => {
       SELECT settings FROM tenants WHERE id = ${id}`
     expect(after!.settings).not.toHaveProperty('pending_setup')
     expect(after!.settings).not.toHaveProperty('onboarding_draft_hours')
+  }, 30_000)
+
+  it('si el vendedor le pone horario, no se puede entregar hasta que cargue los precios', async () => {
+    const { id } = await issued('charla-con-vendedor', {
+      setup: { formats: [{ format: 5, count: 2 }] },
+    })
+    const gate: SalesGate = {
+      authorize: async () => ({
+        ok: true,
+        actor: { kind: 'system_admin', systemAdminId: admin.id },
+      }),
+      paths: SUPER_ADMIN_SALES_PATHS,
+    }
+    const profile = { bookingIntake: 'whatsapp', hasFixedTeams: true, canteenEnabled: false }
+
+    expect((await saveDraftSchedule(gate, id, { openHour: 15, closeHour: 2 })).success).toBe(true)
+    expect((await readSetterComplex('charla-con-vendedor'))?.missing).toEqual(['prices'])
+    expect(await saveDraftProfile(gate, id, profile)).toEqual({
+      success: false,
+      error: 'Primero cargá los precios.',
+    })
+
+    const prices = { formats: [{ format: 5, count: 2, dayPrice: 4_000_000 }] }
+    expect((await saveDraftPrices(gate, id, prices)).success).toBe(true)
+    expect((await saveDraftProfile(gate, id, profile)).success).toBe(true)
+    expect((await readSetterComplex('charla-con-vendedor'))?.missing).toEqual([])
   }, 30_000)
 
   it('repetir el pedido corrige el mismo borrador y el link anterior deja de valer', async () => {

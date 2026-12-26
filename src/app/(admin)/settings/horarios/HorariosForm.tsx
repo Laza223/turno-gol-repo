@@ -35,12 +35,12 @@ export type UpdateHorariosAction = (
  */
 export function HorariosForm({
   hours,
-  courtsToPrice,
+  pending,
   action,
 }: {
   hours: LooseOpeningHours
-  /** Canchas que nacieron sin precio: se pide de entrada, junto con el horario. */
-  courtsToPrice?: HorariosCourtToPrice[]
+  /** Complejo que nació sin horario o sin precio: se piden de entrada, los dos juntos. */
+  pending?: { missingHours: boolean; courts: HorariosCourtToPrice[] }
   action: UpdateHorariosAction
 }) {
   const [state, formAction] = useActionState(action, INITIAL)
@@ -50,7 +50,7 @@ export function HorariosForm({
   const [prices, setPrices] = useState<Record<string, number | null>>({})
   const needsPrices = state.success ? undefined : state.needsPrices
   const saved = state.success && state !== INITIAL
-  const askPrices = needsPrices?.courts ?? (saved ? undefined : courtsToPrice)
+  const askPrices = needsPrices?.courts ?? (saved ? undefined : pending?.courts)
   // Si completamos precios, el aviso queda a la vista (dice qué revisar); si no, un toast.
   useSuccessToast(state, state.success && state.pricingFilled ? null : 'Horarios guardados.')
 
@@ -70,7 +70,7 @@ export function HorariosForm({
           tone="warning"
           role={needsPrices ? 'alert' : undefined}
           title={
-            needsPrices && !courtsToPrice ? (
+            needsPrices && !pending ? (
               <>
                 Falta el precio{' '}
                 {DAYS_LIST.format(
@@ -79,14 +79,14 @@ export function HorariosForm({
                 .
               </>
             ) : (
-              'Poné cuánto cobrás el turno.'
+              `Poné ${pending?.missingHours ? 'a qué hora abrís y ' : ''}cuánto cobrás el turno.`
             )
           }
         >
           <div className="space-y-3">
             <p>
-              {courtsToPrice
-                ? 'Sin precio nadie puede reservar. Si de noche o el fin de semana cobrás distinto, lo cambiás después en Canchas.'
+              {pending
+                ? 'Hasta que lo guardes nadie puede reservar. Si de noche o el fin de semana cobrás distinto, lo cambiás después en Canchas.'
                 : 'Sin precio nadie puede reservar esos turnos, así que el horario todavía no se guardó. Te dejamos el precio que más cobrás en cada cancha: cambialo si es distinto y guardá.'}
             </p>
             <ul className="space-y-2">

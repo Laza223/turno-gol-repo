@@ -5,6 +5,7 @@ import { eq, sql } from 'drizzle-orm'
 import { requireAdminStaffAction } from '@/modules/staff/guards'
 import { withTenantContext } from '@/shared/db/client'
 import { adminRateLimited } from '@/shared/rate-limit/server-action'
+import { revalidatePublicListings } from '@/shared/cache/public-listings'
 import { tenants } from '@/shared/db/schema'
 import {
   horariosFormDataToInput,
@@ -177,6 +178,8 @@ export async function updateHorariosAction(
 
   revalidatePath('/settings/horarios')
   revalidatePath('/canchas')
+  // Recién ahora aparece en el buscador.
+  if (tenant.settings.pending_setup) revalidatePublicListings()
   return {
     success: true,
     ...(result.filledCourts > 0

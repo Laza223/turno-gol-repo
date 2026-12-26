@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/modules/staff/guards', () => ({ requireAdminStaffAction: vi.fn() }))
 vi.mock('@/shared/rate-limit/server-action', () => ({ adminRateLimited: vi.fn() }))
+vi.mock('@/shared/cache/public-listings', () => ({ revalidatePublicListings: vi.fn() }))
 vi.mock('@/shared/db/client', () => ({ withTenantContext: vi.fn() }))
 vi.mock('@/modules/courts/court.service', () => ({ listCourts: vi.fn(), updateCourt: vi.fn() }))
 

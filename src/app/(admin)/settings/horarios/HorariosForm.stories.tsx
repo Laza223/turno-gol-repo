@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { openingHours, openingHoursClosesNextDay } from '@/test/fixtures/tenant'
+import { DAY_KEYS } from '@/shared/time/week-days'
 import { HorariosForm } from './HorariosForm'
 
 /**
@@ -107,10 +108,13 @@ export const NacioSinPrecio: Story = {
   globals: { viewport: { value: 'mobile-primary', isRotated: false } },
   args: {
     hours: openingHours(),
-    courtsToPrice: [
-      { id: 'cancha-1', name: 'Cancha 1', suggestedCents: 4_000_000 },
-      { id: 'cancha-2', name: 'Cancha 2', suggestedCents: null },
-    ],
+    pending: {
+      missingHours: false,
+      courts: [
+        { id: 'cancha-1', name: 'Cancha 1', suggestedCents: 4_000_000 },
+        { id: 'cancha-2', name: 'Cancha 2', suggestedCents: null },
+      ],
+    },
     action: fn(async () => ({ success: true as const })),
   },
   play: async ({ args, canvasElement }) => {
@@ -121,6 +125,26 @@ export const NacioSinPrecio: Story = {
     await userEvent.type(canvas.getByLabelText('Cancha 2'), '52000')
     await userEvent.click(canvas.getByRole('button', { name: 'Guardar horarios y precios' }))
     await expect(args.action).toHaveBeenCalled()
+  },
+}
+
+/** Tampoco se sabe el horario: los campos van vacíos. No se propone uno que el dueño no eligió. */
+export const NacioSinHorario: Story = {
+  args: {
+    hours: Object.fromEntries(DAY_KEYS.map((day) => [day, { open: '', close: '' }])),
+    pending: {
+      missingHours: true,
+      courts: [{ id: 'cancha-1', name: 'Cancha 1', suggestedCents: null }],
+    },
+    action: fn(async () => ({ success: true as const })),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('Poné a qué hora abrís y cuánto cobrás el turno.')).toBeVisible()
+    await expect(canvas.getByLabelText('Abre')).toHaveValue('')
+    await userEvent.type(canvas.getByLabelText('Cancha 1'), '40000')
+    await userEvent.click(canvas.getByRole('button', { name: 'Guardar horarios y precios' }))
+    await expect(args.action).not.toHaveBeenCalled()
   },
 }
 

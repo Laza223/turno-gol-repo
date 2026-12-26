@@ -6,23 +6,31 @@ import type { LooseOpeningHours } from '@/lib/schedule/schedule-view'
 import { addClosedDateAction, removeClosedDateAction, updateHorariosAction } from './actions'
 import { SettingsHeader } from '../SettingsHeader'
 import { artTodayStr } from '@/shared/dates/art'
+import { DAY_KEYS } from '@/shared/time/week-days'
 import { withTenantContext } from '@/shared/db/client'
 import { listCourts } from '@/modules/courts/court.service'
-import { buildUniformWeek, wizardHoursFrom } from '@/modules/onboarding/onboarding.service'
+import { buildUniformWeek } from '@/modules/onboarding/onboarding.service'
 import type { TenantRow } from '@/modules/tenants/tenant.types'
 import { FormSection } from '@/components/ui/form-field'
 
+const BLANK_WEEK: LooseOpeningHours = Object.fromEntries(
+  DAY_KEYS.map((day) => [day, { open: '', close: '' }]),
+)
+
 /**
- * El complejo que le armaron sin horario o sin precio: los días van abiertos con lo que él ya dijo
- * (o el horario que propone el alta) y se le pide cuánto cobra en cada cancha antes de guardar.
+ * El complejo que le armaron sin horario o sin precio: va puesto lo que él ya dijo y vacío lo que
+ * no. Proponerle un horario sería publicar uno que no eligió: guarda sin mirar y abre a las 8.
  */
 async function pendingSetup(tenant: TenantRow) {
   const { pending_setup, onboarding_draft_hours, onboarding_draft_prices } = tenant.settings
   if (!pending_setup?.length) return null
-  const { openHour, closeHour } = onboarding_draft_hours ?? wizardHoursFrom(tenant.openingHours)
   const courts = await withTenantContext(tenant.id, (tx) => listCourts(tenant.id, tx))
   return {
-    hours: buildUniformWeek(openHour, closeHour).openingHours,
+    missingHours: !onboarding_draft_hours,
+    hours: onboarding_draft_hours
+      ? buildUniformWeek(onboarding_draft_hours.openHour, onboarding_draft_hours.closeHour)
+          .openingHours
+      : BLANK_WEEK,
     courts: courts
       .filter((c) => c.pricing.rules.length === 0)
       .map((c) => ({
@@ -48,7 +56,7 @@ export default async function HorariosPage() {
 
       {/* Un bloque por tema, en una columna (formularios, 2026-12-04). */}
       <div className="space-y-3">
-        <HorariosForm hours={hours} courtsToPrice={pending?.courts} action={updateHorariosAction} />
+        <HorariosForm hours={hours} pending={pending ?? undefined} action={updateHorariosAction} />
 
         {/* Un día cerrado solo saca los turnos de la reserva por internet: no
             cancela lo cargado y la carga manual sigue abierta

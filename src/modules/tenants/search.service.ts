@@ -134,6 +134,8 @@ export function publicTenantVisibilityConds(): SQL[] {
     // que onboarding_completed alcanza para sacar los tenants basura sin
     // romper ese caso real.
     sql`COALESCE((${tenants.settings} ->> 'onboarding_completed')::boolean, false) = true`,
+    // Entregado sin horario o sin precio: está cerrado hasta que el dueño los cargue (2026-12-26).
+    sql`${tenants.settings} -> 'pending_setup' IS NULL`,
   ]
 }
 
@@ -398,6 +400,7 @@ export async function listPublicCities(): Promise<CityCount[]> {
       -- prueba con onboarding incompleto sigue apareciendo en el selector de
       -- ciudad, y quien lo elige cae en 0 resultados de búsqueda.
       AND COALESCE((settings ->> 'onboarding_completed')::boolean, false) = true
+      AND settings -> 'pending_setup' IS NULL
     GROUP BY city, province
     ORDER BY count DESC, city ASC
   `)

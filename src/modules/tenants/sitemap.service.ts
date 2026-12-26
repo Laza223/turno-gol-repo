@@ -25,6 +25,7 @@ export async function listSitemapTenants(): Promise<SitemapTenant[]> {
         inArray(tenants.status, VISIBLE_TENANT_STATUSES as never),
         eq(tenants.marketplaceVisible, true),
         sql`COALESCE((${tenants.settings} ->> 'onboarding_completed')::boolean, false) = true`,
+        sql`${tenants.settings} -> 'pending_setup' IS NULL`,
       ),
     )
   return rows.map((r) => ({ id: r.id, slug: r.slug, updatedAt: r.updatedAt }))

@@ -67,7 +67,7 @@ export default async function SettingsPage() {
   const deposit = mpConnected && s.requires_deposit !== false
   const hours = deriveScheduleView(tenant.openingHours as LooseOpeningHours).general
   const gaps = getProfileGaps(tenant).length
-  const pendingSetup = (s.pending_setup ?? []).length > 0
+  const pendingSetup = s.pending_setup ?? []
 
   const groups: SettingsIndexGroup[] = [
     {
@@ -93,10 +93,14 @@ export default async function SettingsPage() {
         {
           label: 'Horarios',
           effect: 'A qué hora abrís cada día y los días que cerrás.',
-          value: pendingSetup ? 'Sin cargar' : `${hours.open} a ${hours.close}`,
-          alert: pendingSetup,
+          value: pendingSetup.includes('hours')
+            ? 'Sin cargar'
+            : pendingSetup.length > 0
+              ? 'Falta el precio'
+              : `${hours.open} a ${hours.close}`,
+          alert: pendingSetup.length > 0,
           icon: ClockIcon,
-          ...(pendingSetup && { tone: 'warning' as const }),
+          ...(pendingSetup.length > 0 && { tone: 'warning' as const }),
           href: '/settings/horarios',
         },
         {

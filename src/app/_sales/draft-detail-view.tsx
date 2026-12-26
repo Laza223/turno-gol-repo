@@ -192,7 +192,8 @@ function DraftSummary({
   const done = settings.onboarding_step ?? 1
   const counts = readDraftCounts(settings, courts)
   const formats = WIZARD_FORMATS.filter((f) => (counts[String(f)] ?? 0) > 0)
-  const hours = wizardHoursFrom(tenant.openingHours)
+  const pending = settings.pending_setup ?? []
+  const hours = settings.onboarding_draft_hours ?? wizardHoursFrom(tenant.openingHours)
   return (
     <div className="space-y-3">
       <Block title="Complejo" changes={[{ href: paths.step(id, 1), label: 'Cambiar' }]}>
@@ -221,11 +222,21 @@ function DraftSummary({
           ]}
         >
           <p>
-            Todos los días de {hh(hours.openHour)} a {hh(hours.closeHour)}
+            {pending.includes('hours')
+              ? 'Horario sin cargar'
+              : `Todos los días de ${hh(hours.openHour)} a ${hh(hours.closeHour)}`}
           </p>
           {formats.map((f) => {
-            const price = realPrice(courts, f)
-            if (!price) return null
+            const said = settings.onboarding_draft_prices?.[String(f)]
+            const price =
+              realPrice(courts, f) ?? (said ? { day: said.dayPrice, night: undefined } : null)
+            if (!price) {
+              return pending.includes('prices') ? (
+                <p key={f} className="text-muted-foreground">
+                  Fútbol {f}: precio sin cargar
+                </p>
+              ) : null
+            }
             return (
               <p key={f} className="text-muted-foreground">
                 Fútbol {f}: ${centsToInputDisplay(price.day)}

@@ -331,6 +331,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
             <Input
               id="general-open"
               type="time"
+              required
               value={view.general.open}
               onChange={(e) => setGeneral('open', e.target.value)}
             />
@@ -339,6 +340,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
             <Input
               id="general-close"
               type="time"
+              required
               value={view.general.close}
               onChange={(e) => setGeneral('close', e.target.value)}
             />

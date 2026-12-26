@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/modules/staff/guards', () => ({ requireAdminStaffAction: vi.fn() }))
 vi.mock('@/shared/rate-limit/server-action', () => ({ adminRateLimited: vi.fn() }))
+vi.mock('@/shared/cache/public-listings', () => ({ revalidatePublicListings: vi.fn() }))
 vi.mock('@/shared/db/client', () => ({ withTenantContext: vi.fn() }))
 vi.mock('@/modules/courts/court.service', () => ({ listCourts: vi.fn(), updateCourt: vi.fn() }))
 
@@ -57,13 +58,45 @@ function savedRules(): PricingRule[] {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(requireAdminStaffAction).mockResolvedValue({ ok: true, tenant: { id: 't1' } } as never)
+  vi.mocked(requireAdminStaffAction).mockResolvedValue({
+    ok: true,
+    tenant: { id: 't1', settings: {} },
+  } as never)
   vi.mocked(adminRateLimited).mockResolvedValue(null as never)
   vi.mocked(withTenantContext).mockImplementation((async (
     _id: string,
     cb: (t: unknown) => unknown,
   ) => cb(tx)) as never)
   vi.mocked(listCourts).mockResolvedValue([court] as never)
+})
+
+describe('updateHorariosAction — complejo que nació sin precio', () => {
+  const SIN_PRECIO = { ...court, pricing: { rules: [] } }
+  beforeEach(() => {
+    vi.mocked(listCourts).mockResolvedValue([SIN_PRECIO] as never)
+    vi.mocked(requireAdminStaffAction).mockResolvedValue({
+      ok: true,
+      tenant: { id: 't1', settings: { pending_setup: ['hours', 'prices'] } },
+    } as never)
+  })
+
+  it('con el horario y el precio guarda los dos y apaga el aviso', async () => {
+    expect(await updateHorariosAction({ success: true }, form({ price_c1: '4500000' }))).toEqual({
+      success: true,
+    })
+    expect(tenantUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ settings: expect.anything() }),
+    )
+    expect(priceForSlot({ rules: savedRules() }, 'mon', '10:00')).toBe(4_500_000)
+  })
+
+  it('sin el precio no guarda nada y lo pide para toda la semana', async () => {
+    expect(await updateHorariosAction({ success: true }, form())).toMatchObject({
+      success: false,
+      needsPrices: { courts: [{ id: 'c1', suggestedCents: null }] },
+    })
+    expect(tenantUpdate).not.toHaveBeenCalled()
+  })
 })
 
 describe('updateHorariosAction — día abierto sin precio', () => {

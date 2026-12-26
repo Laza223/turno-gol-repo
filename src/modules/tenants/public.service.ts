@@ -57,6 +57,11 @@ export type PublicTenant = {
    */
   canceledPeriodEnd: Date | null
   timezone: string
+  /**
+   * Se lo armaron y el dueño todavía no cargó su horario o sus precios. Está cerrado por eso, no
+   * porque no abra: mostrarlo "Cerrado" los siete días publicaría un horario que no eligió.
+   */
+  pendingSetup?: boolean
   allowOnlineBooking: boolean
   /** Si la reserva online pide seña HOY: `false` también con MP marcado como desconectado. */
   requiresDeposit: boolean
@@ -225,10 +230,11 @@ async function _getPublicTenant(slug: string): Promise<PublicTenant | null> {
     marketplaceVisible: row.marketplaceVisible,
     canceledPeriodEnd,
     timezone: row.timezone,
+    ...(s.pending_setup?.length ? { pendingSetup: true } : {}),
     // Plan no activo (`trial_expired`) → la ficha no ofrece reservar: muestra el contacto.
     allowOnlineBooking: effectiveAllowOnlineBooking({
       status,
-      allowOnlineBookingSetting: s.allow_online_booking ?? true,
+      allowOnlineBookingSetting: (s.allow_online_booking ?? true) && !s.pending_setup?.length,
     }),
     // Con MP marcado como desconectado la reserva online entra sin seña
     // (decisión 2026-10-22, `depositUnpayable` en reservar/actions.ts): el

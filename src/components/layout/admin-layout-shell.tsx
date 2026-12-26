@@ -31,6 +31,8 @@ interface AdminLayoutShellProps {
   impersonationBanner?: ReactNode
   /** Aviso "Confirmá tu mail", solo para el dueño con el mail sin verificar. */
   emailBanner?: ReactNode
+  /** Aviso de que falta el horario o el precio, solo para el dueño. */
+  pendingSetupBanner?: ReactNode
   /** Feature flag 'tournaments' resuelto server-side para este complejo. */
   tournamentsEnabled?: boolean
   /** Rol del staff logueado, leído de la DB server-side. Sin valor se trata como
@@ -56,6 +58,7 @@ export function AdminLayoutShell({
   signOut,
   impersonationBanner,
   emailBanner,
+  pendingSetupBanner,
   tournamentsEnabled,
   staffRole,
   setupAlerts = NO_SETUP_ALERTS,
@@ -150,6 +153,7 @@ export function AdminLayoutShell({
               staffRole={staffRole}
               expired={expired}
             />
+            {pendingSetupBanner}
             {emailBanner}
           </div>
 

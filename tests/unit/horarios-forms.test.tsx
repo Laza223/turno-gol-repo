@@ -43,6 +43,7 @@ import HorariosPage from '@/app/(admin)/settings/horarios/page'
 import { HorariosForm } from '@/app/(admin)/settings/horarios/HorariosForm'
 import { RemoveClosedDateForm } from '@/app/(admin)/settings/horarios/RemoveClosedDateForm'
 import { requireAdminStaff } from '@/modules/staff/guards'
+import { listCourts } from '@/modules/courts/court.service'
 
 // Regresión 05-horarios-mindate-utc: la page usaba el reloj UTC crudo del
 // server para "hoy" en vez de artTodayStr(). Se mockea el guard compuesto que
@@ -50,6 +51,7 @@ import { requireAdminStaff } from '@/modules/staff/guards'
 // una sola llamada) y se deja el reloj real de '@/shared/dates/art' para
 // ejercitar la conversión ART de verdad.
 vi.mock('@/modules/staff/guards', () => ({ requireAdminStaff: vi.fn() }))
+vi.mock('@/modules/courts/court.service', () => ({ listCourts: vi.fn(async () => []) }))
 // La page importa ./actions (Server Actions) para pasarlas como prop — esas
 // actions importan '@/shared/rate-limit/server-action' y '@/shared/db/client',
 // que arrastran @sentry/nextjs y postgres reales. Mismo mock que usa el resto
@@ -170,6 +172,7 @@ describe('HorariosPage — minDate en ART (regresión 05-horarios-mindate-utc)',
     vi.mocked(requireAdminStaff).mockResolvedValue({
       user: { type: 'staff', staffUserId: 'staff-1' },
       tenant: {
+        settings: {},
         openingHours: {},
         closedDates: ['2026-06-11', '2026-06-12', '2026-06-13'],
         closesNextDay: false,
@@ -193,6 +196,42 @@ describe('HorariosPage — minDate en ART (regresión 05-horarios-mindate-utc)',
     const day13 = screen.getByRole('button', { name: '13' })
     expect(day11).toBeDisabled()
     expect(day13).not.toBeDisabled()
+  }, 20_000)
+})
+
+describe('HorariosPage — complejo que le armaron sin horario o sin precio', () => {
+  const COURTS = [
+    { id: 'c5', name: 'Cancha 1', format: 5, pricing: { rules: [] } },
+    { id: 'c7', name: 'Cancha 2', format: 7, pricing: { rules: [] } },
+  ]
+  const abrir = async (settings: Record<string, unknown>) => {
+    formState.mockReturnValue(undefined)
+    vi.mocked(listCourts).mockResolvedValue(COURTS as never)
+    vi.mocked(requireAdminStaff).mockResolvedValue({
+      user: { type: 'staff', staffUserId: 'staff-1' },
+      tenant: { id: 't1', settings, openingHours: {}, closedDates: [], closesNextDay: false },
+    } as never)
+    render(await HorariosPage())
+  }
+
+  it('lo que nadie dijo va vacío: ni horario ni precio de relleno', async () => {
+    await abrir({ pending_setup: ['hours', 'prices'] })
+    expect(screen.getByLabelText('Abre')).toHaveValue('')
+    expect(screen.getByLabelText('Cierra')).toHaveValue('')
+    expect(screen.getByLabelText('Cancha 1, de 5')).toHaveValue('')
+    expect(screen.getByLabelText('Cancha 2, de 7')).toHaveValue('')
+  }, 20_000)
+
+  it('lo que el dueño ya había dicho va puesto', async () => {
+    await abrir({
+      pending_setup: ['prices'],
+      onboarding_draft_hours: { openHour: 15, closeHour: 2 },
+      onboarding_draft_prices: { '5': { dayPrice: 4_000_000 } },
+    })
+    expect(screen.getByLabelText('Abre')).toHaveValue('15:00')
+    expect(screen.getByLabelText('Cierra')).toHaveValue('02:00')
+    expect(screen.getByLabelText('Cancha 1, de 5')).toHaveValue('40.000')
+    expect(screen.getByLabelText('Cancha 2, de 7')).toHaveValue('')
   }, 20_000)
 })
 

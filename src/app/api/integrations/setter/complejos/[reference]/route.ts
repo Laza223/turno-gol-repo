@@ -24,6 +24,7 @@ export async function GET(
         email_verified: complex.emailVerified,
         fixed_teams: complex.fixedTeams,
         online_bookings: complex.onlineBookings,
+        missing: complex.missing,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     )

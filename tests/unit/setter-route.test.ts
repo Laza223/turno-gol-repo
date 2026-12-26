@@ -91,12 +91,28 @@ describe('puerta del setter: respuestas', () => {
     expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         ownerEmail: 'dueno@example.com',
-        schedule: { openHour: 17, closeHour: 0 },
-        prices: expect.objectContaining({
+        setup: expect.objectContaining({
+          schedule: { openHour: 17, closeHour: 0 },
           formats: [expect.objectContaining({ format: 5, count: 2, dayPrice: 4_000_000 })],
         }),
       }),
     )
+  })
+
+  it('sin precio ni horario pasa, y no viaja ningún valor de relleno', async () => {
+    const { open_hour: _open, close_hour: _close, ...rest } = BODY
+    expect((await post({ ...rest, courts: [{ format: 5, count: 2 }] })).status).toBe(200)
+    expect(mocks.create).toHaveBeenCalledWith(
+      expect.objectContaining({ setup: { formats: [{ format: 5, count: 2 }] } }),
+    )
+  })
+
+  it('media hora de apertura, o precio de noche sin lo demás, es 400', async () => {
+    const { close_hour: _close, ...sinCierre } = BODY
+    expect((await post(sinCierre)).status).toBe(400)
+    const noche = { format: 5, count: 2, night_price: 4_800_000 }
+    expect((await post({ ...BODY, courts: [noche] })).status).toBe(400)
+    expect(mocks.create).not.toHaveBeenCalled()
   })
 
   it('un cuerpo que no es JSON o sin canchas es 400', async () => {
@@ -130,12 +146,14 @@ describe('puerta del setter: respuestas', () => {
       emailVerified: true,
       fixedTeams: 3,
       onlineBookings: 1,
+      missing: ['prices'],
     })
     expect(await (await get('charla-0001')).json()).toEqual({
       status: 'claimed',
       email_verified: true,
       fixed_teams: 3,
       online_bookings: 1,
+      missing: ['prices'],
     })
   })
 

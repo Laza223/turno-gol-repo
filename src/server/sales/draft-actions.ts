@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { captureException } from '@/lib/sentry'
 import { appLink } from '@/modules/notifications/templates/app-link'
-import { updateTenant } from '@/modules/tenants/tenant.service'
+import { updateTenant, updateTenantSettings } from '@/modules/tenants/tenant.service'
 import { updateWizardIdentitySchema } from '@/modules/tenants/tenant.schema'
 import { horariosSchema } from '@/modules/tenants/opening-hours.schema'
 import type { TenantRow, TenantSettings } from '@/modules/tenants/tenant.types'
@@ -12,10 +12,12 @@ import {
   saveOnboardingCourtCounts,
   saveOnboardingProfile,
   saveOnboardingSchedule,
+  savePendingSetup,
   stepToStore,
 } from '@/modules/onboarding/onboarding.service'
 import {
   wizardCourtCountsSchema,
+  wizardPendingSetupSchema,
   wizardPricesSchema,
   wizardProfileSchema,
   wizardScheduleSchema,
@@ -191,7 +193,19 @@ export async function saveDraftSchedule(
 
   const { closesNextDay, ...openingHours } = parsed.data
   return saving('sales.draft.schedule', async () => {
-    await saveOnboardingSchedule(id, openingHours, closesNextDay, stepToStore(draft.settings, 3))
+    const step = stepToStore(draft.settings, 3)
+    const pending = draft.settings.pending_setup
+    if (pending) {
+      // Nació sin horario o sin precio: este horario reemplaza al que había dicho el dueño. Va antes
+      // de abrir los días: si se corta en el medio, el borrador ya no se puede entregar.
+      const rest = pending.filter((x) => x !== 'hours')
+      await updateTenantSettings(id, {
+        onboarding_draft_hours: undefined,
+        pending_setup: rest.length > 0 ? rest : undefined,
+        onboarding_step: step,
+      })
+    }
+    await saveOnboardingSchedule(id, openingHours, closesNextDay, step)
     revalidateSales(gate)
     return { success: true, next: gate.paths.afterStep(id, 3, draft.settings.onboarding_step ?? 1) }
   })
@@ -221,6 +235,25 @@ export async function saveDraftPrices(
   })
 }
 
+/** Horarios y precios cuando falta alguno: queda anotado y lo completa el dueño en su panel. */
+export async function saveDraftPendingSetup(
+  gate: SalesGate,
+  id: string,
+  input: unknown,
+): Promise<WizardActionResult> {
+  const draft = await loadDraft(gate, id)
+  if (!draft.ok) return { success: false, error: draft.error }
+
+  const parsed = wizardPendingSetupSchema.safeParse(input)
+  if (!parsed.success) return { success: false, error: firstIssue(parsed.error) }
+
+  return saving('sales.draft.pending_setup', async () => {
+    await savePendingSetup(draft.tenant, parsed.data, stepToStore(draft.settings, 4))
+    revalidateSales(gate)
+    return { success: true, next: gate.paths.afterStep(id, 4, draft.settings.onboarding_step ?? 1) }
+  })
+}
+
 export async function saveDraftProfile(
   gate: SalesGate,
   id: string,
@@ -228,6 +261,10 @@ export async function saveDraftProfile(
 ): Promise<WizardActionResult> {
   const draft = await loadDraft(gate, id)
   if (!draft.ok) return { success: false, error: draft.error }
+  // Sin pasar por Precios, el complejo quedaría completo con días abiertos y canchas sin tarifa.
+  if ((draft.settings.onboarding_step ?? 1) < 4) {
+    return { success: false, error: 'Primero cargá los precios.' }
+  }
 
   const parsed = wizardProfileSchema.safeParse(input)
   if (!parsed.success) return { success: false, error: firstIssue(parsed.error) }

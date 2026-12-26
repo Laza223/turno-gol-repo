@@ -148,6 +148,9 @@ export function buildDaysTable(tenant: PublicTenant, now: Date = new Date()): st
 }
 
 function hoursLines(tenant: PublicTenant): string {
+  if (tenant.pendingSetup) {
+    return '- El dueño todavía no los cargó. No digas que está cerrado: decí que no los tenés.'
+  }
   return (Object.keys(DAY_LABELS) as (keyof typeof DAY_LABELS)[])
     .map((k) => {
       const day = tenant.openingHours[k]

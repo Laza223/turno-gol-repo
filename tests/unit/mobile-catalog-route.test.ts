@@ -318,6 +318,11 @@ describe('GET complexes/[slug]', () => {
     ])
   })
 
+  it('el dueño todavía no cargó su horario o sus precios: 404, no "cerrado" toda la semana', async () => {
+    mocks.tenantRow.mockReturnValue(tenantRow({}, { pending_setup: ['hours', 'prices'] }))
+    expect((await complex()).status).toBe(404)
+  })
+
   it('precios ocultos: ningún monto', async () => {
     mocks.tenantRow.mockReturnValue(tenantRow({}, { hide_public_prices: true }))
     const res = await complex()

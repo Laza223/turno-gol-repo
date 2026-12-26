@@ -14,6 +14,8 @@ export type OpeningHours = {
   sun: OpeningHoursDay
 }
 
+export type PendingSetup = 'hours' | 'prices'
+
 export type TenantSettings = {
   requires_deposit: boolean
   deposit_percentage: number
@@ -74,6 +76,13 @@ export type TenantSettings = {
   onboarding_draft_prices?: Record<string, { dayPrice: number; nightPrice?: number }>
   /** Alta por toques: hora de corte día/noche de esos precios (0-23). */
   onboarding_draft_cut_hour?: number
+  /** El horario que dijo el dueño cuando el complejo se armó sin saber cuánto cobra. Sale ya
+   *  puesto en Horarios la primera vez que entra. */
+  onboarding_draft_hours?: { openHour: number; closeHour: number }
+  /** Lo que el dueño no dijo cuando otro le armó el complejo. Mientras está, los siete días van
+   *  cerrados: un día abierto sin precio se ve libre y nadie lo puede reservar (2026-10-24).
+   *  Prende el aviso del panel y se borra al guardar Horarios. */
+  pending_setup?: PendingSetup[]
   /** Cómo toma los turnos hoy. Personaliza la checklist del panel. */
   booking_intake?: 'notebook' | 'whatsapp' | 'other_app' | 'new'
   /** ¿Tiene equipos que juegan fijo todas las semanas? */
@@ -160,6 +169,8 @@ export type UpdateTenantSettingsInput = Partial<
     | 'onboarding_draft_courts'
     | 'onboarding_draft_prices'
     | 'onboarding_draft_cut_hour'
+    | 'onboarding_draft_hours'
+    | 'pending_setup'
     | 'booking_intake'
     | 'has_fixed_teams'
     | 'canteen_enabled'

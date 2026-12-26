@@ -91,9 +91,8 @@ function dayStatus(view: ScheduleView, day: DayKey, expanded: boolean): string {
   const d = view.days[day]
   if (d.mode === 'closed') return 'Cerrado'
   if (expanded) return 'Horario propio'
-  return d.mode === 'custom'
-    ? `${d.open} a ${d.close}`
-    : `${view.general.open} a ${view.general.close}`
+  const { open, close } = d.mode === 'custom' ? d : view.general
+  return open && close ? `${open} a ${close}` : 'Sin horario'
 }
 
 /** Un día con horario propio que abre y cierra a la misma hora (queda abierto las 24 horas). */
@@ -331,6 +330,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
             <Input
               id="general-open"
               type="time"
+              required
               value={view.general.open}
               onChange={(e) => setGeneral('open', e.target.value)}
             />
@@ -339,6 +339,7 @@ export function ScheduleFields({ view, onViewChange }: Props) {
             <Input
               id="general-close"
               type="time"
+              required
               value={view.general.close}
               onChange={(e) => setGeneral('close', e.target.value)}
             />

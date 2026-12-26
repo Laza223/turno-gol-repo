@@ -128,7 +128,7 @@ function DraftStep({
     case 2:
       return <StepCanchas initialCounts={counts} action={actions.courts} backHref={back(1)} />
     case 3: {
-      const hours = wizardHoursFrom(tenant.openingHours)
+      const hours = settings.onboarding_draft_hours ?? wizardHoursFrom(tenant.openingHours)
       return (
         <StepHorarios
           initialOpenHour={hours.openHour}

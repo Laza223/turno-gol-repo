@@ -24,6 +24,9 @@ export const PII_KEYS: ReadonlySet<string> = new Set([
   // Vínculo firmado que confirma la reserva sola (`@/shared/security/booking-intent`): viaja en el
   // `next` del magic link y vale por un turno y un email, así que no se reporta.
   'booking_intent',
+  // RIVAL: el intento de sumarse atado a un email y el token con el que otro club acepta un desafío.
+  'rival_intent',
+  'desafio',
 ])
 
 export function scrubObject(obj: unknown, depth = 0): unknown {
@@ -68,22 +71,28 @@ const PII_QUERY_PATTERN = new RegExp(
   'gi',
 )
 
-// Dentro de un `next=` (el callback del magic link) el vínculo de la reserva viaja codificado
-// (`%26booking_intent%3D<token>`), y doble codificado en el `redirect_to` que `@supabase/auth-js`
+// Dentro de un `next=` (el callback del magic link) los vínculos firmados viajan codificados
+// (`%26booking_intent%3D<token>`), y doble codificados en el `redirect_to` que `@supabase/auth-js`
 // manda al pedir el enlace (`%2526booking_intent%253D<token>`). El patrón de arriba, que busca
 // `?k=` / `&k=`, no ve ninguno de los dos. El token es base64url más un punto: corta en el primer
 // carácter fuera de ese set.
-const ENCODED_BOOKING_INTENT = /booking_intent(%3D|%253D)[\w.-]*/gi
+const ENCODED_SIGNED_PARAM = /(booking_intent|rival_intent|desafio)(%3D|%253D)[\w.-]*/gi
 
-// El link de entrega de un complejo lleva el token en el PATH (`/entrega/<token>`), no en la
-// query: con él, cualquiera se queda con el complejo mientras no venza. base64url, sin punto.
-const HANDOFF_PATH_TOKEN = /\/entrega\/[\w-]+/gi
+// Links con el secreto en el PATH, no en la query: el de entrega de un complejo (quien lo tenga
+// se queda con él mientras no venza), el de fichar en un club y el de un partido de RIVAL
+// (`rival/cancha` es el destino del rewrite de `rival/p`; `rival/tarjeta`, su imagen). La barra
+// puede venir codificada, igual que arriba: `/ingresar?next=%2Frival%2Ffichar%2F<token>`.
+const SLASH = String.raw`(?:/|%2F|%252F)`
+const PATH_TOKEN = new RegExp(
+  `(${SLASH}(?:entrega|rival${SLASH}(?:fichar|p|cancha|tarjeta))${SLASH})[\\w-]+`,
+  'gi',
+)
 
 export function scrubQueryString(qs: string): string {
   return qs
     .replace(PII_QUERY_PATTERN, '$1$2=[REDACTED]')
-    .replace(ENCODED_BOOKING_INTENT, 'booking_intent$1[REDACTED]')
-    .replace(HANDOFF_PATH_TOKEN, '/entrega/[REDACTED]')
+    .replace(ENCODED_SIGNED_PARAM, '$1$2[REDACTED]')
+    .replace(PATH_TOKEN, '$1[REDACTED]')
 }
 
 // Un query string SIN el `?` inicial (`token=abc&x=1`: así llega `request.query_string` y los
@@ -118,6 +127,8 @@ type ScrubbableEvent = {
   user?: { id?: string | number } | null
   breadcrumbs?: unknown
   exception?: unknown
+  /** Nombre de la ruta; cuando Next no la parametriza, es el path crudo. */
+  transaction?: unknown
 }
 
 export function scrubEvent(event: ScrubbableEvent): void {
@@ -144,6 +155,9 @@ export function scrubEvent(event: ScrubbableEvent): void {
   if (event.contexts) event.contexts = scrubObject(event.contexts) as typeof event.contexts
   if (event.breadcrumbs) event.breadcrumbs = scrubObject(event.breadcrumbs)
   if (event.exception) event.exception = scrubObject(event.exception)
+  if (typeof event.transaction === 'string') {
+    event.transaction = scrubQueryString(event.transaction)
+  }
   // Se conserva el id para poder rastrear; se van correo, nombre de usuario e IP.
   if (event.user) event.user = { id: event.user.id }
 }

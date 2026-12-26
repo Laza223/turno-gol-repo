@@ -31,8 +31,8 @@ import { NightSummary } from './NightSummary'
 import { toLedgerRow } from './ledger'
 
 /**
- * Movimientos por página. Una noche entera entra en una (en el Vagón, entre 36 y
- * 70): el libro se agrupa por hora y se filtra sobre lo que trae la página.
+ * Movimientos por página. Una noche entera entra en una con margen:
+ * el libro se agrupa por hora y se filtra sobre lo que trae la página.
  */
 const MOVEMENTS_PAGE_SIZE = 100
 

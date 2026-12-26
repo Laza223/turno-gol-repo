@@ -21,7 +21,7 @@ import { captureMessage } from '@/lib/sentry'
 /**
  * Outcome of evaluating one pending_payment booking against the expiry policy.
  *  - `expired`     → slot freed (race-safe transition won).
- *  - `rescheduled` → still within its window (or a transfer is in_process); a new
+ *  - `rescheduled` → still within its window; a new
  *                    timer was armed, the booking was NOT touched. ALSO returned
  *                    (R1-A) when MP's precheck confirms an `approved` payment
  *                    but the LOCAL processing of that confirmation throws —
@@ -257,7 +257,7 @@ export async function expirePendingBookingWithPolicy(bookingId: string): Promise
     }
 
     if (state.hasInProcess) {
-      // 48h transfer never settled — alert the admin (slot was freed).
+      // La seña quedó `in_process` y venció el hold: avisar al complejo (turno liberado).
       const adminIds = await enqueueTenantOwnerNotification(
         {
           tenantId: state.tenantId,

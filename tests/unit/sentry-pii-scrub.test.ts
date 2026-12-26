@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { scrubObject, scrubQueryString, PII_KEYS } from '@/lib/sentry-pii-scrub'
+import { scrubEvent, scrubObject, scrubQueryString, PII_KEYS } from '@/lib/sentry-pii-scrub'
 
 describe('Sentry PII scrub helpers (B9.4)', () => {
   describe('scrubObject', () => {
@@ -158,5 +158,40 @@ describe('Sentry PII scrub helpers (B9.4)', () => {
       expect(scrubQueryString('?phone_number=+5491100000000')).toBe('?phone_number=[REDACTED]')
       expect(scrubQueryString('?dni=30111222')).toBe('?dni=[REDACTED]')
     })
+  })
+})
+
+describe('links con el secreto en el path', () => {
+  it.each([
+    ['/entrega/abc_DEF-123', '/entrega/[REDACTED]'],
+    ['/rival/fichar/abc_DEF-123', '/rival/fichar/[REDACTED]'],
+    ['/rival/p/ABCD234567', '/rival/p/[REDACTED]'],
+    ['/rival/cancha/ABCD23456789', '/rival/cancha/[REDACTED]'],
+    ['/api/player/rival/tarjeta/ABCD23456789/solo', '/api/player/rival/tarjeta/[REDACTED]/solo'],
+    [
+      '/ingresar?next=%2Frival%2Ffichar%2Fabc_DEF-123',
+      '/ingresar?next=%2Frival%2Ffichar%2F[REDACTED]',
+    ],
+    [
+      '/auth/callback?next=%252Frival%252Fp%252FABCD234567&via=email',
+      '/auth/callback?next=%252Frival%252Fp%252F[REDACTED]&via=email',
+    ],
+    ['/rival/p/ABCD234567?desafio=xyz_123', '/rival/p/[REDACTED]?desafio=[REDACTED]'],
+    [
+      '/ingresar?next=%2Frival%2Fp%2FABCD234567%3Fdesafio%3Dxyz_123%26rival_intent%3Daaa.bbb',
+      '/ingresar?next=%2Frival%2Fp%2F[REDACTED]%3Fdesafio%3D[REDACTED]%26rival_intent%3D[REDACTED]',
+    ],
+  ])('%s no viaja al reporte de errores', (path, scrubbed) => {
+    expect(scrubQueryString(`https://turnogol.app${path}`)).toBe(`https://turnogol.app${scrubbed}`)
+  })
+
+  it('tampoco en el nombre de la ruta del evento', () => {
+    const event = { transaction: '/entrega/abc_DEF-123' }
+    scrubEvent(event)
+    expect(event.transaction).toBe('/entrega/[REDACTED]')
+  })
+
+  it('no toca rutas parecidas', () => {
+    expect(scrubQueryString('/rival/partido/123')).toBe('/rival/partido/123')
   })
 })

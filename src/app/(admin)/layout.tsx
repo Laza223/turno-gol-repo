@@ -20,6 +20,7 @@ import { withTenantContext } from '@/shared/db/client'
 import { redirectIfTenantSuspended } from '@/shared/kill-switch'
 import { isFeatureEnabled } from '@/shared/feature-flags'
 import { TOURNAMENTS_FLAG } from '@/modules/tournaments/tournament.flags'
+import { suspensionInstantOf } from '@/modules/billing/dunning-dates'
 import { tenantSubscriptions } from '@/shared/db/schema'
 import { getStaffRole } from '@/modules/staff/staff.service'
 import { AdminLayoutShell } from '@/components/layout/admin-layout-shell'
@@ -83,6 +84,11 @@ function readOnlyNotice(tenant: TenantRow): ReadOnlyNotice | null {
   return { origin: 'dunning', until: null }
 }
 
+/** `past_due`: cuándo se corta el panel. `current_period_end` no es esa fecha. */
+function suspendsAt(sub: SubscriptionSummary | null): string | null {
+  return sub?.dunningStartedAt ? suspensionInstantOf(sub.dunningStartedAt).toISOString() : null
+}
+
 /**
  * `trial_expired`: ¿pagó alguna vez? `last_payment_at` solo lo escribe un pago o
  * una activación; el fin de período no sirve (el alta ya lo trae cargado).
@@ -132,6 +138,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           tenantStatus={imp.tenant.status}
           trialEndsAt={imp.tenant.trialEndsAt?.toISOString() ?? null}
           periodEnd={impSub?.currentPeriodEnd?.toISOString() ?? null}
+          suspendsAt={suspendsAt(impSub)}
           userEmail={imp.user.email}
           signOut={signOutAction}
           impersonationBanner={
@@ -220,6 +227,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         tenantStatus={tenant.status}
         trialEndsAt={tenant.trialEndsAt?.toISOString() ?? null}
         periodEnd={sub?.currentPeriodEnd?.toISOString() ?? null}
+        suspendsAt={suspendsAt(sub)}
         userEmail={user.email}
         signOut={signOutAction}
         tournamentsEnabled={tournamentsEnabled}

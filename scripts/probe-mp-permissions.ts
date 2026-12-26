@@ -46,7 +46,7 @@
  *   (el token está cifrado at-rest).
  *
  *   pnpm tsx scripts/probe-mp-permissions.ts <slug>
- *   MP_ENV_FILE=.env.production pnpm tsx scripts/probe-mp-permissions.ts complejo-elite-futbol
+ *   MP_ENV_FILE=.env.production pnpm tsx scripts/probe-mp-permissions.ts complejo-de-prueba
  *
  * Si el DSN local no sirve (el `.env.production` del repo no es foto de prod,
  * ver docs/tecnico/integraciones.md), se puede saltear la base pasando el ciphertext:

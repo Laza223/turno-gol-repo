@@ -122,7 +122,7 @@ describe('pickSilenceAlerts', () => {
   it('una alerta por complejo, con clave por tenant y día', () => {
     const alerts = pickSilenceAlerts(
       [
-        { tenantId: 't1', tenantName: 'El Vagón', lastInboundAt: null },
+        { tenantId: 't1', tenantName: 'El Galpón', lastInboundAt: null },
         { tenantId: 't2', tenantName: 'La Quinta', lastInboundAt: null },
       ],
       now,
@@ -131,7 +131,7 @@ describe('pickSilenceAlerts', () => {
       'wa-sin-entrantes:t1:2026-10-21',
       'wa-sin-entrantes:t2:2026-10-21',
     ])
-    expect(alerts[0]?.subject).toContain('El Vagón')
+    expect(alerts[0]?.subject).toContain('El Galpón')
   })
 
   it('sin números en silencio no hay alertas', () => {

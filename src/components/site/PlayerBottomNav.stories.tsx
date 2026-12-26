@@ -87,7 +87,7 @@ export const RutaConfiguracion: Story = {
 
 /** Fuera de las tres secciones (una ficha, por ejemplo) no hay pestaña activa ni píldora. */
 export const SinActiva: Story = {
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/el-vagon' } } },
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/el-galpon' } } },
   play: async ({ canvasElement }) => {
     const links = within(canvasElement).getAllByRole('link')
     for (const link of links) await expect(link).not.toHaveAttribute('aria-current')

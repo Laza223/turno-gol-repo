@@ -17,8 +17,8 @@ const CYCLE = {
 function tenant(overrides: Partial<WhatsappTenantHealth> = {}): WhatsappTenantHealth {
   return {
     tenantId: 'tenant-1',
-    name: 'El Vagón Deportivo',
-    slug: 'el-vagon',
+    name: 'El Galpón Deportivo',
+    slug: 'el-galpon',
     displayPhoneNumber: '+54 11 5555-0001',
     status: 'connected',
     enabled: true,

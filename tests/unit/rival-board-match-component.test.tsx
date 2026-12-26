@@ -25,8 +25,8 @@ const noopForm = vi.fn(async () => ({ success: true as const }))
 const board = (o: Partial<RivalBoardItem> = {}): RivalBoardItem => ({
   id: 'm1',
   tenantId: 't1',
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   startsAt: new Date('2026-03-15T00:00:00Z'),
   format: 5,
   capacity: 10,

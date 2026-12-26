@@ -9,8 +9,7 @@ import { E2E_TENANT_ID } from '../../_helpers/booking-seed'
  * Rol: solo Admin ve/muta `/settings/equipo` (`requireAdminStaff`, `page.tsx:14` +
  * `assertActorIsAdmin` dentro de cada Server Action, `actions.ts:115-134`).
  * Prereq: sesión admin del tenant Demo.
- * Flujo: botón "Agregar miembro del equipo" (label real en código —
- * `InviteStaffButton.tsx:20` — distinto del "Invitar miembro" del manual) →
+ * Flujo: botón "Invitar al equipo" (`InviteStaffButton.tsx`) →
  * dialog → Nombre/Apellido/Email + rol Encargado (preseleccionado,
  * `DEFAULT_INVITE_ROLE='manager'`) → Enviar invitación.
  * Gate: se mintea sesión para el manager recién invitado (ya provisionado en
@@ -40,9 +39,9 @@ test.describe('TG-HP-226 — Equipo: invitar Encargado + gate solo-admin', () =>
       const page = await adminContext.newPage()
 
       await page.goto('/settings/equipo')
-      await page.getByRole('button', { name: 'Agregar miembro del equipo' }).click()
+      await page.getByRole('button', { name: 'Invitar al equipo' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
-      await expect(page.getByRole('heading', { name: 'Invitar miembro del equipo' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Invitar al equipo' })).toBeVisible()
 
       await page.fill('input[name="firstName"]', 'QA')
       await page.fill('input[name="lastName"]', 'Encargado226')

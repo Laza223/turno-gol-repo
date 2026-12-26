@@ -11,7 +11,7 @@ import CheckoutFlow from '@/app/(public)/[slug]/reservar/components/CheckoutFlow
 afterEach(() => cleanup())
 
 const summary = {
-  tenantName: 'El Vagón',
+  tenantName: 'El Galpón',
   address: 'Av. Siempreviva 742',
   city: 'Moreno',
   courtName: 'Cancha 2',

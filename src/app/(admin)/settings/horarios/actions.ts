@@ -88,7 +88,7 @@ export async function updateHorariosAction(
   // a los cinco días hábiles enteros, escrita sin que nadie la vea.
   //
   // Lo que queda vacío después de eso es un día abierto sin ningún precio, y
-  // ese horario no se guarda (2026-10-24, El Vagón abrió el domingo sin tarifa
+  // ese horario no se guarda (2026-10-24, un complejo abrió el domingo sin tarifa
   // y el bot no pudo reservar): se le pide al dueño cuánto cobra en cada cancha,
   // con la tarifa que más usa como sugerencia a la vista, y horario y precios
   // se guardan juntos.

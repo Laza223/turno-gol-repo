@@ -38,7 +38,7 @@ const POLICY_RECHAZO_RE = /policy returned unauthorized|PA_UNAUTHORIZED_RESULT_F
  * renovación fallaba, y lo que llegaba al log era
  * `MP token refresh failed (HTTP 400)`. O sea que el motivo REAL de que no se
  * pudiera devolver una seña estuvo enmascarado todo el tiempo, en los dos
- * complejos de producción (medido el 2026-08-23: Elite y titi, mismo síntoma
+ * complejos de producción (medido el 2026-08-23: mismo síntoma en ambos,
  * con aplicaciones de MercadoPago distintas).
  *
  * Renovar el token ante un 403 de permisos nunca sirvió de nada: los permisos

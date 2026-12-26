@@ -11,8 +11,8 @@ afterEach(() => cleanup())
 const BOOKING_ID = '0b8f4a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b'
 
 const booking = (over: Partial<ConfirmedBooking>): ConfirmedBooking => ({
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   courtName: 'Cancha 1',
   courtFormat: 5,
   address: 'Calle 1',
@@ -31,7 +31,7 @@ const booking = (over: Partial<ConfirmedBooking>): ConfirmedBooking => ({
 
 function renderCard(b: ConfirmedBooking) {
   const { container } = render(
-    <BookingSuccessCard bookingId={BOOKING_ID} booking={b} complexUrl="https://t.test/el-vagon" />,
+    <BookingSuccessCard bookingId={BOOKING_ID} booking={b} complexUrl="https://t.test/el-galpon" />,
   )
   const href = container.querySelector('a[href^="https://wa.me/"]')!.getAttribute('href')!
   const shareText = decodeURIComponent(href.split('?text=')[1]!)
@@ -76,7 +76,7 @@ describe('BookingSuccessCard — "Armar el partido" (RIVAL)', () => {
       <BookingSuccessCard
         bookingId={BOOKING_ID}
         booking={booking({})}
-        complexUrl="https://t.test/el-vagon"
+        complexUrl="https://t.test/el-galpon"
         rivalEnabled={rivalEnabled}
       />,
     )
@@ -104,7 +104,7 @@ describe('BookingSuccessCard — "Armar el partido" (RIVAL)', () => {
           <BookingSuccessCard
             bookingId={BOOKING_ID}
             booking={booking({ startsOn })}
-            complexUrl="https://t.test/el-vagon"
+            complexUrl="https://t.test/el-galpon"
             rivalEnabled
           />,
         ).container.textContent?.includes('Armar el partido')

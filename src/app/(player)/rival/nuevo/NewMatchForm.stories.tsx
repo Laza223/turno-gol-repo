@@ -18,7 +18,7 @@ const week = (open: string, close: string, closedDay?: string): ScheduleSource =
 })
 
 const tenants = [
-  { id: 't1', name: 'El Vagón', city: 'Luján', slug: 'el-vagon', schedule: null },
+  { id: 't1', name: 'El Galpón', city: 'Luján', slug: 'el-galpon', schedule: null },
   { id: 't2', name: 'Open Door', city: 'Pilar', slug: 'open-door', schedule: null },
 ]
 
@@ -145,9 +145,9 @@ export const HorarioDelComplejo: Story = {
     tenants: [
       {
         id: 't1',
-        name: 'El Vagón',
+        name: 'El Galpón',
         city: 'Luján',
-        slug: 'el-vagon',
+        slug: 'el-galpon',
         schedule: week('17:00', '21:00'),
       },
     ],
@@ -165,9 +165,9 @@ export const DiaCerradoDelComplejo: Story = {
     tenants: [
       {
         id: 't1',
-        name: 'El Vagón',
+        name: 'El Galpón',
         city: 'Luján',
-        slug: 'el-vagon',
+        slug: 'el-galpon',
         schedule: week('10:00', '23:00', 'sat'),
       },
     ],

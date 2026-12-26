@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic'
 
 // El token va en la URL: que no lo indexe nadie ni viaje como referer a otro sitio.
 export const metadata: Metadata = {
-  title: 'Tu complejo en TurnoGol',
+  title: { absolute: 'Tu complejo en TurnoGol' },
   robots: { index: false, follow: false },
   referrer: 'no-referrer',
 }

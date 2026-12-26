@@ -117,7 +117,7 @@ export function NightLedger({
     ['all', 'Todo', rows.length],
     ['turno', 'Turnos', count('turno')],
     ['cantina', 'Cantina', count('cantina')],
-    // Casi nunca hay gastos (en el Vagón, 0 en diez noches): el filtro aparece
+    // Casi nunca hay gastos (en el piloto, casi nunca): el filtro aparece
     // solo cuando hay alguno.
     ...(count('gasto') > 0
       ? [['gasto', 'Gastos', count('gasto')] as [Filter, string, number]]

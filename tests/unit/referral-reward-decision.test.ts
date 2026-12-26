@@ -19,7 +19,7 @@ describe('decideRewardApplication', () => {
     ).toBe('extend_trial')
   })
 
-  it('en prueba con checkout pendiente sin pagar (caso El Vagón) → extiende la prueba', () => {
+  it('en prueba con checkout pendiente sin pagar (caso El Galpón) → extiende la prueba', () => {
     expect(
       decideRewardApplication({
         referrerStatus: 'trialing',

@@ -13,7 +13,7 @@ import { isSellersEnabled } from '@/modules/sellers/seller.flags'
 // Panel interno: jamás indexable ni linkeado desde superficies públicas
 // (spec 2026-06-12 §3 — hardening).
 export const metadata: Metadata = {
-  title: 'SuperAdmin · TurnoGol',
+  title: 'SuperAdmin',
   robots: { index: false, follow: false },
 }
 

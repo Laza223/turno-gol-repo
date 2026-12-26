@@ -35,7 +35,7 @@ const FEATURES = [
     icon: MoneyIcon,
     title: 'Caja y cantina',
     detail:
-      'Controlá las ventas, el stock y los gastos. Al cerrar la caja, ves cuánto cobraste por cada medio de pago.',
+      'Controlá las ventas, el stock y los gastos. En Caja ves cuánto cobraste cada día por cada medio de pago.',
   },
   {
     icon: CalendarCheckIcon,

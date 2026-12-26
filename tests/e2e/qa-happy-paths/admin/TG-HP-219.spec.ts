@@ -54,11 +54,11 @@ test.describe('TG-HP-219 — ficha jugador + indicador de softban', () => {
       const page = await context.newPage()
 
       await page.goto('/jugadores')
-      await expect(page.getByRole('heading', { name: 'Jugadores' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Personas' })).toBeVisible({
         timeout: 15_000,
       })
 
-      const searchInput = page.getByLabel('Buscar jugadores')
+      const searchInput = page.getByLabel('Buscar personas')
       await searchInput.fill(fullName)
       await searchInput.press('Enter')
       await page.waitForURL(/\/jugadores\?q=/, { timeout: 10_000 })

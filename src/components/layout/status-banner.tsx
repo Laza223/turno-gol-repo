@@ -29,6 +29,11 @@ export type ExpiredNotice = { everPaid: boolean }
 interface StatusBannerProps {
   tenantStatus: string
   periodEnd: string | null
+  /**
+   * Solo para `past_due`: cuándo pasa a solo lectura (`suspensionInstantOf`).
+   * No es `periodEnd`, que en mora queda en el período que no se pudo cobrar.
+   */
+  suspendsAt?: string | null
   /** Solo para `suspended`. Sin valor, se usa el texto de la mora. */
   readOnly?: ReadOnlyNotice | null
   /** Rol del staff logueado: solo el dueño ve el botón de pagar. */
@@ -77,6 +82,7 @@ function BandCta({ children }: { children: string }) {
 export function StatusBanner({
   tenantStatus,
   periodEnd,
+  suspendsAt,
   readOnly,
   staffRole,
   expired,
@@ -92,7 +98,7 @@ export function StatusBanner({
   }
 
   // Priority 2: Past due
-  if (tenantStatus === 'past_due' && periodEnd) {
+  if (tenantStatus === 'past_due') {
     return (
       <Notice
         band
@@ -100,8 +106,14 @@ export function StatusBanner({
         title="No pudimos cobrar tu último pago."
         action={staffRole === 'admin' ? <BandCta>Actualizar pago</BandCta> : undefined}
       >
-        Actualizá el medio de pago antes del <strong>{formatDate(periodEnd)}</strong> para no perder
-        acceso.
+        {suspendsAt ? (
+          <>
+            Actualizá el medio de pago antes del <strong>{formatArtDate(suspendsAt)}</strong>. Si
+            no, vas a poder ver tus datos pero no cargar ni modificar nada.
+          </>
+        ) : (
+          'Actualizá el medio de pago para seguir usando el panel con normalidad.'
+        )}
         {staffRole !== 'admin' && ' Avisale al dueño del complejo.'}
       </Notice>
     )

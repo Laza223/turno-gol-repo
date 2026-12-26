@@ -463,7 +463,7 @@ describe('approveReferralReward', () => {
     const sql = getSql()
     const finActual = new Date(NOW.getTime() + 10 * DAY_MS)
 
-    // Checkout que nunca se pagó (El Vagón).
+    // Checkout que nunca se pagó (caso real).
     const pendingReferrer = await seedTenant(sql, {
       status: 'trialing',
       trialEndsAt: finActual,

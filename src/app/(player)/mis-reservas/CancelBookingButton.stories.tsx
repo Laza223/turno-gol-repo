@@ -125,14 +125,14 @@ export const AbiertoCancelacionTardia: Story = {
     action: fn(async () => ({ success: true as const, booking: {} as never })),
     cancellationOutcome: 'no_deposit',
     depositAmountCents: 0,
-    tenantName: 'El Vagón',
+    tenantName: 'El Galpón',
     lateCancel: { kind: 'ban', days: 7, hours: 4 },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Cancelar' }))
     await expect(
-      await screen.findByText(hasText('no vas a poder reservar online en El Vagón por 7 días')),
+      await screen.findByText(hasText('no vas a poder reservar online en El Galpón por 7 días')),
     ).toBeInTheDocument()
     await settleSheet()
   },

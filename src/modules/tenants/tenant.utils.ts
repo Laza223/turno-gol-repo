@@ -26,7 +26,7 @@ export function arePublicPricesHidden(
 
 /**
  * Horas mínimas de anticipación para reservar online
- * (`settings.booking_min_advance_hours`, pedido de El Vagón 2026-10-17).
+ * (`settings.booking_min_advance_hours`, pedido de un complejo, 2026-10-17).
  * Ausente o fuera de rango = 0, sin límite. Único punto de lectura de la key.
  */
 export function bookingMinAdvanceHours(

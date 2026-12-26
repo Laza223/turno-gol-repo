@@ -9,8 +9,8 @@ const NOW = new Date('2026-03-14T18:30:00Z')
 const mine = (o: Partial<RivalMyMatch> = {}): RivalMyMatch => ({
   id: 'm1',
   tenantId: 't1',
-  tenantName: 'El Vagón',
-  tenantSlug: 'el-vagon',
+  tenantName: 'El Galpón',
+  tenantSlug: 'el-galpon',
   startsAt: new Date('2026-03-15T00:00:00Z'), // sábado 21:00
   format: 5,
   capacity: 10,

@@ -69,7 +69,7 @@ export const ConSena: Story = {
 }
 
 /**
- * El complejo oculta sus precios (El Vagón): ningún monto y tampoco cómo se paga, que lo dice la
+ * El complejo oculta sus precios: ningún monto y tampoco cómo se paga, que lo dice la
  * sección de pago justo debajo (si no, la misma frase salía dos veces).
  */
 export const PreciosOcultos: Story = {

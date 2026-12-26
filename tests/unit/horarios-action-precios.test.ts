@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// updateHorariosAction: un día abierto sin precio no se guarda. El Vagón abrió
+// updateHorariosAction: un día abierto sin precio no se guarda. Un complejo abrió
 // el domingo 17–22 sin tarifa (2026-10-24), el portal y el bot lo mostraban
 // libre y la reserva explotaba con PriceUnavailableError. Sin DB: el guardado
 // real de horario + precios va en la misma transacción que ya cubre

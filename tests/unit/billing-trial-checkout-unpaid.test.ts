@@ -6,8 +6,8 @@ import { isTrialCheckoutUnpaid } from '@/modules/billing/billing.service'
 import { MockGateway } from '@/modules/payments/mp-gateway.mock'
 import type { GatewaySubscriptionState } from '@/modules/payments/payment.types'
 
-// Tener un preapproval guardado no es tener la tarjeta cargada. Caso real (El
-// Vagón, prod 2026-09-27): "Activar plan" creó el preapproval, el dueño nunca
+// Tener un preapproval guardado no es tener la tarjeta cargada. Caso real
+// (prod, 2026-09-27): "Activar plan" creó el preapproval, el dueño nunca
 // pagó el checkout, y la pantalla lo trataba como suscripto — sin botón para
 // pagar. El estado de abajo es el que devuelve MP para ese preapproval.
 

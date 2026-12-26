@@ -107,7 +107,7 @@ describe('HorariosForms — feedback (#19)', () => {
     )
   })
 
-  // El Vagón abrió el domingo sin precio y el bot no pudo reservar (2026-10-24):
+  // Un complejo abrió el domingo sin precio y el bot no pudo reservar (2026-10-24):
   // ese horario ya no se guarda. El form nombra el día y pide el precio de cada
   // cancha ahí mismo, con la tarifa de siempre a la vista.
   it('sin precio no guarda: nombra los días y pide el precio de cada cancha', () => {

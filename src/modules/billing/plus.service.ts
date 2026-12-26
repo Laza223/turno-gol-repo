@@ -123,7 +123,7 @@ export async function ensurePlusFlagOn(tenantId: string): Promise<void> {
 /**
  * Apaga el bot cuando venció la baja agendada. SOLO si `plus_enabled = false` y
  * `plus_access_until <= now`: nunca toca el override de un complejo sin
- * `plus_access_until` (El Vagón: override cargado a mano por SQL, sin Plus en la
+ * `plus_access_until` (el piloto: override cargado a mano por SQL, sin Plus en la
  * suscripción). Override, limpieza de la fecha y audit en la MISMA tx.
  * Devuelve true si apagó. Idempotente.
  */
@@ -207,11 +207,13 @@ export async function enablePlus(
     const sub = await loadSubForUpdate(tenantId, tx)
     if (!sub) throw new SubscriptionNotFoundError(tenantId)
     if (sub.status !== 'trialing' && sub.status !== 'active') {
-      throw new PlusNotAllowedError(tenantId, sub.status)
+      throw new PlusNotAllowedError(tenantId, sub.status, 'status')
     }
     const plan = await loadSubscriptionPlan(sub.plan_id, tx)
     const pricing = pricingParamsOf(plan)
-    if (pricing.quotedCourtCount) throw new PlusNotAllowedError(tenantId, sub.status)
+    if (pricing.quotedCourtCount) {
+      throw new PlusNotAllowedError(tenantId, sub.status, 'quoted_plan')
+    }
     const plusCents = effectivePlusCents(true, price)
 
     // ── Anual ya pago: se cotizan los meses que faltan (P7) ──────────────────
@@ -733,7 +735,7 @@ export async function getBotFlagOn(tenantId: string): Promise<boolean> {
  * Estado de Plus de un complejo para el panel de super-admin. Orden de `kind`:
  * `plus_enabled` → billed; cotización → quote_pending; `plus_access_until` →
  * ending; flag en true → manual_override (bot prendido sin Plus en la
- * suscripción, ej. El Vagón); si no, off.
+ * suscripción, como el piloto); si no, off.
  */
 export async function getPlusAdminState(tenantId: string): Promise<PlusAdminState> {
   return withTenantContext(tenantId, async (tx) => {

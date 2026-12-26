@@ -86,7 +86,7 @@ describe('PricingGrid render (controlada)', () => {
   })
 })
 
-// Bug real "El Vagón Deportivo": la grilla mostraba precios SOLO en Sábado y
+// Bug real en prod: la grilla mostraba precios SOLO en Sábado y
 // lun-vie aparecían como puntos inertes ("·", sin editor) porque
 // activeHoursForDay/getOperativeHours no conocían closesNextDay. Este test
 // reproduce el layout real (lun-vie 08:00→01:00, closesNextDay) contra el

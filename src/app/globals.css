@@ -2586,6 +2586,10 @@ html[data-season='navidad'] #nprogress .peg {
   [data-rival-head='own'] .portal-top__logo {
     visibility: hidden;
   }
+  /* En el celu ninguna pantalla de RIVAL lleva el pie del portal (decisión 2026-12-26). */
+  [data-rival-head] > footer {
+    display: none;
+  }
 }
 .portal-tabbar[data-rival] {
   bottom: 0;

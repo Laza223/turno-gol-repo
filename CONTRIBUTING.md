@@ -21,7 +21,9 @@ pnpm supabase:reset               # aplica las migraciones del espejo supabase/m
 pnpm dev                          # http://localhost:3000
 ```
 
-Otros comandos útiles: `pnpm supabase:stop`, `pnpm jobs:start` (workers de pg-boss en local), `pnpm db:studio`.
+Otros comandos útiles: `pnpm supabase:stop`, `pnpm jobs:start` (workers de pg-boss en local), `pnpm db:studio`, `pnpm docs:check` (control de la documentación).
+
+La app nativa (`mobile/`, en construcción) es otro proyecto, con su propio lockfile: las dependencias y los tipos se corren parados ahí (`pnpm install`, `pnpm typecheck`). El formato y el lint salen de las herramientas de la raíz (`pnpm exec oxfmt --check mobile/src` y `pnpm exec oxlint -c mobile/.oxlintrc.json mobile/src`), así que la raíz también tiene que estar instalada.
 
 Las policies RLS referencian los roles `turnogol_app` y `authenticated`. En el entorno local los crea `supabase/roles.sql` (lo corre el CLI de Supabase antes de las migraciones). En una Postgres pelada, sin el CLI, usá `node scripts/bootstrap-test-db.mjs`: crea los roles y aplica **todas** las migraciones de `src/shared/db/migrations/` sin llevar registro, así que **no es idempotente** y sirve solo para bases frescas (como la del CI). Apunta por defecto a `postgres://postgres:postgres@127.0.0.1:54322/postgres`; se cambia con `DATABASE_URL=<url>`.
 
@@ -109,13 +111,15 @@ Los principales de `.github/workflows/` (el deploy a Vercel y a Railway no es un
 
 | Workflow | Archivo | Dispara en | Qué hace |
 |---|---|---|---|
-| **CI** | `ci.yml` | push a `main` (y a `claude-code`), PRs a `main`, a mano | 7 jobs, ver abajo |
+| **CI** | `ci.yml` | push a `main` (y a `claude-code`), PRs a `main`, a mano | 8 jobs, ver abajo |
 | **security** | `security.yml` | push a `main`, PRs | `gitleaks`, `pnpm-audit` (`pnpm audit --prod --audit-level=high`: falla solo ante vulnerabilidades high o critical) y el chequeo de que ningún workflow apruebe PRs |
+| **Mobile** | `mobile.yml` | PRs a `main` que toquen `mobile/**`, `src/shared/mobile-api/**` o el propio workflow; a mano | Formato, lint, tipos y empaquetado de la app. No es check obligatorio |
 | **DB Migrate** | `db-migrate.yml` | push a `main` que cambie `supabase/migrations/` | `--dry-run` y después aplica las migraciones nuevas a producción |
 
 Jobs de **CI** (ninguno tiene `continue-on-error`, salvo el paso de instalar dependencias de sistema de Playwright):
 
 - **Lint & Types** (`lint-and-types`): los cuatro comandos `pnpm format:check`, `pnpm lint` (con 4 GB de memoria para ESLint), `pnpm typecheck` y `pnpm knip`.
+- **Docs** (`docs`): `scripts/docs/check-docs.mjs` (lo mismo que `pnpm docs:check`). Falla si un doc de tema no tiene frontmatter, cita un archivo que no existe o algo vuelve a citar la documentación borrada; en un PR además avisa, sin fallar, qué docs cubren código que cambió. No es check obligatorio.
 - **Unit Tests** (`unit-tests`): `pnpm test` (Vitest sobre `tests/unit` y `src`).
 - **Stories (BLOCKING)**: un agregador de `stories-shards` (3 shards por 2 temas, claro y oscuro) que corre `pnpm test:storybook:ci`.
 - **Integration & Isolation (BLOCKING)**: levanta un service container `postgres:17-alpine`, crea los roles (`turnogol_app`, `authenticated`), aplica **todas** las migraciones de `src/shared/db/migrations/` con `psql` y corre `pnpm test:integration`, `pnpm test:isolation` y `pnpm test:isolation:rol-real`. Si una migración rompe, el job falla: el CI ya verifica que las migraciones aplican limpio. Los tests de aislamiento son bloqueantes.

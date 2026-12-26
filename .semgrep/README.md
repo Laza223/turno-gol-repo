@@ -14,7 +14,8 @@ pnpm semgrep:diff   # solo hallazgos nuevos contra origin/main
 ```
 
 Corre en Docker (Semgrep no tiene binario nativo de Windows). Requiere Docker
-Desktop andando. La imagen está pinneada y es la misma que usa CI.
+Desktop andando. La imagen está pinneada (`semgrep/semgrep:1.145.0`); el CI no usa Docker, instala la
+misma versión con `pip`.
 
 ## Las reglas
 
@@ -34,7 +35,7 @@ están para limpiar deuda, están para que la deuda no vuelva a entrar.
 **0, 23 y 0** hallazgos respectivamente.
 
 Los 23 son todos **la misma regla** (`github-actions-mutable-action-tag`): cada
-`uses: actions/checkout@v4` usa un tag mutable en vez de un SHA pinneado. Es un
+`uses: actions/checkout@v7` usa un tag mutable en vez de un SHA pinneado. Es un
 hallazgo de supply chain legítimo — quien controle ese tag puede repuntarlo — pero
 pinnear a SHA vuelve manual todo upgrade de action. Queda como **deuda conocida y
 consciente**, no como ruido a ignorar: en los PRs no aparece porque

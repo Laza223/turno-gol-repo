@@ -1,6 +1,6 @@
 ---
 tema: Métricas y reportes
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/modules/reports/
   - src/modules/metrics/
@@ -48,8 +48,8 @@ Es la pantalla donde el dueño ve cuánta plata entró en el mes, qué cancha ri
 
 ### Resumen semanal por mail
 - Llega el lunes al dueño, es opt-in por complejo y va solo a administradores.
-- Trae solo lo que entró (igual que Métricas, sin egresos ni ajustes), el desglose efectivo / MercadoPago / transferencia ("Otro" solo si hubo) y el % contra la semana anterior (sin comparación si la anterior no tuvo ingresos).
-- Cuelga del cron diario de las 08:00 ART (src/modules/reports/weekly-summary.ts, src/shared/jobs/workers/daily-summary.worker.ts).
+- Trae solo lo que entró (igual que Métricas, sin egresos ni ajustes), el desglose efectivo / MercadoPago / transferencia ("Otro" solo si hubo) y el % contra la semana anterior (sin comparación si la anterior no tuvo ingresos). Una semana sin ingresos no manda mail.
+- Lo manda un barrido que corre cada minuto y sale los lunes a partir de las 08:00 ART, solo para complejos `trialing`, `active` o `past_due` (src/modules/reports/weekly-summary.ts, src/shared/jobs/workers/daily-summary.worker.ts).
 
 ### Datos de analítica y retención
 - La tabla `analytics_events` (migración 072) se retiene 12 meses y se purga con `purgeOldAnalyticsEvents` dentro de `data-retention-cleanup` (src/shared/jobs/workers/data-retention-cleanup.worker.ts).
@@ -64,12 +64,12 @@ Es la pantalla donde el dueño ve cuánta plata entró en el mes, qué cancha ri
 
 ## Por qué
 - 2026-08-07: los reportes cortan por día operativo (corte hacia adelante, sin re-bucketing de datos). Los históricos cambiaron de valor y los complejos con `closes_next_day` pasaron de 0% de ocupación a la ocupación real.
-- 2026-09-26, "canchas primero": se rediseñó Métricas alrededor de las canchas y se eliminaron los gráficos. El dueño del piloto no entraba nunca a Métricas en 8 días medidos; si la pantalla nueva se usa o no se mide aparte.
+- 2026-09-26, "canchas primero": se rediseñó Métricas alrededor de las canchas y se eliminaron los gráficos. Si la pantalla nueva se usa o no se mide aparte.
 - 2026-10-22: el resumen semanal por mail existe con el contenido de arriba (solo ingresos, desglose y comparación).
 - 2026-11-07: lo dado por perdido se muestra aparte y resta del saldo derivado, no de lo cobrado.
 
 ## Lo que ya no es así
-- Los reportes ya no van en UTC calendario: desde 2026-08-07 usan día operativo. `.claude/rules/caja.md` todavía dice que `reports/` sigue en UTC; está desactualizado.
+- Los reportes ya no van en UTC calendario: desde 2026-08-07 usan día operativo.
 - La visión v2 de organizar Métricas por preguntas con mapa de calor semana por hora quedó superada el 2026-09-26 por "canchas primero".
 - El "Reporte del lunes" soñado (reservas entradas solas, fuera de horario, turnos y clientes recuperados) no es el contenido real: el semanal existe con otro contenido (decisión 2026-10-22). Descartados: ocupación por cancha, reservas online y "te deben hoy".
 - Las estadísticas del plan de negocio están solo en parte: hay ocupación y cobrado por cancha, horarios más pedidos y tasa de ausencias; no hay desglose por día de semana ni franja de baja demanda ni clientes más frecuentes.

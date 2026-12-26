@@ -1,6 +1,6 @@
 ---
 tema: Runbook de incidentes
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/app/api/status/route.ts
   - src/app/api/health/route.ts
@@ -11,6 +11,8 @@ codigo:
   - railway.toml
   - scripts/launch-check.ts
   - scripts/seed-system-admin.ts
+  - src/modules/super-admin/ops-alerts.service.ts
+  - src/app/(super-admin)/super-admin/rival/
 ---
 # Runbook: qué hacer cuando algo se rompe
 
@@ -49,11 +51,13 @@ Con una sola persona de guardia los tiempos son referencia, no compromiso. La de
 ## Palancas de emergencia (sin tocar código)
 | Si pasa esto | Palanca | Dónde |
 |---|---|---|
-| Rompen las reservas online de un complejo | `allow_online_booking = false` | Configuración > Reservas del complejo, o super-admin |
+| Rompen las reservas online de un complejo | `allow_online_booking = false` | Ajustes > Reservas del complejo, o super-admin |
 | Rompen los pagos con MP de un complejo | `requires_deposit = false` (todo pasa a efectivo) | ídem |
 | Rompe el panel de un complejo | fila `('suspended', true, <tenantId>)` en `feature_flags` (tarda ~60 s por el cache) | SQL Editor de Supabase |
 | Regresión de código en la web | Promote to Production del deployment anterior | Vercel |
-| Un complejo quedó bloqueado por la prueba | ExtendTrial | super-admin, acciones de soporte del complejo |
+| Un complejo quedó bloqueado por la prueba (`trial_expired`) | "Extender trial" con los días que correspondan: vuelve a estar en prueba y al terminar vence solo. "Forzar estado" a "Activo" también lo destraba sin cobrar, pero no es una extensión de prueba y exige que tenga suscripción. Queda activo sin fecha de corte (ningún barrido lo vuelve a vencer) y el dueño no ve en Ajustes > Suscripción el botón para activar el plan; para cortarlo hay que forzarlo a "Pago vencido", que sigue el camino de la mora, con sus mails.  | super-admin, acciones de soporte del complejo |
+| El bot de WhatsApp contesta mal en un complejo | "Pausar el asistente" (`whatsapp_connections.enabled = false`). No usar la baja del Plus, que toca el cobro, ni apagar el flag `whatsapp_bot`: si el complejo tiene Plus, el worker lo vuelve a prender en su barrido diario | Ajustes > Asistente de WhatsApp del complejo (entrando como soporte), o SQL Editor de Supabase |
+| Rompe lo nuevo de RIVAL | vaciar `RIVAL_V2_ALLOWLIST` (apaga todo lo nuevo de RIVAL) | variable de Vercel, con redeploy |
 | Mostrar un aviso a los admins | `NEXT_PUBLIC_SERVICE_DEGRADED='true'` | variable de Vercel (exige redeploy: se incrusta en el build) |
 
 **No existe un botón de pánico global** (ni `DISABLE_PUBLIC_BOOKING` ni similar): solo el interruptor `suspended` por complejo (src/shared/kill-switch.ts). Ante algo que obligue a cortar todo, la respuesta es complejo por complejo o rollback completo. Si el kill switch no responde en 2 s, falla abierto (no suspende).
@@ -100,7 +104,7 @@ Una migración se deshace con otra migración reversa por el flujo normal (`docs
 - TurnoGol **no reembolsa por API**: la devolución la hace el complejo y el sistema solo la registra y la lista en `/caja/cuentas`.
 
 ### Worker caído (SEV-2)
-Síntomas: reservas `pending_payment` que no vencen y dejan la cancha trabada, no salen mails, no se generan los turnos de abonados, no se cobra el plan, el latido de `/api/status` se pone viejo. La web parece sana: **por eso hay que mirar el worker**.
+Síntomas: reservas `pending_payment` que no vencen y dejan la cancha trabada, no salen mails, el bot de WhatsApp no contesta, no se generan los turnos de abonados, no se cobra el plan, el latido de `/api/status` se pone viejo. La web parece sana: **por eso hay que mirar el worker**.
 1. Railway > servicio del worker: ¿Crashed o agotó los 10 reintentos? Mirar logs.
 2. Jobs sin procesar: `SELECT name, state, count(*) FROM pgboss_v12.job WHERE state IN ('created','retry') GROUP BY name, state ORDER BY 3 DESC;`
 3. Reservas colgadas: `SELECT count(*) FROM bookings WHERE status = 'pending_payment' AND created_at < NOW() - INTERVAL '6 minutes';`
@@ -122,7 +126,7 @@ Las reservas se crean igual; solo falla el aviso. Mirar Resend (estado, API key,
 ### Un complejo aparece suspendido y dice que pagó (SEV-2)
 1. `SELECT id, name, status, trial_ends_at FROM tenants WHERE slug = '<slug>';`
 2. Pagos y suscripción: últimas filas de `tenant_subscriptions` y `payments` de ese `tenant_id`.
-3. Buscar el pago en MercadoPago con el `mp_payment_id`. Si está aprobado en MP y no en la base, el webhook no se procesó: ver "Pagan pero la reserva no se confirma" y reconciliar. Si pagó de verdad, reactivar el estado con transacción y disculparse ("el error fue de nuestro lado"); si el cuelgue es por la prueba, usar ExtendTrial desde super-admin.
+3. Buscar el pago en MercadoPago con el `mp_payment_id`. Si está aprobado en MP y no en la base, el webhook no se procesó: ver "Pagan pero la reserva no se confirma" y reconciliar. Si pagó de verdad, reactivar el estado con transacción y disculparse ("el error fue de nuestro lado"); si el cuelgue es por la prueba, ver la palanca "Un complejo quedó bloqueado por la prueba" (arriba).
 4. Dejar registro en `audit_logs`.
 
 ### Doble reserva reportada (SEV-2)
@@ -130,7 +134,7 @@ Las reservas se crean igual; solo falla el aviso. Mirar Resend (estado, API key,
 2. Si los horarios no se pisan (21:00-22:00 y 22:00-23:00), no es doble reserva: aclararlo.
 3. Si se pisan, es un incidente real: verificar que exista la restricción `no_overlapping_bookings` (`SELECT * FROM pg_constraint WHERE conname = 'no_overlapping_bookings';`). Si no existe, es un bug crítico: una migración no se aplicó.
 4. Acordar con el admin cuál queda y cancelar la otra con estado `canceled_refunded` o `canceled_no_refund` según corresponda. Si hubo seña, la devolución la hace el complejo y se registra.
-5. Agregar un test que cubra el caso. La garantía está en el test `booking-concurrency` del CI, que bloquea el merge.
+5. Agregar un test que cubra el caso. La garantía es la restricción de la base, probada en `tests/integration/bookings.test.ts` (*Integration & Isolation* del CI, que bloquea el merge).
 
 ### Posible fuga entre complejos (SEV-1, máxima urgencia)
 1. **Contener en menos de 5 minutos**: si lo rompió un deploy, rollback; si no se identifica rápido, es mejor tener la app caída que filtrando.
@@ -138,8 +142,10 @@ Las reservas se crean igual; solo falla el aviso. Mirar Resend (estado, API key,
 3. Verificar RLS como el rol de la app (no como superusuario), seteando `SET LOCAL app.current_tenant_id` y contando filas de `bookings` para dos complejos distintos. Si los conteos están mal, el RLS está roto: revisar `SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public';`, habilitar RLS y recrear policies faltantes con una migración, y correr `pnpm test:isolation`.
 4. Notificar a los complejos afectados dentro de las 48 horas y seguir el protocolo de incidente de datos (`docs/legal/`); post-mortem completo y un test nuevo de aislamiento.
 
-### RIVAL: un nombre de grupo que no cumple las reglas (SEV-3)
-Llega por privacidad@turnogol.app. Con el `id` del Fijo, `SELECT rival_name_reset('fijo', '<id>');` con un rol que tenga el permiso (`turnogol_worker` o el SQL editor) lo devuelve al nombre automático (día y hora). Para encontrarlo: `SELECT id, name, tenant_id FROM rival_fijos WHERE name_is_custom AND name ILIKE '%<texto>%';`. Es un cambio en producción: confirmar el `id` antes.
+### RIVAL: denuncias y nombres que no cumplen las reglas (SEV-3)
+Lo normal: las denuncias se resuelven en `/super-admin/rival`. Las de una persona (apodo, foto, nombre) mandan un mail interno y aparecen en "Para revisar" (desestimar, sacar apodo, foto o nombre, suspender). Las de un aviso aparecen ahí mismo (ocultar o desestimar), sin mail. Las de un partido, o de un jugador denunciado desde el partido, tampoco mandan mail: van en "Denuncias", con "Ocultar partido" y "Quitar foto de …". Por eso hay que mirar el panel aunque no haya llegado nada.
+
+A mano, si llega por privacidad@turnogol.app. Con el `id` del Fijo, `SELECT rival_name_reset('fijo', '<id>');` con un rol que tenga el permiso (`turnogol_worker` o el SQL editor) lo devuelve al nombre automático (día y hora). Para encontrarlo: `SELECT id, name, tenant_id FROM rival_fijos WHERE name_is_custom AND name ILIKE '%<texto>%';`. Es un cambio en producción: confirmar el `id` antes.
 
 Un nombre de club (Mi Club, migr. 139): `SELECT rival_name_reset('club', '<id>');` lo cambia a "Club" más 6 símbolos del id, con siglas "CL", y el capitán lo puede volver a cambiar en el acto. Para encontrarlo: `SELECT id, name, archived_at FROM rival_clubs WHERE name ILIKE '%<texto>%';`.
 
@@ -179,7 +185,7 @@ Un nombre de club (Mi Club, migr. 139): `SELECT rival_name_reset('club', '<id>')
 - Push web y sus avisos: eliminados el 2026-12-01.
 - Alertas de Sentry a Slack: no hay Slack.
 - Staging y previews como entorno de prueba: no existen hoy.
-- El "stress test de dos terminales" como paso obligatorio: lo reemplaza el test de concurrencia del CI. `pnpm stress:bookings` queda como prueba de carga puntual, no como gate.
+- El "stress test de dos terminales" a mano como paso obligatorio: en el CI la doble reserva la cubren los tests de integración, y `pnpm stress:bookings` corre como un paso de `pnpm launch:check`.
 - El protocolo de 60 minutos las primeras 6 horas con uno o dos complejos piloto (propuesta del 2026-07-07): lo reemplaza la cadencia de arriba.
 - Cuentas `soporte@`, `equipo@` y `legal@` como canales: no están confirmadas.
 

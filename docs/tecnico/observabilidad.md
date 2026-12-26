@@ -1,6 +1,6 @@
 ---
 tema: Observabilidad (errores, logs, uptime, analítica y alertas)
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/shared/observability/
   - src/lib/sentry.ts
@@ -18,6 +18,7 @@ codigo:
   - src/shared/jobs/workers/data-retention-cleanup.worker.ts
   - src/components/analytics/SiteAnalytics.tsx
   - src/components/perf/WebVitalsReporter.tsx
+  - src/modules/super-admin/ops-alerts.service.ts
   - src/modules/super-admin/whatsapp-ops-alerts.service.ts
   - src/shared/db/schema/ops-alerts.ts
   - scripts/sentry-issues.ts
@@ -39,14 +40,14 @@ Cómo nos enteramos de que algo se rompió o se cayó: errores en Sentry, logs p
 - **Routine diaria de Claude** (tarea programada, 11:00 ART): lee Sentry, separa ruido de error real y deja el resultado como pull request. Una sesión automática no tiene acceso a GitHub; solo hace `git push` de una rama `sentry-fix/...` y el workflow `.github/workflows/sentry-triage-pr.yml` abre el PR (el título y la descripción son los del commit). Nada se mergea solo. La rutina vive en el panel de Routines de Claude, no en el repo.
 - No hay canal Slack. Las alertas llegan por mail (Sentry, UptimeRobot) y los avisos de operaciones por mail a los `system_admins` activos.
 - A pedido: `pnpm sentry:issues [24h|14d|todo]` (scripts/sentry-issues.ts). Necesita `SENTRY_READ_TOKEN` con scope `event:read`; el `SENTRY_AUTH_TOKEN` del build devuelve 403.
-- Las issues `web-vital:*` (LCP, TTFB, INP, FCP, CLS, FID) en Sentry no son errores: las manda `WebVitalsReporter` al pasarse del presupuesto de `latency-budgets.ts` (muestra del 25% de las cargas). `health.ping.degraded` es la sonda del worker avisando que una dependencia está degradada. Hay que filtrarlas antes de leer el resto.
+- Las issues `web-vital:*` (LCP, TTFB, INP, FCP, CLS, FID) en Sentry no son errores: `WebVitalsReporter` manda cada métrica, buena o mala (tag `rating`), en una muestra del 25% (src/components/perf/WebVitalsReporter.tsx). `health.ping.degraded` es la sonda del worker avisando que una dependencia está degradada. Hay que filtrarlas antes de leer el resto.
 
 ### Alertas de plata o riesgo serio
-Devolución, contracargo, pago con monto distinto o débito que no refleja el monto deben llegar al dueño por **mail o WhatsApp, no solo a Sentry**. El patrón a reusar es `whatsapp-ops-alerts.service.ts` (mail a los `system_admins` activos, con dedupe en la tabla `ops_alerts`) (src/modules/super-admin/whatsapp-ops-alerts.service.ts, src/shared/db/schema/ops-alerts.ts).
-La firma rechazada de un aviso de MercadoPago ya manda ese mail, como mucho uno por hora (src/app/api/webhooks/mercadopago/route.ts).
+Devolución, contracargo, pago con monto distinto o débito que no refleja el monto deben llegar al dueño por **mail o WhatsApp, no solo a Sentry**. El patrón a reusar es `sendOpsAlerts` (mail a los `system_admins` activos, con dedupe en la tabla `ops_alerts`) (src/modules/super-admin/ops-alerts.service.ts, src/shared/db/schema/ops-alerts.ts).
+Hoy lo usan: la firma rechazada de un aviso de MercadoPago (como mucho uno por hora, src/app/api/webhooks/mercadopago/route.ts); devolución, contracargo o monto que no coincide del Plus (src/modules/billing/plus.service.ts); débito que no refleja el Plus y complejo que opera más canchas de las que paga (src/shared/jobs/workers/reconcile-subscriptions.worker.ts); el bot de WhatsApp (cupo de Kapso, número caído o mudo, mensajes sin contestar, webhook rechazando); y en RIVAL, la denuncia de una persona (las de partido y de aviso no mandan mail) y el "Pedido de cancha en RIVAL".
 
 ### Sentry en el código
-- Se integra con `withSentryConfig` y `tunnelRoute` `/monitoring`; los sourcemaps se suben y se borran después (next.config.ts). `@sentry/nextjs` está en 11.10.0.
+- Se integra con `withSentryConfig` y `tunnelRoute` `/monitoring`; los sourcemaps se suben y se borran después (next.config.ts). `@sentry/nextjs` está en 11.29.0.
 - `SENTRY_DSN` y `NEXT_PUBLIC_SENTRY_DSN` no se validan al arrancar: si faltan, Sentry no inicializa y no avisa. `SENTRY_ORG`/`PROJECT`/`AUTH_TOKEN` solo afectan la subida de sourcemaps. Las alert rules no son código.
 - `instrumentation.ts` se bundlea en otro layer: lo que se registra ahí no lo ve el grafo de la app. Por eso el Sentry web se inicializa desde el grafo de la app (`ensureWebSentry`, antes de cada captura) y el worker usa `initWorkerSentry` (src/shared/observability/sentry-web-init.ts, src/shared/observability/sentry-worker.ts, src/lib/sentry.ts).
 - `captureException` / `captureMessage` de `@/lib/sentry` fuerzan `Sentry.flush()` vía `after()` (Next 16); sin eso las capturas no llegaban. Un `return { success: false }` es invisible para Sentry: si la rama puede dejar a un complejo sin operar, emitir señal con `captureMessage` del lado servidor o `Sentry.captureMessage` de `@sentry/nextjs` del lado cliente.
@@ -54,7 +55,7 @@ La firma rechazada de un aviso de MercadoPago ya manda ese mail, como mucho uno 
 - Con `@sentry/nextjs` 11 los spans viajan de a uno: el tapado de token, `booking_intent` y email se hace con `scrubStreamedSpan` en `beforeSendSpan` (web, edge, worker y cliente). `attachStacktrace` va en `false` porque `error-sink.ts` agrupa los `logger.error` por mensaje (src/lib/sentry-pii-scrub.ts).
 - Los errores de negocio (`BusinessError`: `SlotUnavailableError` 409, `PlanLimitError` 403) se devuelven al cliente y se loguean como info sin ir a Sentry; los de sistema sí (`isDroppableDomainError` en los `beforeSend`).
 - Release tracking por `VERCEL_GIT_COMMIT_SHA` (sentry-web-init.ts).
-- El SDK del cliente se carga diferido (`import()` en `requestIdleCallback`) pero el chunk pesa unos 140 KB transferidos (instrumentation-client.ts).
+- El SDK del cliente se carga diferido (`import()` en `requestIdleCallback`) pero el chunk pesa unos 140 KB transferidos; los errores que pasan antes de que cargue (hidratación incluida) se guardan y se entregan al iniciar (instrumentation-client.ts, src/lib/sentry-early-errors.ts).
 
 ### Logs y request id
 - Logs JSON de una línea por `console.log`/`console.error` (nunca `process.stdout`, por el edge runtime), con contexto de `getRequestContext()`; niveles debug/info/warn/error (src/shared/lib/logger.ts). Los eventos de negocio con nombre (`booking.created`, `payment.approved`…) son convención.
@@ -66,7 +67,7 @@ La firma rechazada de un aviso de MercadoPago ya manda ese mail, como mucho uno 
 - Chequea: database, worker-pool, pg-boss, worker-heartbeat, upstash, encryption-key (solo formato válido), storage (R2) y la **presencia** (no la validez) de `MP_CLIENT_ID`/`MP_CLIENT_SECRET`, `RESEND_API_KEY` y `SENTRY_DSN`.
 - `worker-heartbeat`: mira el último health-ping en `pgboss_v12.job`. El worker late cada 5 minutos y el semáforo pasa a 503 con 6 latidos perdidos (30 minutos). Fuera de producción no se chequea. Un 200 solo prueba que la web puede conectarse a pg-boss, no que el worker esté vivo.
 - Si UptimeRobot avisa caída: 1) mirar el sitio; 2) mirar Sentry (`pnpm sentry:issues 24h`, texto `worker heartbeat stale`); 3) mirar Railway: si el worker está "offline" o sin deployment activo, Redeploy del último. Un worker caído retrasa trabajo, no lo pierde (los jobs quedan en la base); lo que duele es que no salen mails, no expiran reservas impagas y no corre la conciliación de pagos.
-- La sonda `health-ping` (cada 5 min) confirma un fallo de **red** con reintentos antes de declarar un proveedor caído (Resend pierde ~3% de conexiones desde el worker); un status HTTP de error alerta en el acto. Si algo está degradado emite `Sentry.captureMessage("Health ping degraded")` y `logger.error health.ping.degraded` (src/shared/jobs/workers/health-ping.worker.ts).
+- La sonda `health-ping` (cada 5 min; base, pg-boss, Supabase Auth, Resend y MercadoPago) confirma un fallo de **red** con reintentos antes de declarar un proveedor caído (Resend pierde ~3% de conexiones desde el worker); un status HTTP de error de Supabase Auth o Resend alerta en el acto (de MercadoPago, cualquier respuesta cuenta como arriba; el 429 de Resend también). Si algo está degradado emite `Sentry.captureMessage("Health ping degraded")` y `logger.error health.ping.degraded` (src/shared/jobs/workers/health-ping.worker.ts).
 
 ### Presupuestos de latencia
 Contrato del negocio para las operaciones que hacen esperar a alguien. Están copiados en `src/shared/observability/latency-budgets.ts` y `tests/unit/latency-budgets.test.ts` exige que esta tabla y el código coincidan: si un número cambia, cambia acá primero. No hay medición automática de p95/p99 en producción ni alertas que los apliquen.

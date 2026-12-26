@@ -16,6 +16,8 @@ codigo:
   - src/app/(business)/r
   - src/shared/db/schema/sellers.ts
   - src/shared/constants.ts
+  - src/app/(admin)/settings/invitar
+  - src/components/dashboard/ReferralShareBanner.tsx
   - supabase/migrations/20260424000094_referrals.sql
   - supabase/migrations/20260424000127_tenant_draft_status.sql
   - supabase/migrations/20260424000128_tenant_handoffs.sql
@@ -32,7 +34,7 @@ Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda
 
 ### Referidos entre complejos
 - Programa **permanente**: no hay fecha de cierre (`REFERRAL_PROMO_ENDS_AT` ya no existe).
-- Cuenta como referido cualquier complejo que se registre con el link `/r/<código>` o al que el super admin le asigne referidor a mano (`assignReferrer`, solo si no tiene referidor ni premio en curso). El premio se gana cuando el referido paga, aunque sea mucho después (src/modules/referrals/referral.service.ts).
+- Cuenta como referido cualquier complejo que se registre con el link `/r/<código>`, al que se le cargue el código en el alta asistida, o al que el super admin le asigne referidor a mano (`assignReferrer`, solo si no tiene referidor ni premio en curso). El premio se gana cuando el referido paga, aunque sea mucho después (src/modules/referrals/referral.service.ts).
 - Atribución: el código debe existir; un complejo no puede ser su propio referidor (CHECK en la base); un código inválido nunca frena un alta; que quien se registra sea staff del referidor NO invalida el referido (un segundo complejo del mismo titular cuenta si paga). No hay ventana de fechas. El alta con Google existe para dueños y el código viaja en `user_metadata.referral_code`.
 - Código de referido: opaco, 8 caracteres (alfabeto sin I/L/O/0/1), lo emite el sistema para todos los complejos y nunca es el slug (src/modules/referrals/referral.schema.ts). `createTenantWithTrial` lo genera con `ensureReferralCode` (best-effort; si falla queda "Generar mi link" en `/settings/invitar`). La atribución usa `/register?ref=` con respaldo en localStorage y se copia a `staff_users.signup_referral_code`. La landing `/r/<código>` no se indexa y muestra el nombre del que recomienda solo por ese código.
 - Datos: `tenants.referral_code` (único), `referred_by_tenant_id`, `referral_reward_status` (`earned`, `manual_pending`, `applied`, `rejected`, `over_cap`) y `referral_reward_at`; `staff_users.signup_referral_code`. La limpieza de retención solo anula `tenants.referral_code`; `referred_by_tenant_id` y `referral_reward_*` no se tocan (son historia del referidor). `tenants` no tiene RLS: toda query proyecta columnas explícitas.
@@ -53,6 +55,7 @@ Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda
 - El borrador lleva solo datos del negocio (nombre, dirección, canchas, horarios, precios). Su grilla es solo para mirar (staff en `read_only`); turnos fijos y datos de clientes se cargan después de que el dueño aceptó.
 - Un trigger impide que el rol `turnogol_app` cree un complejo en `draft` o lo saque de `draft` (decide por `current_user`, no por GUC). El borrador se crea y entrega solo por el pool worker (migraciones 127 y 128).
 - **Entrega**: link de un solo uso (token de 32 bytes aleatorios; se guarda solo el sha256) que vence a las **48 horas**; abrirlo no lo consume. El dueño carga nombre, celular y contraseña y acepta los términos (`terms_accepted_at`, `terms_version`). Recién ahí el complejo pasa de `draft` a `trialing` con `trial_ends_at = ahora + 30 días` y `billed_courts = max(1, canchas online)`. El staff queda con `email_verified_at` NULL: hasta confirmar el mail no puede suscribirse, reactivar, cambiar canchas facturadas ni invitar equipo. Un solo link abierto por complejo. El vendedor nunca conoce la contraseña (src/modules/sales/handoff.service.ts, src/app/(auth)/entrega).
+- Desde el detalle del borrador se puede "Mostrar demo" (lo que falte se completa con valores de ejemplo). No se puede entregar a un mail que ya es de un jugador, de un complejo o de un vendedor. (src/app/_sales/draft-detail-view.tsx, src/modules/sales/handoff.service.ts)
 - Con el flag `sellers` apagado, el link lo emite el **super admin** (modo venta en `/super-admin/venta`).
 - **Panel del vendedor** (`/vendedor`, flag `sellers`, global `false`): arma sus borradores, los muestra y los entrega con el mismo flujo del super admin. Solo ve los suyos. `requireSeller` exige el flag, el claim y la fila activa en `sellers`, y cada página lo vuelve a pedir (src/modules/sellers/seller.guards.ts). El alta y la baja de vendedores están en `/super-admin/vendedores`.
 - Las pantallas viven una sola vez en `src/app/_sales/` y las acciones en `src/server/sales/draft-actions.ts`; `/super-admin/venta` y `/vendedor` son capas finas con su guard. `src/modules/sales/` recibe un `SalesActor` (super admin o vendedor) y filtra por `seller_id`.

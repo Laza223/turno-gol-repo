@@ -9,14 +9,14 @@ import { primaryBtn, type Feedback, type RunAction, type SupportAction } from '.
 
 type Props = {
   tenantId: string
-  isTrialing: boolean
+  canExtendTrial: boolean
   pending: boolean
   run: RunAction
   action: SupportAction
 }
 
-/** Extender trial: mueve el fin de trial a max(hoy, fin actual) + días. Solo tenants en trial. */
-export function ExtendTrialSection({ tenantId, isTrialing, pending, run, action }: Props) {
+/** Extender trial: mueve el fin de trial a max(hoy, fin actual) + días. En trial o con la prueba vencida (vuelve a trial). */
+export function ExtendTrialSection({ tenantId, canExtendTrial, pending, run, action }: Props) {
   const [trialDays, setTrialDays] = useState(7)
   const [trialFeedback, setTrialFeedback] = useState<Feedback>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -24,10 +24,12 @@ export function ExtendTrialSection({ tenantId, isTrialing, pending, run, action 
   return (
     <SectionCard
       title="Extender trial"
-      description="Mueve el fin de trial a max(hoy, fin actual) + días. Solo para tenants en trial."
+      description="Mueve el fin de trial a max(hoy, fin actual) + días. Si la prueba ya venció, el complejo vuelve a estar en trial."
     >
-      {!isTrialing ? (
-        <p className="text-sm text-muted-foreground">El complejo no está en trial — no aplica.</p>
+      {!canExtendTrial ? (
+        <p className="text-sm text-muted-foreground">
+          Solo se puede extender con el complejo en trial o con la prueba vencida.
+        </p>
       ) : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-3">

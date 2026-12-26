@@ -1,12 +1,17 @@
 ---
 tema: Avisos al complejo y notificaciones
-verificado: 2026-12-15
+verificado: 2026-12-26
 codigo:
   - src/modules/notifications/
   - src/modules/home/
   - src/components/dashboard/NeedsAttention.tsx
   - src/shared/jobs/workers/send-email.worker.ts
   - src/shared/jobs/workers/daily-summary.worker.ts
+  - src/shared/jobs/workers/expire-trials.worker.ts
+  - src/shared/jobs/workers/dunning-retry.worker.ts
+  - src/shared/jobs/workers/lifecycle-emails.worker.ts
+  - src/shared/jobs/workers/onboarding-abandonment.worker.ts
+  - src/shared/jobs/workers/retry-refunds.worker.ts
   - src/modules/whatsapp-bot/whatsapp-bot.tools.ts
   - src/modules/payments/mp-connection.service.ts
   - public/sw.js
@@ -34,35 +39,43 @@ Lista cerrada de tres alertas (`ATTENTION_PRIORITY` en src/modules/home/home.lib
 - Orden: primero prioridad (P1 a P3) y, dentro de cada una, la más vieja primero. (src/modules/home/home.lib.ts)
 - Con MercadoPago desconectado la reserva online entra sin seña. El dueño lo ve en Hoy, en Configuración y por mail. Es la única alerta "destructive". (src/components/dashboard/NeedsAttention.tsx, src/modules/payments/mp-connection.service.ts)
 - Si no hay nada para atender, el bloque no dibuja nada.
-- Un turno terminado con saldo no es alerta: sale como "Cobrar ahora" fijo arriba en Hoy, y en la grilla como "Por cobrar" en ámbar (`PENDING_CHARGE_BADGE`, src/lib/booking/slot-visual.ts), nunca en rojo ni como deuda.
+- Un turno terminado con saldo no es alerta: sale en rojo en Hoy, en la fila de su cancha con "Cobrar $X" (src/components/dashboard/CourtBoard.tsx), y en la grilla como "No cobrado", también en rojo (`PENDING_CHARGE_BADGE`, src/lib/booking/slot-visual.ts). Nunca como deuda.
 - Hoy también tiene el feed "Mientras no estabas" (reservas online, cancelaciones, señas pagadas). No existe una campana de notificaciones internas. (src/components/dashboard/WhileYouWereAway.tsx)
 
 ### Mails al complejo
 
 | Disparador | Mail | A quién |
 |---|---|---|
-| Reserva online confirmada (sin seña, MP, confirmación manual o reconciliación) | `admin_new_booking` | Todo el staff activo (admin y encargado) |
-| Pago tardío o duplicado | `admin_late_payment` | Todo el staff activo, salvo la alerta de reembolso externo (solo admin) |
-| Transferencia vencida, devolución pendiente | su template | Todo el staff activo |
+| Reserva nueva del portal o del bot, al crearse (con seña, antes de que se pague) | `admin_new_booking` | Todo el staff activo (admin y encargado) |
+| Pago tardío, duplicado o que llegó sobre una seña anotada a mano | `admin_late_payment` | Todo el staff activo |
+| Reembolso hecho por fuera en MercadoPago (o pago online devuelto sobre una seña anotada a mano) | `admin_external_refund_detected` | Solo admin |
+| Transferencia que no se acreditó y venció | `admin_transfer_expired` | Todo el staff activo |
+| Devolución de seña pendiente hace 7 días (un solo recordatorio por devolución) | `admin_refund_pending_reminder` | Todo el staff activo |
 | MercadoPago desconectado | `staff_alert` | Solo admin |
 | El bot de WhatsApp pasa un chat a humano | `staff_alert` | Todo el staff activo |
-| Plan y cuenta: bienvenida, prueba por vencer o terminada, alta sin terminar, plan activado, renovado o cancelado, cobro fallido, cuenta suspendida, plan no activo, eliminación programada | su template | Solo admin (el dueño) |
+| Plan y cuenta: bienvenida, prueba por vencer (7 días y 1 día antes) o terminada, alta sin terminar (a las 24 h), plan activado, renovado o cancelado, cobro fallido y recordatorios de mora, cuenta suspendida, plan no activo, eliminación programada | su template | Solo admin (el dueño) |
+| Seguimiento (`lifecycle-emails`, una corrida diaria): en la prueba según lo que falta, aviso del primer débito, después de quedar sin plan y renovación anual | `trial_followup`, `trial_first_charge`, `expired_followup`, `annual_renewal` | Solo admin |
 | Resumen semanal (opt-in) | `daily_summary` (template) | Solo admin |
 
 - `enqueueTenantOwnerNotification` manda a todo el staff activo del complejo (hasta 5 personas) salvo que se pase `onlyRole` (src/modules/notifications/notification.service.ts). Van únicamente al admin: el reembolso externo, MP desconectado, el resumen semanal y todos los mails de plan y cuenta de la tabla de arriba. Lo operativo (reserva nueva, transferencia vencida, pago tardío, devolución pendiente, pase a humano del bot) sigue a todo el staff.
 - Anti-repetición: `enqueueTenantOwnerNotification` acepta `eventKey` (columna `notifications.event_key`, índice único por complejo, destinatario y canal, migración 107). Con clave, encolar dos veces el mismo evento no inserta la segunda fila. Lo usan el mail de cobro rechazado, los recordatorios de mora de los días 3 y 6 (uno por mora cada uno) y los de seguimiento de `lifecycle-emails` (prueba, primer débito, plan no activo y renovación anual; detalle en [plan-y-suscripcion.md](plan-y-suscripcion.md)).
 - Un aviso con `onlyRole` y ningún staff activo con ese rol no se manda a otro rol: queda un `logger.error` (llega a Sentry) con el complejo y la plantilla. La pantalla de Equipo no deja desactivar al último admin, así que es un estado roto. El saludo ("Hola …") sale del admin más antiguo, no de cualquier staff.
-- El dueño del plan Gratis también recibe el mail de reserva online.
 - La cancelación del jugador y la reprogramación por el bot no avisan al complejo: se ven en la grilla.
-- Al confirmarse una reserva online: `booking_confirmed` al jugador y `admin_new_booking` al staff. Si la reserva es manual y no tiene `player_id`, no hay mail al jugador. (src/modules/payments/payment.service.ts, src/modules/bookings/booking.service.ts)
-- El jugador siempre recibe mail al confirmarse o cancelarse una reserva, al cambiar el horario y al vencerse la seña. Los interruptores `notify_email` / `notify_push` se sacaron (las columnas quedan en la base, sin uso).
-- Existe el template `booking_canceled_by_complex`. No existe uno de "deuda por no-show": el no-show no es deuda.
+- `admin_new_booking` sale al crear la reserva (src/modules/bookings/booking.service.ts, src/modules/bookings/booking.whatsapp.ts): si tiene seña, el complejo se entera antes del pago y el asunto igual dice "Nueva reserva".
+
+### Mails al jugador
+
+- Solo si la reserva tiene `player_id` (las manuales sin jugador y las del bot no mandan mail; al que reservó por el bot el chat le avisa solo lo de la seña, no una cancelación ni un cambio de horario hecho por el complejo).
+- Al confirmarse una reserva online, ya sea al crearse sin seña o al acreditarse el pago (`booking_confirmed`; la que carga el staff y la seña que el staff confirma a mano no mandan confirmación), al cancelarse (`booking_canceled`, o `booking_canceled_by_complex` si cancela el complejo), al cambiar el horario (`booking_rescheduled`), al vencerse la seña (`deposit_expired`) y cuando su seña llegó tarde o pagó dos veces y queda anotada la devolución (`player_late_payment_refunded`).
+- RIVAL tiene mails propios al jugador (`rival_*`, ver [rival.md](rival.md)).
+- Los interruptores `notify_email` / `notify_push` se sacaron (las columnas quedan en la base, sin uso).
+- No existe un template de "deuda por no-show": el no-show no es deuda.
 - Hay más de 30 templates en src/modules/notifications/templates (trial_expired, staff_alert, rival_*, booking_rescheduled, plan_not_active, etc.).
 
 ### Resumen semanal
 
 - Sale los lunes ~08:00 ART con la semana operativa lun-dom que cerró. No sale si la semana dio $0 de ingresos.
-- Es opt-in (`settings.weekly_summary_email_opt_in`), solo por mail, solo al admin (el encargado no ve Métricas).
+- Es opt-in (`settings.weekly_summary_email_opt_in`), solo por mail, solo al admin (el encargado no ve Reportes).
 - Cuelga del cron por minuto de `daily-summary.worker.ts`, con trigger `weekly_summary.sweep`. No duplica si ya hay uno de la misma semana o de los últimos 6 días. (src/shared/jobs/workers/daily-summary.worker.ts)
 
 ### Envío de mail

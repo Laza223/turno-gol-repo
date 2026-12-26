@@ -1,6 +1,6 @@
 ---
 tema: Staff, roles y super admin
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/modules/staff
   - src/modules/auth
@@ -13,6 +13,8 @@ codigo:
   - src/components/layout/admin-sidebar.tsx
   - src/shared/security/impersonation-cookie.ts
   - scripts/seed-system-admin.ts
+  - src/server/middleware/with-tenant.ts
+  - src/modules/tenants/assisted-signup.service.ts
 ---
 # Staff, roles y super admin
 
@@ -35,10 +37,10 @@ Cada complejo tiene dos tipos de usuario de panel: el **dueño** (`admin`) y el 
 - Si el encargado entra a cualquier `/settings/*`, rebota a `/grilla` con el aviso "No tenés acceso a Ajustes" (src/app/(admin)/settings/layout.tsx).
 - En Productos el encargado repone y da salida de stock, pero no agrega, edita ni pausa productos (src/app/(admin)/caja/productos/actions.ts).
 - El checklist de arranque y el tour de Hoy son solo del dueño.
-- `/canchas` es solo del dueño: la página usa `requireAdminStaff()` (el encargado rebota) y las 8 Server Actions de canchas usan `requireAdminStaffAction()` (src/app/(admin)/canchas).
+- `/canchas` es solo del dueño: la página usa `requireAdminStaff()` (el encargado rebota) y las Server Actions de canchas usan `requireAdminStaffAction()` (src/app/(admin)/canchas).
 
 ### Guards
-- `requireOperatorStaff()` (admin + manager; sirve para páginas y Server Actions) y `requireAdminStaff()` / `requireAdminStaffAction()` (solo admin). No existe `requireOperatorStaffAction` (src/modules/staff/guards.ts).
+- `requireOperatorStaff()` (admin + manager; sirve para páginas y Server Actions) y `requireAdminStaff()` / `requireAdminStaffAction()` (solo admin). No existe `requireOperatorStaffAction`. `requireBillingAdminStaffAction()` (solo admin) es para lo de pagarle a TurnoGol y confirmar el mail: no se frena por la mora ni por el plan no activo, solo en un complejo borrado o en borrador (src/modules/staff/guards.ts).
 - Caja usa `requireOperatorStaff` porque también la usa el encargado. Hoy (`/dashboard`) usa el mismo guard: el encargado ve Hoy.
 - El rol se relee siempre de `tenant_staff_members` (nunca del JWT) filtrando `is_active = true`. Una baja vale en el próximo request; no hay blacklist de tokens (src/modules/staff/staff.service.ts).
 - `/settings/*` es solo admin por el guard del layout.
@@ -46,12 +48,17 @@ Cada complejo tiene dos tipos de usuario de panel: el **dueño** (`admin`) y el 
 ### Equipo (Ajustes > Equipo)
 - Solo admin. `/staff` es un redirect a `/settings/equipo`. Cada Server Action repite `assertActorIsAdmin` leyendo el rol de la DB dentro de la transacción ("Solo un administrador puede gestionar el equipo.") (src/app/(admin)/settings/equipo/actions.ts).
 - Al invitar, el rol preseleccionado es Encargado (`DEFAULT_INVITE_ROLE = 'manager'`): sumar un admin tiene que ser decisión explícita.
-- `inviteStaffAction`: upsert de `staff_users` por el pool worker, upsert en `tenant_staff_members` (si ya existía, actualiza `is_active`) e `inviteUserByEmail` con redirect a `/api/auth/callback?next=/dashboard`.
-- Ajustes tiene: Perfil, Reservas, Horarios, Equipo, Facturación, Avisos, Datos, Invitar y WhatsApp, más un índice (Canchas salió de Ajustes a `/canchas`).
+- Para invitar (o reenviar) el dueño tiene que haber confirmado su mail ("Confirmá tu mail para invitar a tu equipo."). En solo lectura o con el plan no activo no se toca el equipo.
+- `inviteStaffAction`: upsert de `staff_users` por el pool worker, upsert en `tenant_staff_members` (si ya existía, lo reactiva con el rol elegido) e `inviteUserByEmail` con redirect a `/api/auth/callback?next=/dashboard`. La persona invitada crea su contraseña al entrar.
+- No se puede invitar un mail de jugador ni de vendedor de TurnoGol, ni una cuenta de complejo que todavía no confirmó su mail.
+- Una cuenta de Auth que ya existe sin ningún rol no se reusa: se borra y se crea de nuevo (`prepareInviteeAccount`). Si la cuenta ya estaba registrada y confirmada (por ejemplo, admin de otro complejo), no sale mail nuevo y la pantalla lo dice.
+- "Reenviar invitación" aparece en quien fue invitado y todavía no entró nunca ("Invitación pendiente"); un miembro dado de baja ofrece "Reactivar". Si la cuenta ya confirmó el mail, al reenviar sale el de recuperación de contraseña.
+- Nadie cambia su propio rol ni se puede dar de baja al último admin activo.
+- Ajustes es un índice (ver `alta-y-onboarding.md`); Canchas salió de Ajustes a `/canchas`.
 
 ### Login, cuentas y complejos
 - El staff entra con email y contraseña; el jugador con magic link / OAuth. Mismo formulario para admin y manager; una cuenta de jugador recibe el mensaje genérico "Email o contraseña incorrectos." (src/app/(auth)/login/actions.ts).
-- Ruteo después del login: contraseña temporal → `/reset-password`; super admin → `/super-admin`; 0 complejos → `/onboarding`; 1 → `/dashboard`; varios → `/select-tenant`.
+- Ruteo después del login: contraseña temporal → `/reset-password`; super admin → `/super-admin`; vendedor → `/vendedor`; 0 complejos → `/onboarding`; 1 → `/dashboard`; varios → `/select-tenant`.
 - Reset de contraseña con Server Actions de Supabase Auth (`forgot-password`, `reset-password`).
 - El registro crea un `staff_users` sin complejo; la persona queda como `admin` recién al crear el complejo en el onboarding (`createTenantAction`).
 - Un mismo staff puede operar varios complejos con un rol por complejo (`tenant_staff_members`, único por tenant + staff). Usa el mismo email y elige en `/select-tenant`, que setea el `tenant_id` del JWT; nunca hay un JWT con dos tenants. No hace falta una cuenta por complejo.
@@ -73,28 +80,28 @@ Cada complejo tiene dos tipos de usuario de panel: el **dueño** (`admin`) y el 
 - "Estado del sistema" (`GET /api/admin/system-status`) lo ve solo un super admin; un admin de complejo recibe 403.
 
 ### Super admin: pantallas
-- Portada = el Pulso (jugadores nuevos, reservas online y del complejo, complejos con movimiento, series, atención, premios de referidos), con secciones Jugadores, Venta, RIVAL y WhatsApp. Cada bloque carga aislado con tope de tiempo. MRR, embudo de onboarding y webhooks siguen dentro del Pulso.
+- Portada = el Pulso (jugadores nuevos, reservas online y del complejo, complejos con movimiento, series, atención, premios de referidos). El menú suma Complejos, Venta, Vendedores (solo con el flag `sellers`; ver `vendedores-y-referidos.md`), Jugadores, Bot de WhatsApp y RIVAL. Cada bloque carga aislado con tope de tiempo. MRR, embudo de onboarding y webhooks siguen dentro del Pulso.
 - Listado de complejos (`/super-admin/tenants`): búsqueda por nombre, slug o email, filtro por estado, 20 por página. El detalle tiene 4 pestañas por `?tab=` (resumen, suscripción, actividad, acciones).
 - El MRR se calcula por suscripción activa con el precio de catálogo por cantidad de canchas (`buildPriceBreakdown`), en equivalente mensual (incluye el descuento anual y el bot). No usa `plans.price_monthly` ni la fórmula lineal. Las métricas cross-tenant nunca se exponen a un usuario de la plataforma (src/modules/super-admin/dashboard.service.ts).
 
 ### Super admin: acciones sobre un complejo
-- **Alta asistida** (`/super-admin/tenants/nuevo`): crea la cuenta del dueño con email confirmado y contraseña temporal mostrada una vez (`force_password_change`), precarga los datos, acepta referido opcional, abre el wizard desde Horarios y da `TRIAL_DAYS` (30) de prueba. Audita `support.tenant.created` en la misma transacción. Rechaza si el email ya es de un jugador o de un staff con algún complejo (activo o dado de baja). Si el email quedó de un alta a medias (una cuenta que nunca tuvo complejo), la borra y da el alta de cero, con ids nuevos; super admins, vendedores y jugadores no se tocan (src/modules/tenants/assisted-signup.service.ts).
+- **Alta asistida** (`/super-admin/tenants/nuevo`): crea la cuenta del dueño con email confirmado y contraseña temporal mostrada una vez (`force_password_change`), precarga los datos, acepta referido opcional, abre el wizard desde Canchas y da `TRIAL_DAYS` (30) de prueba. Audita `support.tenant.created` en la misma transacción. Rechaza si el email ya es de un jugador o de un staff con algún complejo (activo o dado de baja). Si el email quedó de un alta a medias (una cuenta que nunca tuvo complejo), la borra y da el alta de cero, con ids nuevos; super admins, vendedores y jugadores no se tocan (src/modules/tenants/assisted-signup.service.ts).
 - **Forzar estado** (`FORCEABLE_TRANSITIONS`, src/modules/super-admin/support.service.ts): trialing→active; active→past_due; past_due→active|suspended; suspended→active|trial_expired; blocked→active|churned; canceled→active|trial_expired; churned→active; trial_expired→active; free→active. `deleted` y `draft` no son forzables (el borrado real es solo del cron de retención). Los destinos destructivos (`blocked`, `deleted`) exigen escribir el nombre exacto del complejo, validado también en servidor. `suspended` no es destructivo aunque corta el acceso.
 - Auditoría: `support.tenant.status_forced` con el super admin como actor, más la fila propia de la transición del lifecycle (p. ej. `tenant.suspended` con reason `dunning_day_7` fijo, sin motivo del operador).
 - **Reactivar** (`reactivateTenant`): desde canceled, churned, blocked, past_due, suspended, trial_expired o free, si tiene suscripción. Complejo y suscripción vuelven a `active`, abre período nuevo (+30 días mensual, +365 anual) y audita `status_forced` con reason `reactivated_by_support`. No pide nombre ni toca MercadoPago.
-- **Extender prueba** (`extendTrial`): 1 a 90 días; `trial_ends_at = max(ahora, fin actual) + días`; audita `support.tenant.trial_extended`. Funciona en `trialing` y en `trial_expired`/`free` (re-arma como trialing y resetea los avisos de fin de prueba). En otro estado da `TrialNotActiveError`.
-- **Plan**: ya no existe "cambiar plan sin cobro". Soporte puede corregir la cantidad de canchas facturadas (`changeBilledCourtsAction`: aplica ya, ajusta el monto en MercadoPago, audita `support.tenant.plan_changed`), aplicar el precio de catálogo vigente y guardar la cotización de 8+ canchas.
-- **Cancelar suscripción**: motivo de 3 a 500 caracteres y nombre del complejo; conserva el período pagado y cancela el preapproval en MP (`cancelled` con dos L en la API de MP).
-- **Settings del complejo**: solo campos de una lista cerrada (`z.strictObject`): `requires_deposit`, `deposit_percentage` (0-100), `cancellation_policy`, `accepts_*`, `allow_online_booking`, `hide_public_prices`, `booking_advance_days` (1-60), `booking_min_advance_hours` (0-48), `late_cancel_hours` (0-24). Nunca JSON libre; audita `support.tenant.settings_updated` (src/modules/super-admin/support.schema.ts).
+- **Extender prueba** (`extendTrial`): 1 a 90 días; `trial_ends_at = max(ahora, fin actual) + días`; audita `support.tenant.trial_extended`. Funciona en `trialing` y en `trial_expired`/`free` (re-arma como trialing y resetea los avisos de fin de prueba). En otro estado da `TrialNotActiveError`. La pantalla habilita "Extender trial" en esos mismos estados; en los demás muestra "Solo se puede extender con el complejo en trial o con la prueba vencida."
+- **Plan**: ya no existe "cambiar plan sin cobro". Soporte puede corregir la cantidad de canchas facturadas (`changeBilledCourtsAction`: aplica ya, ajusta el monto en MercadoPago, audita `support.tenant.plan_changed`), aplicar el precio de catálogo vigente y guardar la cotización de 8+ canchas. El asistente de WhatsApp se prende o apaga por complejo (ver `bot-whatsapp.md`).
+- **Cancelar suscripción**: motivo de 3 a 500 caracteres y nombre del complejo; conserva el período pagado y cancela el preapproval en MP (`cancelled` con dos L en la API de MP). Con la prueba ya vencida, el complejo queda en plan no activo.
+- **Settings del complejo**: solo campos de una lista cerrada (`z.strictObject`): `requires_deposit`, `deposit_percentage` (0-100), `cancellation_policy`, `accepts_*`, `allow_online_booking`, `hide_public_prices`, `booking_advance_days` (1-60), `booking_min_advance_hours` (0-48), `late_cancel_hours` (0-24). Nunca JSON libre; audita `support.tenant.settings_updated`. El cambio y su audit no van en la misma transacción (src/modules/super-admin/support.schema.ts, support.service.ts).
 - **Resetear contraseña de un staff**: solo miembros activos del complejo; genera una temporal `TG-<10 hex>`, la setea con Supabase Admin y `force_password_change=true` (el staff va a `/reset-password` al entrar); audita `support.user.password_reset`.
-- **Despublicar** un complejo reusa `tenants.marketplace_visible`: lo saca del buscador y del sitemap; la ficha sigue accesible por su link.
+- **"Ocultar del buscador" / "Volver a mostrar"** (`tenants.marketplace_visible`): el complejo sale de la búsqueda, las localidades, el sitemap y RIVAL; la ficha sigue abriendo por link, con `noindex`. El complejo no puede cambiarlo desde Ajustes. Audita `support.tenant.marketplace_visibility_updated`.
 - Las acciones de soporte sobre suscripciones necesitan que el complejo tenga fila en `tenant_subscriptions`; sin ella tiran `SubscriptionNotFoundError`. El catálogo vigente es por cantidad de canchas; `predio`/`complejo`/`estadio` son planes archivados (para armar fixtures de test, usar el plan activo actual).
 
 ### Impersonación
 - Cookie `tg_sa_impersonate` firmada con HMAC SHA-256 (`IMPERSONATION_COOKIE_SECRET`, mínimo 16 caracteres), httpOnly, sameSite lax, TTL 1 hora (src/shared/security/impersonation-cookie.ts).
 - Exige que el complejo tenga un admin activo (sirve de proxy para las FK), audita `support.impersonation.started` antes de emitir la cookie y se revalida en cada lectura contra la fila de `system_admins` y la allowlist. Hay banner "Impersonando" y el botón usa `ConfirmDialog`.
 - La sesión impersonada saltea el lifecycle en páginas y Server Actions.
-- **Limitación vigente**: `withTenant` (Route Handlers) no mira la impersonación. En un complejo blocked/churned/deleted los endpoints `/api/*` responden 403 `TENANT_BLOCKED` aunque se esté impersonando (páginas y Server Actions sí entran). Hoy fallan en esa situación el export CSV de `/analiticas` y `/api/admin/metrics`. En `suspended` la lectura por API pasa (solo se bloquean escrituras). El helper se llama `lifecycleGateForStaff` (src/server/middleware/with-tenant.ts).
+- En los Route Handlers (`withTenant`) la impersonación también lee un complejo blocked/churned/deleted (por ejemplo, para bajar la planilla de ingresos). Escribir por `/api/*` sigue bloqueado según el estado del complejo (src/server/middleware/with-tenant.ts).
 
 ## Por qué
 - **2 roles, sin PIN (2026-06-18, migración 029)**: se quitó `read_only` y el recepcionista; el PIN de 4-6 dígitos de la spec original nunca se construyó.
@@ -104,6 +111,7 @@ Cada complejo tiene dos tipos de usuario de panel: el **dueño** (`admin`) y el 
 - **Super admin lee con rol worker** porque la RLS le devolvería 0 filas.
 
 ## Lo que ya no es así
+- Los endpoints `/api/*` respondían 403 `TENANT_BLOCKED` aun impersonando: desde 2026-12-23 las lecturas pasan.
 - Los tres roles (Dueño, Administrador, Recepcionista) con código de usuario de 4-6 dígitos para operaciones destructivas: hoy son 2 roles y sin PIN (superado desde 2026-06-18).
 - "El manager ve casi todo, incluidas métricas, canchas y configuración general" (cambio #11): hoy no entra a Ajustes, Canchas ni Reportes (desde 2026-09-19).
 - Hoy solo del admin, con el manager aterrizando en la Grilla (D5, 2026-08-01): desde 2026-09-19 el encargado ve Hoy y no rebota.
@@ -119,4 +127,4 @@ Cada complejo tiene dos tipos de usuario de panel: el **dueño** (`admin`) y el 
 - **Gobernanza del super admin (backlog v1.5, 2026-07-17)**: actor real + correlation_id + motivo obligatorio + `suspended` como estado destructivo. El actor real ya queda en `status_forced`; motivo obligatorio y `suspended` destructivo no.
 - **Ordenar complejos por riesgo de churn** con signos vitales (última actividad del staff, reservas de 7 días, estado de suscripción) (propuesta de la visión v2, 2026-08-01): no hecho.
 - **Cuentas propias para el encargado**: no se empujan por ahora (2026-11-29).
-- No se verificó en código si existe Apple Sign-In (la doc vieja dice que no) ni la atomicidad del merge de settings con su audit.
+- Apple Sign-In: no existe en el código.

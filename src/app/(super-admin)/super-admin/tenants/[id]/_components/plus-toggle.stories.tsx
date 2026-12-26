@@ -252,13 +252,14 @@ export const ErrorDelService: Story = {
   args: {
     action: fn<SetTenantPlusAction>(async () => ({
       success: false as const,
-      error: 'Primero tiene que regularizar el pago.',
+      error:
+        "El bot solo se puede prender con la suscripción en prueba o activa (ahora está en 'past_due').",
     })),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Prender Plus' }))
-    await expect(await canvas.findByRole('alert')).toHaveTextContent('regularizar el pago')
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('en prueba o activa')
   },
 }
 

@@ -1,6 +1,6 @@
 ---
 tema: Integraciones externas (MercadoPago, imágenes en R2, Upstash, ubicación)
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/modules/payments/
   - src/modules/billing/billing.gateway.ts
@@ -17,6 +17,8 @@ codigo:
   - src/shared/jobs/workers/refresh-mp-tokens.worker.ts
   - src/shared/jobs/workers/reconcile-pending-payments.worker.ts
   - src/shared/jobs/workers/data-retention-cleanup.worker.ts
+  - src/shared/images/
+  - src/components/maps/
   - src/modules/geo/
   - scripts/launch-check.helpers.ts
   - scripts/probe-mp-webhook-signature.ts
@@ -46,7 +48,7 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 
 - `ENCRYPTION_KEY` (64 caracteres hex) cifra los tokens OAuth de cada complejo, guardados en `tenants.mp_access_token` y `tenants.mp_refresh_token`. Esos tokens nunca se loguean ni se devuelven (src/shared/env.ts).
 - Las dos apps notifican al **mismo buzón**: `POST /api/webhooks/mercadopago`. Como MercadoPago genera una clave de firma por aplicación, `webhook-auth.ts` acepta las dos y le alcanza con que una dé match (src/modules/payments/webhook-auth.ts).
-- Un webhook rechazado con 401 es silencioso desde adentro de TurnoGol: el pago queda hecho en MercadoPago y la reserva queda colgada en `pending_payment`, hasta que la reconciliación la rescata. Se ve en el historial de webhooks del panel de MercadoPago.
+- Con un webhook rechazado con 401 el pago queda hecho en MercadoPago y la reserva sigue en `pending_payment` hasta que la reconciliación la rescata. Se ve en el historial de webhooks del panel de MercadoPago y, si el aviso tiene forma de MercadoPago, llega un mail a los superadmins (ver "Firma rechazada").
 
 ### Variables de entorno
 
@@ -68,26 +70,26 @@ MercadoPago pide una aplicación por cada solución que se integra, y TurnoGol d
 - **Firma** (src/modules/payments/webhook-auth.ts): el manifest usa el `id` en minúsculas. Se valida la antigüedad del `ts` con ventana de 6 horas y **falla abierto**: un `ts` ilegible o en el futuro pasa, y uno menor a 1e12 se interpreta como segundos. Un rechazo por vieja se loguea con `logger.error`; si aparece, la ventana está corta y hay que ensancharla.
 - **Firma rechazada**: si el aviso tiene la forma de uno de MercadoPago y no valida, además del 401 sale un mail a los superadmins, como mucho uno por hora (canal `ops_alerts`). Cubre la clave mal cargada o faltante (src/app/api/webhooks/mercadopago/route.ts).
 - **Tipo de evento**: los que se procesan son `payment` (señas), `subscription_preapproval` y `subscription_authorized_payment` (suscripciones), y `application.deauthorized` / `application.authorized` (desvinculación). No existen `subscription.created`, `payment.approved` ni `payment.rejected` como tipos (src/app/api/webhooks/mercadopago/route.ts).
-- **Cuál es el tenant**: no hay búsqueda con rol de servicio. La `notification_url` de cada preferencia lleva `?tenant=<uuid>`, y la de las suscripciones además `&source=saas`. El route handler encola `process-mp-webhook` con ese tenant (o lo resuelve contra MercadoPago para suscripciones y desvinculaciones) y el handler opera con `withTenantContext` (src/modules/payments/mp-webhook.handler.ts).
+- **Cuál es el tenant**: la `notification_url` de cada preferencia lleva `?tenant=<uuid>` (y la de un pago a la cuenta master, además `&source=saas`). MercadoPago no guarda la `notification_url` de un preapproval: los avisos de suscripción, incluido el cobro que llega como `payment`, entran sin tenant y se le pregunta a MercadoPago de quién son por el `external_reference`. La desvinculación se resuelve por la cuenta firmada. El route handler encola `process-mp-webhook` y el handler opera con `withTenantContext` (src/app/api/webhooks/mercadopago/route.ts, src/modules/payments/mp-webhook.handler.ts).
 - **Pago master o del complejo**: un `payment` puede ser de la cuenta master o de la del complejo y el tipo de evento no alcanza para distinguirlos. El discriminador es `source=saas` en la `notification_url` (también se considera SaaS si MercadoPago resuelve el complejo por la suscripción) (src/modules/billing/billing.service.ts).
 - **Idempotencia**: tabla `processed_webhooks` (`mp_event_id` UNIQUE, `INSERT ... ON CONFLICT DO NOTHING`). Si el handler falla, el rollback revierte el registro y MercadoPago o pg-boss reintentan. Las filas se purgan a los **30 días** (src/shared/jobs/workers/data-retention-cleanup.worker.ts).
-- **Respaldo si el webhook no llega**: `reconcile-pending-payments` corre cada 5 minutos y consulta a MercadoPago (`searchPaymentsByReference`). No hace falta ningún polling manual (src/shared/jobs/workers/reconcile-pending-payments.worker.ts, src/modules/payments/mp-reconcile.service.ts).
+- **Respaldo si el webhook no llega**: `reconcile-pending-payments` corre cada 5 minutos y consulta a MercadoPago (`searchPaymentsByReference`), y el vencimiento del hold consulta antes de expirar la reserva. No hace falta ningún polling manual (src/shared/jobs/workers/reconcile-pending-payments.worker.ts, src/modules/payments/mp-reconcile.service.ts).
 - **Si el cliente dice que pagó y la reserva sigue pendiente**: revisar `processed_webhooks`, las alertas de Sentry sobre `mp-webhook.handler.ts` y los jobs fallidos de la cola `process-mp-webhook` en `pgboss_v12.job`.
 
 ### Llamadas salientes a MercadoPago
 
-- Toda llamada pasa por `withCircuitBreaker` (src/modules/payments/mp-breaker.gateway.ts). Es un breaker **en memoria por proceso**, con clave `tenant:<id>` para señas y `saas-master` para el cobro del plan. Abre tras 3 fallos consecutivos y queda abierto 60 segundos (src/modules/payments/mp-circuit-breaker.ts). No se bypassea con `fetch` directo.
-- `CircuitOpenError` es transitorio: la reserva no se auto-confirma sin seña; el jugador la deja expirar por el barrido o reintenta con `retryDepositPaymentAction`. Si MercadoPago cae, el complejo opera "sin seña digital".
+- Toda llamada pasa por `withCircuitBreaker` (src/modules/payments/mp-breaker.gateway.ts). Es un breaker **en memoria por proceso**, con clave `tenant:<id>` para señas y `saas-master` para el cobro del plan. Abre tras 3 fallos consecutivos y queda abierto 60 segundos (src/modules/payments/mp-circuit-breaker.ts). Cortar un link de seña (`expirePreference`) respeta un circuito abierto pero su fallo no lo abre. No se bypassea con `fetch` directo.
+- `CircuitOpenError` es transitorio: la reserva no se auto-confirma sin seña; el jugador la deja expirar por el barrido o reintenta con `retryDepositPaymentAction`.
 - Timeout de 8 segundos en las consultas a MercadoPago (`MP_GET_TIMEOUT_MS`, src/modules/payments/mp-gateway.implementation.ts).
-- SDK `mercadopago` 3.6.1 (versión exacta), con `maxRetries: 1` y reintento solo ante 500, 502, 503 y 504 (o corte de red), para no estirar el camino del webhook. Los errores llegan como `MercadoPagoError` (con `causes`) o `MPConnectionError` (status 0) y se describen con `describeMpError` (src/lib/mercadopago.ts, src/modules/payments/mp-token-refresh.ts).
-- El gateway propio solo crea, cancela, consulta y cambia el monto de un preapproval. No pausa ni cambia la fecha de cobro, aunque MercadoPago sí lo permite (src/modules/payments/mp-breaker.gateway.ts).
+- SDK `mercadopago` 3.7.0 (versión exacta), con `maxRetries: 1` y reintento solo ante 500, 502, 503 y 504 (o corte de red), para no estirar el camino del webhook. Los errores llegan como `MercadoPagoError` (con `causes`) o `MPConnectionError` (status 0) y se describen con `describeMpError` (src/lib/mercadopago.ts, src/modules/payments/mp-token-refresh.ts).
+- El gateway propio solo crea, cancela, consulta y cambia el monto de un preapproval (además crea las preferencias de seña y del pago único de Plus, y adelanta el vencimiento de las de seña). No pausa ni cambia la fecha de cobro, aunque MercadoPago sí lo permite (src/modules/payments/mp-breaker.gateway.ts).
 - `updatePreapprovalAmount` hace un GET antes del PUT y reenvía `frequency`, `frequency_type`, `currency_id`, `start_date` y `end_date`, porque el update de MercadoPago **reemplaza el objeto `auto_recurring` entero** (mandar solo el monto borra `start_date` y adelanta el primer cobro a hoy). Aborta con `MpGatewayError` si el GET no trae `frequency`, y si el preapproval está `pending` con `start_date` ya pasado no hace nada (nadie lo autorizó; `subscribe()` arma uno nuevo).
 - En un pago de suscripción, el id del preapproval viene en `point_of_interaction.transaction_data.subscription_id` (el SDK no lo tipa; se lee con un cast acotado). El `init_point` de un preapproval trae `&activation=true`, que da 404: el gateway lo saca.
 - **Strings con dos L**: la API de MercadoPago usa `cancelled`. Está en `mp-gateway.implementation.ts`, `payment.types.ts`, `subscription-reconcile.service.ts`, `billing.service.ts` y `mp-webhook.handler.ts`. No se "corrigen"; lo propio de TurnoGol es `canceled` con una L.
 
 ### Plan SaaS: historial de cobros
 
-- Las suscripciones y el historial de cobros se leen **en vivo** de MercadoPago, sin tabla local: `GET /api/billing/invoices` usa `listInvoices` y `searchPaymentsByReference(tenantId)` (el `external_reference` es el `tenantId`) (src/app/api/billing/invoices/route.ts, src/modules/billing/billing.service.ts).
+- Las suscripciones y el historial de cobros se leen **en vivo** de MercadoPago, sin tabla local: `GET /api/billing/invoices` usa `listInvoices` y `searchPaymentsByReference(tenantId)` (el `external_reference` es el `tenantId`), más el pago único de Plus en un anual, que cuelga de otra referencia (src/app/api/billing/invoices/route.ts, src/modules/billing/billing.service.ts).
 - La búsqueda recorre todas las páginas (50 por pedido, tope de 20 páginas; sin `limit` / `offset` MercadoPago devuelve 30) (src/modules/payments/mp-gateway.implementation.ts).
 - **Cobro de un débito que ya no es el vigente** (checkout viejo pagado, o pago en vuelo tras una baja): no reactiva el plan y el worker cancela ese preapproval antes de abrir la transacción que registra el cobro; si MercadoPago falla, el aviso no queda registrado y se reintenta (`cancelOrphanPreapproval`, src/modules/billing/dunning.service.ts).
 
@@ -103,7 +105,7 @@ Con la primera seña (aprobada por MercadoPago o confirmada a mano) se vencen la
 
 ### Modo mock (fuera de producción)
 
-- `MP_MOCK_MODE=1` activa un MercadoPago simulado; es imposible en producción por una guarda de `NODE_ENV`. Las capturas de staging no prueban pagos reales.
+- `MP_MOCK_MODE=1` activa un MercadoPago simulado; solo funciona fuera de producción (`NODE_ENV` distinto de `production`, o un preview de Vercel) (src/shared/runtime-env.ts). Las capturas de staging no prueban pagos reales.
 - El mock usa el monto de seña de la reserva (`bookings.deposit_amount`) (src/modules/payments/mock-mp.ts, src/app/mock-mp/checkout/actions.ts).
 - Los fixtures de `tests/fixtures/mercadopago` son payloads sintéticos con la forma de `webhookPayloadSchema`, no webhooks reales capturados. Sirven de entrada a `scripts/replay-mp-webhook.ts`, que rechaza producción por diseño.
 
@@ -138,11 +140,11 @@ Con la primera seña (aprobada por MercadoPago o confirmada a mano) se vencen la
 
 ### Imágenes: Cloudflare R2
 
-- Logo, portada y fotos de cancha se guardan en **Cloudflare R2** (SDK `@aws-sdk/client-s3`), no en Supabase Storage. Supabase se usa solo para Auth (src/shared/storage/r2.ts).
+- Logo, portada, fotos de cancha y la foto del jugador en RIVAL se guardan en **Cloudflare R2** (SDK `@aws-sdk/client-s3`), no en Supabase Storage (src/shared/storage/r2.ts).
+- El server recomprime a WebP lo que se sube del complejo, de las canchas y la foto de RIVAL (que usa la medida del logo), y descarta la metadata (EXIF, con la ubicación). Medidas: logo 1:1 (hasta 512 px de ancho), portada 16:9 (1600), cancha 4:3 (1280). El selector acepta PNG, JPG y WebP (src/shared/images/, src/components/ui/image-uploader.tsx).
 - En producción son obligatorias `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` y `R2_PUBLIC_BASE_URL` (src/shared/env.ts). Sin ellas, la Server Action responde "Storage no configurado en este entorno" (`isR2Configured()` en false).
 - Logo y portada del complejo: se suben desde `/settings/perfil` con `setTenantImageAction` (solo admin), con key `${tenantId}/logo-<uuid>.webp` o `cover-<uuid>.webp`, máximo 2 MB, borrando la imagen previa del mismo tenant y haciendo `revalidatePath` de `/settings/perfil` y de `/<slug>` (src/app/(admin)/settings/perfil/actions.ts).
 - Las fotos de cancha se suben desde `canchas/actions.ts`, que importa `r2` de forma dinámica a propósito para cargar el SDK pesado solo cuando hace falta (src/app/(admin)/canchas/actions.ts).
-- Sin verificar: tipos MIME aceptados y proporciones de logo (cuadrado) y portada (aspect-video).
 - La subida se probó de punta a punta el 2026-08-30 (logo visible en el portal). La feature de fotos de cancha estuvo rota por una resolución incompatible de `@aws-sdk/checksums` (arreglada el 2026-07-26; la prueba real de subida de fotos de cancha quedó pendiente).
 
 ### Upstash Redis

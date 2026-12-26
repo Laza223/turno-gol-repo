@@ -1,6 +1,6 @@
 ---
 tema: Jobs y workers (pg-boss)
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/shared/jobs/
   - src/shared/jobs/workers/
@@ -23,15 +23,15 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 - En producción corre aparte de la web (Vercel es serverless), en Railway: `Dockerfile.worker` + `railway.toml`. Arranca con Node directo (`node --import tsx src/shared/jobs/run-workers.ts`) para que le llegue SIGTERM; `drainingSeconds = 10`, reinicio ON_FAILURE, healthcheck `/health`, 1 réplica.
 - Se conecta con `WORKER_DATABASE_URL` (rol `turnogol_worker`, BYPASSRLS). En producción pg-boss va por el pooler de Supabase (puerto 6543); el TLS se decide en código (src/shared/db/ssl.ts).
 
-### Cantidad (verificado en código el 2026-12-13)
+### Cantidad (verificado en código el 2026-12-26)
 - `registerAllWorkers` registra **20 workers** (src/shared/jobs/workers/index.ts), sobre 23 colas más la dead-letter (24 entradas en `QUEUE_DEFINITIONS`, src/shared/jobs/definitions.ts) y **19 schedules** cron.
-- Los números 8, 14, 15, 17 o 21 que figuran en otros documentos no coinciden con el código.
+- El comentario de `Dockerfile.worker` que habla de 14 workers está viejo; vale el código.
 
 ### pg-boss 12
 - Versión 12.38.0, schema `pgboss_v12` (`PGBOSS_SCHEMA`). La migración 104 crea el schema vacío y `boss.ts` pasa `createSchema:false` porque `turnogol_app` no puede crear schemas.
 - Las tablas son de `turnogol_app`: las lecturas, el dashboard del super admin y las profundidades de cola usan el pool de la app (SQL sobre `pgboss_v12.job`, estados menores a `active`; `getQueueSize` no existe en la 12) (src/shared/jobs/queue-stats.ts).
 - Toda cola se crea explícitamente en `QUEUE_DEFINITIONS` (src/shared/jobs/definitions.ts, src/shared/jobs/ensure-queues.ts): pg-boss 12 tira `PGBOSS_QUEUE_NOT_FOUND` si no existe.
-- Todas con `retryLimit: 0` (el default de la 12 es 2): el reintento es el próximo tick del cron o el próximo `send`. Algunos jobs lo pisan con `SendOptions` propias (mails, vencimiento de reservas, mails de RIVAL y reconcile-subscriptions): los valores están en `definitions.ts`.
+- Todas con `retryLimit: 0` (el default de la 12 es 2): el reintento es el próximo tick del cron o el próximo `send`. Algunos jobs lo pisan con `SendOptions` propias (mails, vencimiento de reservas, mails de RIVAL y reconcile-subscriptions en `definitions.ts`; avisos de MercadoPago en `queue-names.ts`).
 - `whatsapp-turn` usa política `stately` (1 esperando + 1 corriendo por chat) y es la única cola con dead-letter.
 - pg-boss 12 ignora en silencio opciones viejas (`expireInHours`, `teamSize`, `onComplete`…) y el handler de `work()` recibe un array. Las `SendOptions` se tipan con `satisfies SendOptions`.
 - `getBoss()` sin argumentos es productor (supervise, schedule y registerInstance apagados, migrate prendido, pool max 5). Todo entrypoint que procese jobs pide `getBoss("worker")` primero; si ya existe un productor tira error de orden de arranque (si no, `/health` daría 200 y los crons no se dispararían) (src/shared/jobs/boss.ts).
@@ -39,20 +39,21 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 - Producción por el pooler 6543: no está en el código la opción `useListenNotify:false`, así que no se afirma nada sobre LISTEN/NOTIFY.
 
 ### Crons actuales (UTC)
-- Cada minuto: `send-email` (envía la tabla `notifications`), `daily-summary`, rescate de `whatsapp-turn`.
+- Cada minuto: `send-email` (envía la tabla `notifications`), `daily-summary` (solo manda el resumen semanal por mail, opt-in, los lunes desde las 08:00 ART), rescate de `whatsapp-turn`.
 - Cada 5 min: `reconcile-pending-payments` (bookings de más de 5 min, los confirma vía `dispatchPaymentInfo`), `expire-pending-booking-sweep`, `health-ping`, alertas operativas de WhatsApp.
 - Cada 30 min: `auto-complete-bookings` (pasa `confirmed` a `completed` con gracia de 30 min).
 - Cada hora: minuto 0 `onboarding-abandonment` y `reconcile-accounting-drift`; minuto 15 `auto-credit-unpaid`; minuto 20 `reconcile-subscriptions`.
 - Cada 4 h: `refresh-mp-tokens`.
-- Diarios: `generate-abonado-slots` 06:00, `expire-trials` 11:00, `retry-pending-refunds` 12:00, `lifecycle-emails` 13:00 (mails de seguimiento al dueño: prueba, plan no activo y renovación anual), `dunning-retry` 16:00.
+- Diarios: `generate-abonado-slots` 06:00, `expire-trials` 11:00, `retry-pending-refunds` 12:00, `lifecycle-emails` 13:00 (mails de seguimiento al dueño: prueba, primer débito, plan no activo y renovación anual), `dunning-retry` 16:00.
 - Domingos 10:00 UTC (07:00 ART): `data-retention-cleanup`.
-- Más los jobs por evento: `process-mp-webhook`, `expire-pending-booking` (uno por reserva), `rival-mail`, `whatsapp-turn`.
+- Más los jobs por evento: `process-mp-webhook`, `expire-pending-booking` (uno por reserva), `rival-mail`, `whatsapp-turn` (arranca 4 s después del primer mensaje, 10 s si es solo un saludo).
 
 ### Reglas por worker
 - **Reservas pendientes de pago**: un job diferido por booking (`startAfter` 6 min) más el barrido cada 5 min como red de seguridad. Si el worker cae más de una hora, el slot se libera al volver (src/shared/jobs/workers/expire-pending-booking.worker.ts).
 - **refresh-mp-tokens**: cada 4 h renueva tenants en activo/trialing/past_due/suspended/trial_expired/free; un complejo en `canceled` queda fuera. Si el worker estuvo caído se arregla solo al volver. Un turno por complejo en `ops_alerts` evita dos refrescos a la vez.
-- **retry-refunds**: la cola se sigue llamando `retry-pending-refunds` por compatibilidad. Ya no reintenta devoluciones: corre una vez por día y solo le recuerda al complejo las devoluciones pendientes de más de 7 días, porque TurnoGol no reembolsa por API.
-- **data-retention-cleanup**: purga `audit_logs` (24 meses), `notifications` (6 meses) y `analytics_events` (12 meses), anonimiza nombres de invitados de RIVAL y borra datos de tenants churned/blocked vencidos. **No** anonimiza jugadores inactivos de más de 12 meses ni manda el mail de reactivación (ver No decidido).
+- **retry-refunds**: la cola se sigue llamando `retry-pending-refunds` por compatibilidad. Ya no reintenta devoluciones: corre una vez por día y solo le recuerda al complejo las devoluciones pendientes de más de 7 días, porque TurnoGol no reembolsa por API. Sale un solo aviso por devolución.
+- **Plan y prueba**: `expire-trials` avisa a los 7 y 1 días antes de que venza la prueba y la pasa a `trial_expired` (quien ya tocó "Activar plan" no recibe esos avisos y tiene 3 días de margen para que entre el primer cobro, `SUBSCRIBED_TRIAL_GRACE_DAYS`); `dunning-retry` escala la mora (7 días de gracia, después `suspended`, a los 14 `trial_expired`) y manda recordatorios los días 3 y 6; también pasa a `trial_expired` las bajas voluntarias cuyo período pago terminó. Detalle en `docs/producto/plan-y-suscripcion.md`.
+- **data-retention-cleanup**: purga `processed_webhooks` (30 días), `ops_alerts` (90 días), mensajes y chats de WhatsApp (30 días), `audit_logs` (24 meses), `notifications` (6 meses), `analytics_events` (12 meses), links de entrega vencidos o cancelados (7 días) y datos viejos de RIVAL (incluidos avatares huérfanos en R2; anonimiza nombres de invitados), y borra los datos de tenants `churned`/`blocked` vencidos. **No** anonimiza jugadores inactivos de más de 12 meses ni manda el mail de reactivación (no se construye, ver Lo que ya no es así).
 
 ### Acceso a la base
 - Los workers nunca usan `getDb()`: usan `getWorkerDb()` / `getWorkerSql()` para barridos cross-tenant; una mutación sobre un tenant conocido vuelve por `withTenantContext`. La regla ESLint `turnogol/jobs-worker-pool` lo bloquea en `src/shared/jobs/**`.
@@ -71,7 +72,7 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 - Quedan tablas muertas en la base y en `src/shared/db/schema/`: `player_push_subscriptions`, `player_reminder_sends`, `push_send_log` (migración 114 sin DROP posterior). Retirarlas es una tarea técnica aparte con expand & contract.
 
 ### Qué pasa si los workers no corren
-- No se confirma la reserva tras el pago (`process-mp-webhook`), las reservas pending traban canchas (`expire-pending-booking`), el complejo deja de poder cobrar señas a las ~6 h (`refresh-mp-tokens`), los pagos quedan en limbo (`reconcile-pending-payments`), no salen mails ni se cobra el SaaS.
+- No se confirma la reserva tras el pago (`process-mp-webhook`), las reservas pending traban canchas (`expire-pending-booking`), los tokens de MercadoPago no se renuevan y, recién cuando vence uno (dura 180 días), ese complejo deja de cobrar señas (`refresh-mp-tokens`), los pagos quedan en limbo (`reconcile-pending-payments`), no salen mails ni se cobra el SaaS.
 - Un worker caído retrasa pero no pierde trabajo: los jobs quedan en la base y se procesan al volver. Al reiniciar hay que verificar `WORKER_DATABASE_URL`. El detalle de qué depende de qué es lógico, no medido.
 
 ### Puente de la migración a pg-boss 12
@@ -91,8 +92,8 @@ Las tareas que no pasan en el momento de un clic (mandar mails, confirmar una re
 - Tras la migración a pg-boss 12 (octubre 2026) eran 25 colas; hoy son 24 entradas (con dead-letter) y `push-send` y `player-reminders` son colas retiradas.
 - "Todos los jobs que fallan van a la DLQ" es falso: solo `whatsapp-turn`.
 - `retry-refunds` ya no reintenta devoluciones cada hora (decisión del 2026-08-22: no se reembolsa por API).
+- Anonimizar a los jugadores inactivos de más de 12 meses y mandarles un mail de reactivación: no se construye (decisión del 2026-12-17) y la promesa salió de `/privacidad` el 2026-12-23. La cuenta se anonimiza solo si el jugador la elimina (`docs/legal/privacidad.md`).
 
 ## No decidido / falta construir
 - Limpieza del puente de migración: sacar `legacy-v9-drain.ts` y hacer `DROP SCHEMA pgboss` en una migración nueva sigue pendiente (propuesta, fecha de referencia 2026-11-06).
-- Anonimizar jugadores inactivos de más de 12 meses y mandar el mail de reactivación: es una obligación de la Ley 25.326 sin implementar en `data-retention-cleanup`.
 - RIVAL, reglas del blueprint de fase 1 sin implementación en `src/`: un job que marque `CLOSED_NO_SCORE` a las 48 h sin carga de post-partido (carga tardía hasta 7 días, upsert idempotente) y un cron diario que pase `OFFICIAL_ACTIVE` a `OFFICIAL_INACTIVE` tras 90 días sin partido oficial verificado.

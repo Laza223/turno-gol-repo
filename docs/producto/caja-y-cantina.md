@@ -1,9 +1,10 @@
 ---
 tema: Caja y cantina
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/app/(admin)/caja
   - src/app/(admin)/dashboard/_components
+  - src/components/dashboard
   - src/modules/cashflow
   - src/modules/canteen
   - src/modules/bookings/booking-balance.ts
@@ -41,10 +42,10 @@ Caja es el libro donde el complejo ve qué plata entró y salió, por qué medio
 ### Navegación
 - Caja tiene dos destinos colgados del encabezado del panel (no pestañas del cuerpo): **Cuentas** (/caja/cuentas) y **Productos** (/caja/productos). /caja redirige a /caja/cuentas (y a /caja/productos si trae `configureCanteen=true`) (src/app/(admin)/caja/page.tsx, components/CajaTabs.tsx). Vender no es destino de Caja.
 - /caja/deudas y /caja/devoluciones redirigen a /caja/cuentas; /caja/cantina redirige a Hoy (/dashboard). Sus componentes y Server Actions siguen en esas carpetas y los usa Cuentas.
-- Secciones planas sin card, contenedor de 1600 px para /caja/*, y la sección de devoluciones solo aparece si hay algo que devolver.
+- Las secciones van en tarjetas (`card-premium`), con contenedor de 1600 px para /caja/*, y la sección de devoluciones solo aparece si hay algo que devolver.
 
 ### Vender
-- Vender es una acción del panel, no una pantalla: el modal (`VenderProvider` + `VenderDialog`) vive en el layout de (admin) y se abre desde cualquier vista con el botón "Vender" del riel, el de Hoy o la tecla V (src/app/(admin)/layout.tsx, src/app/(admin)/dashboard/_components/VenderProvider.tsx).
+- Vender es una acción del panel, no una pantalla: el modal (`VenderProvider` + `VenderDialog`) vive en el layout de (admin) y se abre desde cualquier vista con el botón "Vender" del riel (en el celular, el del medio de la barra de abajo) o la tecla V (src/app/(admin)/layout.tsx, src/app/(admin)/dashboard/_components/VenderProvider.tsx). Sin buffet (`canteen_enabled` en false) o con el plan no activo no hay botón ni tecla; sin buffet tampoco está la pestaña Productos.
 - Rubros a la izquierda, "Más vendidos" primero (30 días, `getTopSellerIds` / `getSalesRanking`), la venta a la derecha. Usa `sellTicketAction`, el mismo stock y ledger que toda venta de cantina: no es una segunda caja.
 - El catálogo se pide al abrir (`loadVenderCatalogAction`) y se reusa 60 segundos (`CATALOG_TTL_MS`).
 - El diálogo no se cierra con una venta sin confirmar (el ticket guarda la clave de reintento y desmontarlo la pierde): se bloquea el cierre al tocar afuera y se ofrece reintentar o "Descartar".

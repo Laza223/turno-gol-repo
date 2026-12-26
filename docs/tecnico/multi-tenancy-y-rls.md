@@ -1,11 +1,12 @@
 ---
 tema: Multi-tenancy y aislamiento por RLS
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/shared/db/client.ts
   - src/shared/db/migrations
   - supabase/migrations
-  - src/server/middleware/with-tenant.ts
+  - src/server/middleware/
+  - src/modules/bookings/booking.checkout.ts
   - middleware.ts
   - src/modules/relationships/ptr.service.ts
   - src/modules/tenants/tenant.service.ts
@@ -35,7 +36,8 @@ Todos los complejos comparten una sola base de datos. Para que uno no pueda ver 
   - `withTenantContext(tenantId)` para staff (`app.current_tenant_id`).
   - `withPlayerContext(playerId)` para el jugador, que es cross-tenant (`app.current_player_id`, sin `tenant_id`).
   - `withSystemAdminContext(id)` para `/super-admin` (`app.current_system_admin_id`).
-- Un request es de uno solo de los tres, salvo el modo "jugador dentro de un complejo": no existe un helper `withPlayerInTenantContext`; se arma a mano con `withPlayerContext` más `set_config('app.current_tenant_id', id, true)` en la misma transacción (createBookingAndCheckout, src/app/(public)/[slug]/reservar/actions.ts). El `tenantId` sale siempre del slug validado en el servidor, nunca de un valor del cliente. `withContext({playerId, tenantId})` setea ambas variables pero solo lo usan los tests.
+- Un request es de uno solo de los tres, salvo el modo "jugador dentro de un complejo": no existe un helper `withPlayerInTenantContext`; se arma a mano con `withPlayerContext` más `set_config('app.current_tenant_id', id, true)` en la misma transacción (src/modules/bookings/booking.checkout.ts, lo llama `createBookingAndCheckout`). El `tenantId` sale siempre del slug validado en el servidor, nunca de un valor del cliente. `withContext({playerId, tenantId})` setea ambas variables pero solo lo usan los tests.
+- La API de la app (`/api/mobile/v1`) toma al jugador del header `Authorization: Bearer`, nunca de cookies (`withPlayerApp`, src/server/middleware/with-player-app.ts). Ese wrapper no abre transacción: la abre con `withPlayerContext` cada service, o el handler si consulta la base directo. Las lecturas sin cuenta (`withPublicApp`) no identifican a nadie, porque la respuesta la comparte el CDN.
 - El JWT del admin trae `tenant_id` (en `app_metadata`); el del jugador trae `player_id` sin `tenant_id` (src/modules/auth/auth.middleware.ts).
 - Nunca se hardcodean credenciales, tokens ni URLs de producción.
 
@@ -63,7 +65,7 @@ La lista mantenida vive en `.claude/rules/tablas-y-rls.md`; se contrasta con las
 - **Híbridas** (`tenant_id` + RLS de jugador): `player_tenant_relationships` (dual staff/jugador), `reviews` (lectura pública `USING (true)` + INSERT del jugador dueño de un booking `completed`) y `player_favorites` (por `app.current_player_id`).
 - **Operacionales:** `feature_flags` (`tenant_id` NULL = default global; con valor = override por complejo) y `system_admins` (self-scoped por `app.current_system_admin_id`).
 - **Del sistema, denegadas para la app** (RLS + FORCE sin policies y cero permisos para `turnogol_app`; las escribe solo el pool de workers): `push_send_log` (059), `ops_alerts` (097), `rival_alert_sends` (099), `player_reminder_sends` (114), `tenant_handoffs` (128), `sellers` y `tenant_sellers` (132).
-- **RIVAL:** las tablas de v1 y Fase 1 con `tenant_id` van por RLS de jugador; las nuevas de Fase 1 (130, 131: `rival_matchdays`, `rival_matchday_entries`, `rival_fijos`, `rival_fijo_members`, `rival_player_cards`, `rival_link_attempts`) son deny-all para la app y se accede solo por funciones `SECURITY DEFINER` con `SET search_path`. Detalle en `.claude/rules/tablas-y-rls.md`.
+- **RIVAL:** en v1 (099) las tablas van con RLS solo por `app.current_player_id` (`rival_matches`, `rival_participants` y `rival_alert_subscriptions` tienen `tenant_id`; `rival_match_contacts` y `rival_reports`, no). Todo lo posterior (migraciones 130 a 147) es deny-all para la app, tenga o no `tenant_id`: `rival_matchdays`, `rival_matchday_entries`, `rival_matchday_results`, `rival_fijos`, `rival_fijo_members`, `rival_player_cards`, `rival_link_attempts`, `rival_venue_requests`, `rival_clubs`, `rival_club_members`, `rival_club_matches`, `rival_club_results`, `rival_searches`, `rival_search_contacts`, `rival_search_applications`, `rival_search_reports`, `rival_blocks`, `rival_person_reports`, `rival_suspensions`, `rival_link_vetoes` y `rival_card_awards`. La app llega solo por funciones `SECURITY DEFINER` con `SET search_path`; el worker recibe permisos puntuales por tabla. Detalle en `.claude/rules/tablas-y-rls.md`.
 - **RLS dual** en `bookings` y `player_tenant_relationships`: policy de admin por `app.current_tenant_id` y de jugador por `app.current_player_id`. La policy Realtime `realtime_tenant_select` existe solo en `bookings`, es `TO authenticated` y lee `auth.jwt() -> app_metadata.tenant_id`. El único acceso directo con JWT es el Realtime de la grilla admin (el storage es Cloudflare R2). `turnogol_app` queda sujeto solo a las policies de `current_setting`.
 
 ### Casos particulares
@@ -82,7 +84,7 @@ La lista mantenida vive en `.claude/rules/tablas-y-rls.md`; se contrasta con las
 - Las migraciones se numeran sobre `origin/main` y se copian idénticas al espejo de `supabase/migrations/`.
 
 ### Tests y CI
-- El aislamiento tiene suite propia que corre en CI como job bloqueante "Integration & Isolation (BLOCKING)": `pnpm test:isolation` (tests/integration/isolation.test.ts: unos 20 bloques y 77 casos) y `pnpm test:isolation:rol-real` (7 archivos con el rol real de la app).
+- El aislamiento tiene suite propia que corre en CI como job bloqueante "Integration & Isolation (BLOCKING)": `pnpm test:isolation` (tests/integration/isolation.test.ts: unos 20 bloques y 77 casos) y `pnpm test:isolation:rol-real` (17 archivos con el rol real de la app).
 - `scripts/launch-check.ts` verifica que `turnogol_app` no tenga BYPASSRLS.
 
 ### Si hay una posible fuga (runbook)

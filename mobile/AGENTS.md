@@ -15,7 +15,7 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 pnpm exec expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 pnpm exec expo start              # start the dev server
 pnpm typecheck               # typecheck
-pnpm doctor                   # diagnose dependency and config issues
+pnpm run doctor               # diagnose dependency and config issues (expo-doctor)
 pnpm exec expo install --fix      # fix incompatible package versions
 ```
 

@@ -67,7 +67,7 @@ const withNeeds = (needs: {
   position: boolean
 }): BoardViewer => ({
   kind: 'player',
-  welcome: { firstName: 'Lazaro', position: null, zone: null, needs },
+  welcome: { firstName: 'Martin', position: null, zone: null, needs },
 })
 
 describe('PublicBoardView: qué verde sale y para quién', () => {

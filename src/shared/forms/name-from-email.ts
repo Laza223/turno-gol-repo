@@ -4,7 +4,7 @@ const FALLBACK_NAME = 'Jugador'
 /**
  * El nombre del jugador cuando el ingreso es solo con email: sale de la parte local, sin el
  * `+alias`, partida en `.` `_` `-`, sin dígitos ni símbolos y con cada palabra capitalizada
- * (`lazaro.feijoo2004@gmail.com` → "Lazaro Feijoo"). Si no queda ninguna letra, "Jugador".
+ * (`martin.quiroga1998@example.com` → "Martin Quiroga"). Si no queda ninguna letra, "Jugador".
  * Se calcula en el servidor: el cliente no decide el nombre.
  */
 export function nameFromEmail(email: string): string {

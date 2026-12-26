@@ -178,7 +178,7 @@ export const InvitadoSinBienvenida: Story = {
   args: {
     signedIn: true,
     roster,
-    welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
+    welcome: { firstName: 'Martin', position: null, zone: null, needs: BOTH },
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
@@ -197,13 +197,13 @@ export const BienvenidaAbierta: Story = {
     signedIn: true,
     roster,
     openWelcome: true,
-    welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
+    welcome: { firstName: 'Martin', position: null, zone: null, needs: BOTH },
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)
     // Vuelta del login: la tarjeta sale abierta y NO hay autoenvío.
     await expect(canvas.getByRole('button', { name: 'Voy' })).toBeInTheDocument()
-    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Lazaro')
+    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Martin')
     await expect(args.joinAction).not.toHaveBeenCalled()
     await expect(args.acceptAndJoinAction).not.toHaveBeenCalled()
   },
@@ -213,7 +213,7 @@ export const InvitadoSoloFaltaElPerfil: Story = {
   args: {
     signedIn: true,
     roster,
-    welcome: { firstName: 'Lazaro', position: null, zone: null, needs: PROFILE_ONLY },
+    welcome: { firstName: 'Martin', position: null, zone: null, needs: PROFILE_ONLY },
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement)

@@ -201,18 +201,18 @@ describe('sendPlayerMagicLink — de qué campo es el error', () => {
     const { firstName: _omit, ...sinNombre } = ok
     const result = await sendPlayerMagicLink(
       idle,
-      fd({ ...sinNombre, email: 'lazaro.feijoo2004@gmail.com' }),
+      fd({ ...sinNombre, email: 'martin.quiroga1998@example.com' }),
     )
 
     expect(result).toEqual({
       status: 'sent',
-      email: 'lazaro.feijoo2004@gmail.com',
-      firstName: 'Lazaro Feijoo',
+      email: 'martin.quiroga1998@example.com',
+      firstName: 'Martin Quiroga',
     })
     expect(signInWithPlayerMagicLink).toHaveBeenCalledWith(
-      'lazaro.feijoo2004@gmail.com',
+      'martin.quiroga1998@example.com',
       expect.any(String),
-      expect.objectContaining({ firstName: 'Lazaro Feijoo', agreedTerms: true }),
+      expect.objectContaining({ firstName: 'Martin Quiroga', agreedTerms: true }),
     )
   })
 

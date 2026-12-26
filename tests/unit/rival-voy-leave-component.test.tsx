@@ -62,7 +62,7 @@ describe('VoyPanel', () => {
   it('lleno y con algo pendiente de la bienvenida, el botón que la abre también dice "Voy al banco"', () => {
     renderVoy({
       full: true,
-      welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
+      welcome: { firstName: 'Martin', position: null, zone: null, needs: BOTH },
     })
     fireEvent.click(screen.getByRole('button', { name: 'Voy al banco' }))
     // La tarjeta abierta: su botón dice lo mismo que el que la abrió.
@@ -108,7 +108,7 @@ describe('VoyPanel', () => {
 
   it('sin bienvenida, "Voy" no suma: abre la tarjeta, que también dice "Voy"', () => {
     const join = renderVoy({
-      welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
+      welcome: { firstName: 'Martin', position: null, zone: null, needs: BOTH },
     })
     expect(screen.queryByRole('button', { name: 'Ahora no' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Voy' }))
@@ -118,7 +118,7 @@ describe('VoyPanel', () => {
   })
 
   it('"Ahora no" cierra la tarjeta y el foco vuelve a "Voy"', () => {
-    renderVoy({ welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH } })
+    renderVoy({ welcome: { firstName: 'Martin', position: null, zone: null, needs: BOTH } })
     fireEvent.click(screen.getByRole('button', { name: 'Voy' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }))
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Voy' }))
@@ -126,7 +126,7 @@ describe('VoyPanel', () => {
 
   it('vuelta del login con bienvenida pendiente: tarjeta abierta y NINGÚN autoenvío', () => {
     const join = renderVoy({
-      welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
+      welcome: { firstName: 'Martin', position: null, zone: null, needs: BOTH },
       openWelcome: true,
     })
     expect(screen.getByRole('button', { name: 'Ahora no' })).toBeTruthy()
@@ -140,7 +140,7 @@ describe('VoyPanel', () => {
       autoJoin: true,
       openWelcome: true,
       welcome: {
-        firstName: 'Lazaro',
+        firstName: 'Martin',
         position: null,
         zone: null,
         needs: { identity: false, profile: true, position: true },
@@ -171,7 +171,7 @@ describe('VoyPanel: el intent se gasta', () => {
   it('con la bienvenida abierta, el param sale de la URL apenas se monta (no solo al autoenviar)', async () => {
     window.history.replaceState(null, '', '/rival/p/ABCDEFGHJK?rival_intent=TOKEN&otro=1')
     renderVoy({
-      welcome: { firstName: 'Lazaro', position: null, zone: null, needs: BOTH },
+      welcome: { firstName: 'Martin', position: null, zone: null, needs: BOTH },
       openWelcome: true,
     })
     await waitFor(() => expect(window.location.search).toBe('?otro=1'))
@@ -184,7 +184,7 @@ describe('VoyPanel: el intent se gasta', () => {
       <RouterLike seen={seen}>
         <VoyPanel
           code="ABCDEFGHJK"
-          welcome={{ firstName: 'Lazaro', position: null, zone: null, needs: BOTH }}
+          welcome={{ firstName: 'Martin', position: null, zone: null, needs: BOTH }}
           autoJoin={false}
           openWelcome
           intentParam="rival_intent"

@@ -102,11 +102,11 @@ describe('LoginGate — el +18 sin casilla (clickwrap)', () => {
 
   it('el email no manda nombre: lo deriva el servidor', async () => {
     const { action } = renderGate()
-    type('Email', 'lazaro.feijoo2004@gmail.com')
+    type('Email', 'martin.quiroga1998@example.com')
     await click('Continuar con mi email')
 
     expect(action.mock.calls[0]![1].get('firstName')).toBeNull()
-    expect(action.mock.calls[0]![1].get('email')).toBe('lazaro.feijoo2004@gmail.com')
+    expect(action.mock.calls[0]![1].get('email')).toBe('martin.quiroga1998@example.com')
   })
 
   it('el link a los términos va en otra pestaña, con 44 px de alto táctil y foco visible', () => {

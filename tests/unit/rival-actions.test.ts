@@ -102,8 +102,8 @@ const GENERIC = 'Algo falló de nuestro lado. Probá de nuevo en unos segundos.'
 /** Lo que el servidor lee de la bienvenida: por defecto, nada aceptado y sin perfil. */
 function welcomeState(over: Record<string, unknown> = {}) {
   return {
-    firstName: 'Lazaro',
-    lastName: 'Feijoo',
+    firstName: 'Martin',
+    lastName: 'Quiroga',
     welcomed: false,
     position: null,
     zone: null,
@@ -130,7 +130,7 @@ function createForm(over: Record<string, string> = {}): FormData {
 
 function welcomeForm(): FormData {
   const f = new FormData()
-  f.set('firstName', 'Lazaro')
+  f.set('firstName', 'Martin')
   f.set('position', 'any')
   f.set('zone', 'Luján, Buenos Aires')
   return f
@@ -312,7 +312,7 @@ describe('cancelMatchAction y bienvenida', () => {
     expect(await acceptRivalWelcomeAction({ success: true }, welcomeForm())).toEqual({
       success: true,
     })
-    expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Lazaro' })
+    expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Martin' })
     expect(mocks.updatePlayerName).not.toHaveBeenCalled()
   })
 })
@@ -322,7 +322,7 @@ describe('sin apellido: nombre y apellido antes de mostrar el nombre a otros', (
 
   function nameForm(over: Record<string, string> = {}): FormData {
     const f = new FormData()
-    const base = { firstName: ' Lázaro ', lastName: 'Feijoo', ...over }
+    const base = { firstName: ' Martín ', lastName: 'Quiroga', ...over }
     for (const [k, v] of Object.entries(base)) f.set(k, v)
     return f
   }
@@ -334,11 +334,11 @@ describe('sin apellido: nombre y apellido antes de mostrar el nombre a otros', (
     mocks.getRivalWelcomeState.mockResolvedValue(noLastName())
     expect(await acceptRivalWelcomeAction({ success: true }, nameForm())).toEqual({ success: true })
     expect(mocks.updatePlayerName).toHaveBeenCalledWith('player-1', {
-      firstName: 'Lázaro',
-      lastName: 'Feijoo',
+      firstName: 'Martín',
+      lastName: 'Quiroga',
       phone: null,
     })
-    expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Lázaro' })
+    expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Martín' })
     expect(mocks.updatePlayerName.mock.invocationCallOrder[0]!).toBeLessThan(
       mocks.acceptRivalWelcome.mock.invocationCallOrder[0]!,
     )
@@ -497,7 +497,7 @@ describe('Voy, Estoy adentro y Me bajo', () => {
     f.set('code', CODE)
     expect(await acceptWelcomeAndJoinAction({ success: true }, f)).toEqual({ success: true })
     expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', {
-      firstName: 'Lazaro',
+      firstName: 'Martin',
       position: 'any',
       zone: 'Luján, Buenos Aires',
     })
@@ -528,10 +528,10 @@ describe('Voy, Estoy adentro y Me bajo', () => {
     mocks.getRivalWelcomeState.mockResolvedValue(welcomeState({ position: 'any', zone: 'Luján' }))
     mocks.joinByInvite.mockResolvedValue({ status: 'confirmed', joined: true })
     const f = new FormData()
-    f.set('firstName', 'Lazaro')
+    f.set('firstName', 'Martin')
     f.set('code', CODE)
     expect(await acceptWelcomeAndJoinAction({ success: true }, f)).toEqual({ success: true })
-    expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Lazaro' })
+    expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', { firstName: 'Martin' })
   })
 
   it('con todo completo no escribe nada y suma (el servidor decide, no lo que mandó el cliente)', async () => {
@@ -767,7 +767,7 @@ describe('requestToJoinAction y acceptWelcomeAndRequestAction', () => {
     f.set('matchId', MATCH)
     expect(await acceptWelcomeAndRequestAction(PREV, f)).toEqual({ success: true })
     expect(mocks.acceptRivalWelcome).toHaveBeenCalledWith('player-1', {
-      firstName: 'Lazaro',
+      firstName: 'Martin',
       position: 'any',
       zone: 'Luján, Buenos Aires',
     })

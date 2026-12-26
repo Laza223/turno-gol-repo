@@ -31,7 +31,7 @@ function renderCard(
   render(
     <WelcomeCard
       needs={needs}
-      defaultName="Lazaro"
+      defaultName="Martin"
       defaultZone="Luján"
       action={action}
       submitLabel="Seguir"
@@ -385,7 +385,7 @@ describe('WelcomeCard: al irse deja a la vista lo que sigue', () => {
     return (
       <WelcomeCard
         needs={{ identity: true, profile: false, position: false }}
-        defaultName="Lazaro"
+        defaultName="Martin"
         submitLabel="Seguir"
         action={async () => {
           if (refresh) setGone(true)

@@ -10,7 +10,7 @@ const meta = {
   parameters: { layout: 'padded' },
   args: {
     needs: { identity: true, profile: false, position: false },
-    defaultName: 'Lazaro',
+    defaultName: 'Martin',
     action: fn(async (): Promise<RivalFormResult> => ({ success: true })),
   },
   decorators: [
@@ -31,7 +31,7 @@ type Story = StoryObj<typeof meta>
 export const Armar: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Lazaro')
+    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Martin')
     await expect(canvas.getByText('Llegá a horario.')).toBeInTheDocument()
     await expect(
       canvas.getAllByRole('button', { name: 'Aceptar y armar mi partido' }),
@@ -291,7 +291,7 @@ export const ConErrorDelServidor: Story = {
     await waitFor(() =>
       expect(canvas.getByRole('button', { name: 'Aceptar y seguir' })).toBeEnabled(),
     )
-    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Lazaro')
+    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Martin')
   },
 }
 
@@ -308,7 +308,7 @@ export const SinRed: Story = {
     await expect(await canvas.findByRole('alert')).toHaveTextContent(
       'Sin conexión. Fijate si tenés señal o WiFi y probá de nuevo.',
     )
-    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Lazaro')
+    await expect(canvas.getByLabelText('Tu nombre')).toHaveValue('Martin')
     await waitFor(() =>
       expect(canvas.getByRole('button', { name: 'Aceptar y armar mi partido' })).toBeEnabled(),
     )

@@ -8,7 +8,7 @@ web
 
 ## Users
 
-TurnoGol tiene dos superficies y cada una tiene su usuario: el portal (la web pública y la cuenta del jugador) y el panel del complejo. Desde el 2026-10-14 el foco está en el portal (`docs/producto/rival.md`, F3). El mantenimiento del panel (F2) cayó con el freeze el 2026-10-22 (`docs/README.md`): el panel vuelve a recibir mejoras. Desde el 2026-11-13 el portal se ve en vidrio, en claro y oscuro (`docs/producto/diseno-y-textos.md`): cambia el look, no a quién sirve.
+TurnoGol tiene dos superficies y cada una tiene su usuario: el portal (la web pública y la cuenta del jugador) y el panel del complejo. Desde el 2026-10-14 el foco está en el portal (decisión del 2026-10-14, `docs/decisiones.md`). El panel estuvo en mantenimiento hasta que se levantó el freeze, el 2026-10-22 (`docs/producto/diseno-y-textos.md`): vuelve a recibir mejoras. Desde el 2026-11-13 el portal se ve en vidrio, en claro y oscuro (`docs/producto/diseno-y-textos.md`): cambia el look, no a quién sirve.
 
 ### Portal: el jugador
 
@@ -23,7 +23,7 @@ Como el link llega por WhatsApp o por redes, se abre en el celular.
 
 ### Panel: el encargado y el dueño
 
-Estuvo en mantenimiento del 2026-10-14 al 2026-10-22 (F2). Desde que se levantó el freeze vuelve a recibir mejoras (`docs/README.md`).
+Estuvo en mantenimiento del 2026-10-14 al 2026-10-22. Desde que se levantó el freeze vuelve a recibir mejoras (`docs/producto/diseno-y-textos.md`).
 
 **Primario: el encargado en el mostrador** (Rodrigo, persona ficticia; rol `manager`). Trabaja solo, de tarde a la madrugada, en una notebook chica con mouse. Hace todo a la vez: contesta el WhatsApp del complejo, que es por donde entran las reservas; carga turnos para el mismo día; cobra los turnos que terminan y vende en la cantina. Aprende rápido y no tolera pasos de más. Su trabajo es que nadie espere en el mostrador y que no se pierda plata.
 
@@ -44,7 +44,7 @@ El portal tiene éxito si (el founder, 2026-10-15):
 - los jugadores usan RIVAL;
 - el que reservó una vez vuelve a reservar.
 
-La vara medible del rediseño (F3): un jugador nuevo reserva en su complejo desde el link que le pasó el complejo con menos toques que hoy, medido contra `docs/producto/jugadores-y-portal.md`, y cada error dice qué pasó y qué hacer.
+La vara medible del rediseño: un jugador nuevo reserva en su complejo desde el link que le pasó el complejo con menos toques que hoy, medido contra `docs/producto/jugadores-y-portal.md`, y cada error dice qué pasó y qué hacer.
 
 El panel tiene éxito si:
 
@@ -55,7 +55,7 @@ El panel tiene éxito si:
 
 **Panel.** Está hecho para la forma en que se cobra una cancha de fútbol: después del partido y de a partes. Cada jugador paga lo suyo o paga un equipo por vez, en efectivo o con MercadoPago cargado a mano, y la cantina se atiende en el mismo mostrador.
 
-La promesa general es que el complejo funciona bajo control aunque el dueño no esté encima. La seña online es opcional y nunca va de titular. El orden del discurso es el de la landing (`/para-complejos`), que desde el 2026-12-17 es la referencia de cómo habla TurnoGol cuando vende; el wedge provisional D→C→B→A de `docs/README.md` es la hipótesis de origen, con confianza baja y sin validar. Detalle comercial en el repo privado `turnogol-negocio`.
+La promesa general es que el complejo funciona bajo control aunque el dueño no esté encima. La seña online es opcional y nunca va de titular. El orden del discurso es el de la landing (`/para-complejos`), que desde el 2026-12-17 es la referencia de cómo habla TurnoGol cuando vende. Detalle comercial en el repo privado `turnogol-negocio`.
 
 **Portal.** La reserva del jugador cae en la misma grilla con la que el complejo trabaja todo el día: si el complejo carga ahí sus turnos, lo que el portal muestra libre está libre. RIVAL sale con el partido del grupo y el tablón juntos, sobre un solo modelo de partido. El partido del grupo sirve aunque no haya nadie más en la zona y se comparte en el WhatsApp del grupo. Es la respuesta al arranque en frío que hizo eliminar Falta Uno en junio. El tablón suma desconocidos cuando hay densidad. Confianza baja: el pedido es de un solo cliente. Aun así, el dueño va con todo y sin umbral de reversión (`docs/producto/rival.md`).
 
@@ -97,25 +97,29 @@ Lo que sigue sale de 8 días de producción del complejo piloto (14 al 22 de sep
 - Ley 25.326: nunca texto libre sobre personas. Las etiquetas son un enum cerrado de 5.
 - Vetos de producto (los vigentes están en `CLAUDE.md`): sin billetera virtual del jugador; sin saldo a favor ni deuda de abonados (desde la decisión del 2026-11-27 existen los acuerdos mensuales y los packs de turnos para escuelitas y grupos fijos, que no son saldo ni deuda); el no-show no es deuda (es un softban por reincidencia); sin recordatorio de turno al jugador como función a promover; el jugador no tiene Realtime; no hay AFIP. Falta Uno vuelve como RIVAL v1, diseñado de cero (`docs/producto/rival.md`).
 - Torneos: detrás del flag `tournaments`, apagado globalmente y chequeado en la página y en cada Server Action.
-- Sin feature freeze desde el 2026-10-22 (`docs/README.md`, supera D4 y F2): las features nuevas se proponen y se diseñan, y el panel vuelve a recibir mejoras. Cambiar precio, seña por defecto o lifecycle sigue necesitando decisión escrita del dueño.
+- Sin feature freeze desde el 2026-10-22 (`docs/producto/diseno-y-textos.md`): las features nuevas se proponen y se diseñan, y el panel vuelve a recibir mejoras. Cambiar precio, seña por defecto o lifecycle sigue necesitando decisión escrita del dueño.
 
 ### Portal: lo que existe
 
-- home (con la ventana de complejos de la localidad) y `/explorar` (Localidad, Cancha de Fútbol 4 a 11 y Mapa), para buscar complejos;
+- home (buscador de Zona y Cancha y la ventana de complejos de la localidad) y `/explorar` (Zona, Cancha de Fútbol 4 a 11 y Mapa), para buscar complejos;
+- Adiviná el jugador del día (`/jugador-del-dia`), un juego diario sin cuenta que se abre desde la home (`docs/producto/jugador-del-dia.md`);
 - página del complejo: datos, fotos, servicios, reseñas y la reserva en una sola pantalla (los días arriba en una fila, las horas en cuadrados y, al tocar una hora, una barra de "Reservar" con la cancha y el precio), más los partidos abiertos de RIVAL si el flag está prendido y el complejo tiene alguno publicado;
 - reserva de turnos de 60 minutos, con seña por MercadoPago si el complejo la pide (`requires_deposit`, 30% por defecto) o con pago en el complejo, hasta 6 días antes por defecto (`booking_advance_days`);
 - pantallas de reserva confirmada, pago pendiente y error;
 - Mis reservas: ver y cancelar (solo reservas confirmadas) hasta que el turno termina; después es una ausencia. Las horas de la política del complejo (12 por defecto) solo deciden si se devuelve una seña pagada, y la devolución la hace el complejo: TurnoGol no reembolsa por API;
 - cuenta (`/configuracion`; `/perfil` redirige ahí), exportar los datos y eliminar la cuenta;
 - favoritos y compartir;
-- barra de abajo en el celu (Explorar, Rival con el flag, Reservas y Cuenta) y cabecera en la compu;
-- dos temas completos, claro y oscuro: por defecto se ve el del celular y el botón para cambiarlo queda arriba a la derecha.
+- barra de abajo en el celu (Canchas, Rival con el flag, Reservas y Cuenta; quien es de un club suma Mi Club, y quien está en la lista de RIVAL ve Hoy, Canchas, Equipos y Perfil) y cabecera en la compu;
+- dos temas completos, claro y oscuro: por defecto se ve el del celular y el botón para cambiarlo queda arriba a la derecha;
+- para dueños: `/para-complejos`, la experiencia `/para-complejos/armar`, `/precios` y las páginas "Próximamente" de TurnoGol Cam (`/cam`), Replay (`/replay`) y organizadores (`/organizadores`): hoy no hay cámara ni video (`docs/producto/turnogol-cam.md`).
 
-### RIVAL v1: construido
+### RIVAL: construido
 
-> La visión completa de RIVAL (clubes, tablas, la media, la figura, el relato y los complejos) está en `docs/producto/rival.md`, habilitada por `docs/producto/rival.md`. Lo de abajo es lo que v1 tiene hoy.
+> La visión completa de RIVAL (clubes, tablas, la media, la figura, el relato y los complejos) está en `docs/producto/rival.md`.
 
-Decisiones: F4 y `docs/producto/rival.md`. Lo esencial:
+Conviven dos modelos. **Fase 1**, el nuevo, pide el flag `rival` y además que quien arma esté en una lista de emails (`RIVAL_V2_ALLOWLIST`, o `*` para todos; quién está en la lista no se ve desde el repo) o sea miembro de un Fijo, para las fechas de ese Fijo; sumarse con el link puede cualquiera con cuenta. Incluye: Hoy, Armar partido (con la cancha dibujada y la lista de WhatsApp pegada), Armar equipos, resultado con tarjeta para compartir, Mis Fijos (con la tabla del grupo), Mi Club y partidos entre clubes, avisos "Se busca", Tu Carta, y bloquear y denunciar. **v1**, para todos con el flag, es lo de abajo. Detalle y reglas de cada uno en `docs/producto/rival.md`.
+
+Lo esencial de v1:
 
 - **El partido del grupo:** el organizador arma el partido en un complejo de TurnoGol y pasa el link al grupo de WhatsApp. Cada uno toca "Voy", con cuenta de jugador, y todos ven cuántos faltan. Hay cupo duro y un banco con promoción automática; "Me bajo" no tiene penalidad.
 - **El tablón:** el mismo partido, publicado como "Faltan N", "Se busca arquero" o "Busca rival". El organizador acepta a cada uno, y el aceptado ve el WhatsApp del organizador (`wa.me`). Sin chat propio.
@@ -127,18 +131,18 @@ Decisiones: F4 y `docs/producto/rival.md`. Lo esencial:
 - **Moderación:** denuncias con motivos cerrados y ocultamiento automático con 3.
 - **Alertas:** por mail, con opt-in por complejo y tope de un mail por día por jugador; "Busca rival" no genera alerta.
 - **Textos legales:** publicados en `/rival/reglas`, en la sección 10 de `/terminos` y en la sección 9 de `/privacidad` (revisión legal aplicada el 2026-12-12).
-- Va detrás del flag `rival` (según el dueño, prendido el 2026-10-29; qué está prendido en producción no se ve desde el repo). La ficha del complejo muestra hasta 4 "Partidos abiertos" solo con el flag prendido. Hay un panel de monitoreo en `/super-admin/rival`. **Sin umbral de reversión:** la revisión a 30 días elige la próxima ola. Roadmap: `docs/producto/rival.md` §5.
+- Va detrás del flag `rival` (según el dueño, prendido el 2026-10-29; qué está prendido en producción no se ve desde el repo). La ficha del complejo muestra hasta 4 "Partidos abiertos" solo con el flag prendido. Hay un panel de monitoreo y revisión en `/super-admin/rival`. **Sin umbral de reversión:** la revisión a 30 días elige la próxima ola. Lo que falta: `docs/producto/rival.md`, "No decidido".
 
 ### Portal: restricciones
 
-- Alcance del vidrio (2026-11-13): todo lo que no es el panel del complejo: home, `/explorar`, la ficha `/[slug]`, confirmar, la vuelta de la reserva, Mis reservas, Cuenta, `/ingresar`, `/aceptar-terminos`, `/verify`, Rival, las páginas para complejos (`/para-complejos`, `/precios`, el blog, los legales) y las pantallas de error. Quedan fuera el panel, el alta (`/onboarding` y `/register`, con La Previa siempre oscura) y el super admin. Una pantalla nueva del portal se construye en vidrio (`data-portal-glass`). El rediseño no cambia la lógica de reserva, seña y MercadoPago.
+- Alcance del vidrio (2026-11-13): todo lo que no es el panel del complejo: home, `/explorar`, la ficha `/[slug]`, confirmar, la vuelta de la reserva, Mis reservas, Cuenta, `/ingresar`, `/aceptar-terminos`, `/verify`, Rival, las páginas para complejos (`/para-complejos`, `/precios`, el blog, los legales) y las pantallas de error. Quedan fuera el panel, el alta (`/onboarding` y `/register`, con La Previa siempre oscura), el super admin, la experiencia `/para-complejos/armar` y las páginas "Próximamente" (`/cam`, `/replay` y `/organizadores`). Las pantallas de RIVAL Fase 1 van en su estilo propio, "Marino eléctrico" (`DESIGN.md`). Una pantalla nueva del portal se construye en vidrio (`data-portal-glass`). El rediseño no cambia la lógica de reserva, seña y MercadoPago.
 - Todo funciona con los precios ocultos.
-- Cuentas separadas (F5, decisión del 2026-08-19): una cuenta de complejo o de super admin no puede ser jugador con el mismo mail ni la misma cuenta de Google. El callback cierra la sesión de ese intento y manda a `/verify` (`account_conflict`), que ofrece entrar con otro email o con otra cuenta de Google.
-- Sin puntajes ni reseñas entre personas y sin texto libre sobre personas (Ley 25.326). RIVAL v1 sale sin rankings y sin feed, por su spec; desde el 2026-10-29 las tablas de RIVAL se pueden diseñar con sus condiciones (decisión del 29/10), y un feed de publicaciones sigue vetado. Sin billetera ni pagos entre jugadores (veto de `CLAUDE.md`). La app nativa está decidida desde el 2026-12-15 y en construcción (`docs/producto/app-jugador.md`).
+- Cuentas separadas (decisión del 2026-08-19): una cuenta de complejo o de super admin no puede ser jugador con el mismo mail ni la misma cuenta de Google. El callback cierra la sesión de ese intento y manda a `/verify` (`account_conflict`), que ofrece entrar con otro email o con otra cuenta de Google.
+- Sin puntajes ni reseñas entre personas y sin texto libre sobre personas (Ley 25.326). RIVAL v1 salió sin rankings y sin feed, por su spec (Fase 1 suma la tabla privada de cada Fijo); desde el 2026-10-29 las tablas de RIVAL se pueden diseñar con sus condiciones (decisión del 29/10), y un feed de publicaciones sigue vetado. Sin billetera ni pagos entre jugadores (veto de `CLAUDE.md`). La app nativa está decidida desde el 2026-12-15 y en construcción (`docs/producto/app-jugador.md`).
 - No hay push web de ningún tipo (decisión del 2026-12-01, `docs/producto/avisos.md`): ni para el jugador ni para el dueño. Los avisos al dueño van por mail y por WhatsApp desde el número de TurnoGol (en construcción); dentro del panel, la grilla avisa de las reservas online nuevas con cartel y sonido. El push llega solo con la app nativa, que todavía no está publicada. No reintroducir service worker ni carteles de permiso.
 - La reserva no lleva QR: no sirve para nada (el founder, 2026-10-15). Se sacó de la pantalla de reserva confirmada y del comprobante en #423.
 - La pantalla de reserva confirmada tampoco lleva código de reserva ni "Descargar comprobante" (el founder, 2026-11-19). Se había dejado el código "para que el complejo lo busque", pero el panel no lo muestra en ninguna parte y nadie del complejo lo pide: era el QR con otra forma. El comprobante del jugador es el turno mismo (complejo, cancha, día, hora). No reponerlos sin decisión del dueño; el código sigue existiendo donde el complejo lo recibe escrito: los mensajes del jugador por WhatsApp, los mails de cancelación, el panel de devolución de "Mis reservas", la lista de devoluciones de Caja y el export de datos (`src/lib/booking-code.ts`).
-- Vocabulario de pantalla hoy: Explorar, Reservas (Mis reservas), Cuenta, Ingresar, complejo, cancha, turno, reserva, seña, "Fútbol 5", "Hay lugar", "Queda 1", "Completo", "Partidos abiertos". RIVAL: "Partidos", "Mis partidos", "Armar un partido", "Voy", "Voy al banco", "Quiero sumarme", "Anotar a mi equipo", "Publicar en RIVAL", "Faltan 3" / "Falta 1", "Se busca arquero", "Busca rival", "El banco", "Se juega", "Se cayó", "Donde me pongan" (decisión del 2026-11-29).
+- Vocabulario de pantalla hoy: Canchas (el buscador, en la barra), Explorar, Reservas (Mis reservas), Cuenta, Ingresar, complejo, cancha, turno, reserva, seña, "Fútbol 5", "Hay lugar", "Queda 1", "Completo", "Partidos abiertos". RIVAL: "Partidos", "Mis partidos", "Armar un partido", "Voy", "Voy al banco", "Quiero sumarme", "Anotar a mi equipo", "Publicar en RIVAL", "Faltan 3" / "Falta 1", "Se busca arquero", "Busca rival", "El banco", "Se juega", "Se cayó", "Donde me pongan" (decisión del 2026-11-29).
 
 ### Portal: sin decidir
 
@@ -169,7 +173,7 @@ Decisiones: F4 y `docs/producto/rival.md`. Lo esencial:
 **Restricciones:**
 
 - Este refinamiento sobre el estilo actual es de presentación. La lógica de negocio, las Server Actions, las queries y el schema no cambian. Si una mejora de UX los necesita, se frena y se decide aparte. Así se decidió el 2026-09-25 guardar el equipo de cada cobro (`docs/producto/caja-y-cantina.md`).
-- Roles: `admin` (se muestra como Administrador; todo) y `manager` (Encargado; Hoy, grilla, reservas, caja y jugadores; sin Configuración, Equipo ni Reportes).
+- Roles: `admin` (se muestra como Dueño; todo) y `manager` (Encargado; Hoy, grilla, reservas, caja y jugadores; sin Ajustes, Equipo, Canchas ni Reportes).
 - La lógica del turno y la plata: un turno jugado y sin cobrar es urgente y va en rojo ("No cobrado"), nunca como deuda; si nadie anota el cobro, a las 24 h de terminado se da por cobrado en efectivo.
 - Vocabulario de pantalla del panel: Hoy, Grilla (con la Agenda como pestaña Lista; la URL sigue siendo `/reservas`), Caja (Cuentas y Productos), "Clientes y Fijos" (pestañas Personas y Turnos fijos), Canchas (solo dueño), Torneos (con flag), Reportes (solo dueño) y Ajustes; turno, evento, bloqueo, seña, fiado, cancha. Nunca "Pagando ahora", "Pendiente", "Reservado" ni "No-show" en pantalla.
 
@@ -182,9 +186,9 @@ Decisiones: F4 y `docs/producto/rival.md`. Lo esencial:
 ## Brand Commitments
 
 - El nombre es TurnoGol. El logo es el wordmark "TURNO" + "GOL" (verde, cursiva pesada) y el isotipo "TG", en `public/brand-assets/`. El refinamiento sobre el estilo actual del panel no toca el logo.
-- El portal es de vidrio (decisión del 2026-11-13, [`docs/producto/diseno-y-textos.md`](docs/producto/diseno-y-textos.md); dirección de diseño y movimiento en [`docs/producto/diseno-y-textos.md`](docs/producto/diseno-y-textos.md)): superficies translúcidas con desenfoque, borde claro de 1 px, brillo interior arriba, radios grandes y un resplandor verde suave de fondo; el hero lleva una foto (de noche en oscuro, de día en claro); tipografía Archivo; el verde significa solo acción y lugar disponible. La referencia es el estilo de Apple con la marca de TurnoGol: terminación de primera y cero fricción, tipo ecommerce. Reemplaza a La Previa (el look del 2026-10-20), a La Reserva de la ficha y al portal plano del 2026-11-08 (con sus mockups); de este último sobrevive la barra inferior de vidrio y que día, hora y tamaño viven en la URL. Es distinto del panel (cuyo nombre de diseño, "El Mostrador", no aparece en pantalla) y conserva el nombre, el logo y el verde de marca. Claro y oscuro son de primera, con el tema del sistema por defecto. La accesibilidad AA no se negocia: el contraste se mide sobre el fondo ya renderizado, el foco es visible y se respetan reducir movimiento, reducir transparencia y más contraste. La autoridad visual es `DESIGN.md`.
+- El portal es de vidrio (decisión del 2026-11-13; reglas de UX y movimiento en [`docs/producto/diseno-y-textos.md`](docs/producto/diseno-y-textos.md)): superficies translúcidas con desenfoque, borde claro de 1 px, brillo interior arriba, radios grandes y un resplandor verde suave de fondo; el hero lleva una foto (de noche en oscuro, de día en claro); tipografía Archivo; el verde significa solo acción y lugar disponible. La referencia es el estilo de Apple con la marca de TurnoGol: terminación de primera y cero fricción, tipo ecommerce. Reemplaza a La Previa (el look del 2026-10-20), a La Reserva de la ficha y al portal plano del 2026-11-08 (con sus mockups); de este último sobrevive la barra inferior de vidrio y que día, hora y tamaño viven en la URL. Es distinto del panel (cuyo nombre de diseño, "El Mostrador", no aparece en pantalla) y conserva el nombre, el logo y el verde de marca. Claro y oscuro son de primera, con el tema del sistema por defecto. La accesibilidad AA no se negocia: el contraste se mide sobre el fondo ya renderizado, el foco es visible y se respetan reducir movimiento, reducir transparencia y más contraste. La autoridad visual es `DESIGN.md`. Hay variantes (`DESIGN.md`): la home, Precios, el pie y Mi cuenta van en azul oscuro en vez del resplandor verde (decisiones del 2026-12-16 al 2026-12-23), y RIVAL Fase 1 en "Marino eléctrico", siempre oscuro.
 - La página que abre el link del complejo es de TurnoGol: lleva su marca y su marco. A los complejos se les vende que tienen su propio link (`turnogol.app/<slug>`), así que, adentro de ese marco, la página es del complejo (el founder, 2026-10-15).
-- La sección de comunidad del portal se llama RIVAL: "RIVAL powered by TurnoGol" (F4).
+- La sección de comunidad del portal se llama RIVAL: "RIVAL powered by TurnoGol".
 - La voz es español rioplatense, directo y sin tecnicismos: "tan simple que un niño lo entienda" (regla del dueño). El panel admin es "denso pero obvio"; el portal, "cero fricción, tipo ecommerce" (`CLAUDE.md`).
 - TurnoGol habla como empresa, en primera del plural ("Escribinos", "Te ayudamos"), nunca en nombre de una persona (el founder, 2026-09-28).
 - Se persuade con el encuadre, nunca con el número: sin cupos, contadores ni testimonios inventados (`docs/producto/vendedores-y-referidos.md`, R6).
@@ -196,18 +200,15 @@ Decisiones: F4 y `docs/producto/rival.md`. Lo esencial:
 
 **Portal**
 
-- `docs/producto/rival.md`: el foco en el jugador, F1 a F5.
-- `docs/producto/jugadores-y-portal.md`: cuánto cuesta reservar hoy, contado en el código (pantallas, toques, campos, saltos y 70 textos de error y de estado). Es el "antes" del rediseño.
-- `docs/README.md`: cómo completan un partido 12 plataformas (Falta Uno, Juol, Timpik, CanchaFija, ATC, Arqueros Ya y otras), con 23 fuentes leídas desde afuera.
-- `docs/producto/rival.md`: ideas de convocatoria, tablón y crecimiento de otras plataformas, y el roadmap de RIVAL por olas.
-- `docs/producto/caja-y-cantina.md`: lo que pidió el dueño del complejo piloto (un perfil, "me falta 1", "busco rival" y "busco arquero") y el pedido de ocultar precios. Contiene datos de un cliente real: el detalle vive en el repo privado.
+- `docs/producto/rival.md`: el foco en el jugador, lo construido y lo que falta.
+- `docs/producto/jugadores-y-portal.md`: la línea base de fricción del 2026-10-14 (pantallas, toques y textos de error). Es el "antes" del rediseño y no se volvió a medir.
+- Lo que pidió el dueño del complejo piloto (un perfil, "me falta 1", "busco rival" y "busco arquero") y el pedido de ocultar precios: datos de un cliente real, el detalle vive en el repo privado.
 - Lo que no hay y no se inventa: volumen sostenido de reservas online, jugadores entrevistados, cuántos llegan por el link y cuántos por la búsqueda, desde qué navegador, y nadie usando RIVAL. Tampoco testimonios de jugadores, ni cupos, confirmados o publicaciones de ejemplo que pasen por reales.
 
 **Panel**
 
 - Los 8 días de producción del piloto (conteos de solo lectura) y las respuestas del founder del 2026-09-23: en el repo privado y en el historial de git (`docs/rediseno-panel/insumos.md`).
-- `docs/producto/caja-y-cantina.md`: roces observados, con fecha y tipo.
-- Decisiones vigentes del mostrador: `docs/producto/reservas-y-grilla.md`, `2026-09-15-cobro-por-equipo.md`, `2026-09-15-evento-repetible-edicion-y-cobro-parcial.md`, `2026-09-19-hoy-cobrar-y-vender.md` y `2026-09-25-hoy-cobrar-ahora.md`.
+- Decisiones vigentes del mostrador: `docs/producto/reservas-y-grilla.md` y `docs/producto/caja-y-cantina.md`.
 - Lo que no hay y no se inventa: testimonios, frases textuales del complejo, métricas de satisfacción, un segundo complejo con uso medido, y cuánto se mira la grilla.
 
 ## Product Principles

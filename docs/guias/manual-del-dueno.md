@@ -1,6 +1,6 @@
 ---
 tema: Manual del dueño (qué tenés que hacer vos)
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - .github/workflows/ci.yml
   - .github/workflows/db-migrate.yml
@@ -8,17 +8,18 @@ codigo:
   - vercel.json
   - scripts/launch-check.ts
   - src/shared/kill-switch.ts
+  - src/modules/super-admin/ops-alerts.service.ts
 ---
 # Manual del dueño
 
-> Guía en criollo de lo que tenés que hacer vos para que TurnoGol ande. Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR. Reemplaza a `docs/tecnico/deploy-y-operacion.md`. El detalle técnico está en `docs/tecnico/deploy-y-operacion.md` y los pasos de emergencia en `docs/guias/runbook.md`.
+> Guía en criollo de lo que tenés que hacer vos para que TurnoGol ande. Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR. El detalle técnico está en `docs/tecnico/deploy-y-operacion.md` y los pasos de emergencia en `docs/guias/runbook.md`.
 
 ## Las piezas, en castellano
 TurnoGol no es "una web": son varias cosas separadas que se hablan.
 - **Vercel**: la web (`turnogol.app`). Se prende para atender cada pedido y se apaga; no puede hacer tareas de fondo.
 - **Supabase**: la base de datos. Guarda todo (complejos, canchas, reservas, pagos, caja, jugadores) y maneja el login y el tiempo real de la grilla. **Si Supabase muere, TurnoGol muere.**
-- **Railway**: el empleado que nunca duerme. Corre las tareas de fondo: confirmar la reserva cuando llega el aviso de pago de MercadoPago, liberar reservas sin pagar, refrescar el permiso de cobro de cada complejo, mandar mails, generar los turnos de los abonados, cobrar el plan. Es la pieza más crítica y la menos visible: si se cae, la web sigue andando y parece todo bien, pero por atrás no se confirma ni un pago.
-- **De apoyo**: MercadoPago (cobra las señas y el plan), Resend (mails; si cae, se encolan y salen solos), Cloudflare R2 (fotos), Upstash (el portero que frena intentos de adivinar contraseñas) y Sentry (la alarma de errores).
+- **Railway**: el empleado que nunca duerme. Corre las tareas de fondo: confirmar la reserva cuando llega el aviso de pago de MercadoPago, liberar reservas sin pagar, refrescar el permiso de cobro de cada complejo, mandar mails, contestar el bot de WhatsApp, generar los turnos de los abonados, reintentar los cobros del plan. Es la pieza más crítica y la menos visible: si se cae, la web sigue andando y parece todo bien, pero por atrás no se confirma ni un pago.
+- **De apoyo**: MercadoPago (cobra las señas y el plan), Resend (mails; si cae, se encolan y salen solos), Cloudflare R2 (fotos), Upstash (el portero que frena intentos de adivinar contraseñas), Sentry (la alarma de errores) y, para el bot, Kapso (la conexión con WhatsApp) y OpenAI (la inteligencia artificial que contesta).
 
 ## Qué se paga
 Valores de referencia, de planes de terceros que cambian: confirmalos en cada proveedor.
@@ -27,6 +28,7 @@ Valores de referencia, de planes de terceros que cambian: confirmalos en cada pr
 - Railway ~US$5 a 10/mes más uso.
 - Resend, Upstash, R2 y Sentry andan en plan gratis hoy.
 - MercadoPago no cobra abono, cobra comisión por transacción.
+- El bot de WhatsApp tiene su propio gasto (Kapso y OpenAI), aparte de este total.
 - Total del orden de US$50 a 85/mes con pocos complejos.
 
 ## Lo que hay que saber de los respaldos
@@ -35,8 +37,8 @@ Valores de referencia, de planes de terceros que cambian: confirmalos en cada pr
 - Cuándo contratar PITR está **sin decidir** (ver al final).
 
 ## Tu rutina
-- **Todos los días (2 minutos)**: abrí `turnogol.app` y mirá que cargue; mirá Sentry por errores nuevos.
-- **Una vez por semana (10 minutos)**: Railway, ¿el worker sigue "Active"? Si dice "Crashed", reiniciá (ver runbook). Supabase, ¿la base crece razonable? Super-admin, tab Actividad, ¿hay avisos de reconciliación?
+- **Todos los días (2 minutos)**: abrí `turnogol.app` y mirá que cargue; mirá Sentry por errores nuevos y tu mail: a los super-admins les llegan avisos de plata, del bot y de RIVAL.
+- **Una vez por semana (10 minutos)**: Railway, ¿el worker sigue "Active"? Si dice "Crashed", reiniciá (ver runbook). Supabase, ¿la base crece razonable? Super-admin > RIVAL, ¿hay denuncias sin revisar? Los descuadres de plata que detecta el sistema aparecen en Sentry y en la pestaña "Historial" de cada complejo.
 - **Una vez por mes (30 minutos)**: facturas de los servicios; que exista un backup reciente en Supabase; dependencias (`pnpm outdated`); plan de Supabase y API key de Resend.
 - **Una vez por trimestre**: restaurar un backup de prueba.
 

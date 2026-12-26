@@ -118,9 +118,10 @@ describe('privacy page', () => {
     expect(collectHrefs(tree)).toContain('/rival/reglas')
   })
 
-  it('exposes the data-export endpoint', () => {
-    const text = collectText(PrivacidadPage())
-    expect(text).toMatch(/\/api\/player\/data-export/)
+  it('dice cómo bajar los datos y cómo eliminar la cuenta', () => {
+    const tree = PrivacidadPage()
+    expect(collectText(tree)).toMatch(/Descargar mis datos/)
+    expect(collectHrefs(tree)).toContain('/eliminar-cuenta')
   })
 })
 

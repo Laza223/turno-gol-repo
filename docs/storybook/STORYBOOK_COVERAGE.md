@@ -1,14 +1,18 @@
 # Inventario y cobertura de Storybook
 
-Fuente de verdad: [`storybook-coverage.json`](./storybook-coverage.json).
+Fuente del inventario: [`storybook-coverage.json`](./storybook-coverage.json).
 
-La cobertura se verifica con **dos checks distintos**, y hacen falta los dos. Ambos corren solos:
+> **Desactualizado.** El inventario es del 2026-12-12. Al 2026-12-26, 55 de sus 326 entradas apuntan
+> a archivos que ya no existen (51 de ellas declaradas cubiertas) y `src/` tiene 806 `.tsx` sin contar
+> stories, con 336 `.stories.tsx`. Los números y tablas de abajo describen aquella foto, no el repo de hoy.
+
+Hay dos cosas distintas que chequear. El script hace solo la segunda:
 
 ```bash
 node scripts/verify-story-coverage.mjs   # sale != 0 si la cobertura declarada no existe
 ```
 
-**Check 1 — el inventario cubre el disco** (`git ls-files "src/**/*.tsx"`, excluyendo los propios `.stories.tsx`):
+**Check 1 — el inventario cubre el disco** (`git ls-files "src/**/*.tsx"`, excluyendo los propios `.stories.tsx`). Ningún script lo hace; esto es lo medido a mano el 2026-12-12:
 
 ```
 archivos .tsx reales:   326
@@ -43,12 +47,12 @@ puede importar — el check es si existe una story en su directorio, que es dond
 
 ```
 archivos .stories.tsx:  317
-SIN story real:         0 (lo verifica `pnpm qa:coverage`)
+SIN story real:         0 (medición del 2026-12-12, con `pnpm qa:coverage`)
 ```
 
 ## Resumen
 
-Conteo según `storybook-coverage.json` (regenerado el 2026-12-12). El JSON es la fuente de verdad; estos números se mueven con cada componente.
+Conteo según `storybook-coverage.json` (regenerado el 2026-12-12).
 
 | Clasificación | Archivos | Qué significa |
 | --- | ---: | --- |
@@ -173,6 +177,6 @@ El JSON tiene, por archivo: dominio, client/server, rol, providers que necesita,
 
 ## Cómo re-verificar la cobertura
 
-`pnpm qa:coverage` (`scripts/verify-story-coverage.mjs`) hace los dos checks de arriba y sale distinto de 0 si algo no cierra.
+`pnpm qa:coverage` (`scripts/verify-story-coverage.mjs`) hace el check 2 y sale distinto de 0 si una cobertura declarada no existe. No corre en el CI.
 **Volvé a correrlo cada vez que agregues, borres o extraigas un componente**: el inventario no se
 actualiza solo, y un doc que afirma una cobertura que ya no es cierta es peor que no tener doc.

@@ -13,7 +13,7 @@ slug: src-app-public-slug
 
 Método: dos agentes separados (A: revisión de diseño · B: detector y navegador). Desvío: el harness no dejó que B guardara su informe en un archivo y sus hallazgos llegaron al orquestador antes de que A terminara; A no los vio.
 
-Cobertura: home, /explorar y la página de El Vagón en producción (anónimo, sin tocar /reservar ni /disponibilidad, que miden el embudo); el resto en Storybook (390 y 1280, claro y oscuro). /reservar, /ingresar y /verify no se vieron como página entera: se reconstruyeron con historias y código. Alcance: todo el portal (F3); el destino guardado es la página del complejo, centro del flujo.
+Cobertura: home, /explorar y la página de un complejo en producción (anónimo, sin tocar /reservar ni /disponibilidad, que miden el embudo); el resto en Storybook (390 y 1280, claro y oscuro). /reservar, /ingresar y /verify no se vieron como página entera: se reconstruyeron con historias y código. Alcance: todo el portal (F3); el destino guardado es la página del complejo, centro del flujo.
 
 ## Puntaje (Nielsen)
 
@@ -33,7 +33,7 @@ Cobertura: home, /explorar y la página de El Vagón en producción (anónimo, s
 
 ## Especificidad
 
-**Revisión (A):** 5/10, reconocible pero intercambiable. Propio: la Archivo itálica, las líneas de cancha, el voseo y el titular de la home con km reales y píldoras "Libre hoy 12:00 13:00", la única pantalla que habla de jugar. Intercambiable: hero con buscador, "Así de simple 01/02/03", ficha de local con tabla de botones, manchas verdes y vidrio. Falta: el partido y el grupo, el formato como dato para decidir, la página del complejo como casa del complejo, y la vista previa del link en WhatsApp (primer pantallazo real; hoy dice "El vagón Deportivo , Lujan").
+**Revisión (A):** 5/10, reconocible pero intercambiable. Propio: la Archivo itálica, las líneas de cancha, el voseo y el titular de la home con km reales y píldoras "Libre hoy 12:00 13:00", la única pantalla que habla de jugar. Intercambiable: hero con buscador, "Así de simple 01/02/03", ficha de local con tabla de botones, manchas verdes y vidrio. Falta: el partido y el grupo, el formato como dato para decidir, la página del complejo como casa del complejo, y la vista previa del link en WhatsApp (primer pantallazo real; hoy es el nombre del complejo y la localidad, con un espacio de más antes de la coma).
 
 **Detector (B):** CLI con 56 hallazgos en 21 archivos: 2 primarios (`border-accent-on-rounded` en `TenantCard.tsx:45` y `explorar/loading.tsx:33`) y 54 avisos de tamaño y color fuera de la rampa de DESIGN.md (21 en `NearbyPanel.tsx`). Navegador: 17 hallazgos en 5 historias en claro y 15 en oscuro: halos radiales en 4 de 5, textos de 10 px en Mis reservas (`MisReservasView.tsx:244,250`), "Tu actividad" a 3,6:1 en claro (`MisReservasView.tsx:166-167`), tarjeta dentro de tarjeta en la grilla (`AvailabilityGrid.tsx:304-305` dentro de `(perfil)/page.tsx:92`), sombra de color en el CTA de /verify (`VerifyView.tsx:139`).
 
@@ -52,7 +52,7 @@ La reserva está bien hecha por dentro y mal puesta por fuera: lo que llega por 
 ## Problemas prioritarios
 
 - **[P1] La reserva queda enterrada y la grilla no entra en el celular.** A 390 px no hay "Reservar" en la primera pantalla; la grilla empieza a 1.593 px, muestra 2,4 de 5 canchas, 65 botones iguales y encabezados que se van. Arreglo: horarios libres de hoy arriba; elección en celular que escale a 10 canchas. Comando: shape → layout → adapt.
-- **[P1] El formato desaparece del camino de reserva.** `PublicCourt` no trae `format` (`public.service.ts:147-153`); /reservar, éxito y Mis reservas muestran solo el nombre; El Vagón emparcha con "f7" en el nombre; las píldoras de la home toman la primera cancha libre por hora (`nearby.ts:82-90`). Arreglo: formato en cada paso (sumar un campo a una lectura, no lógica). Comando: clarify → layout.
+- **[P1] El formato desaparece del camino de reserva.** `PublicCourt` no trae `format` (`public.service.ts:147-153`); /reservar, éxito y Mis reservas muestran solo el nombre; un complejo emparcha con "f7" en el nombre; las píldoras de la home toman la primera cancha libre por hora (`nearby.ts:82-90`). Arreglo: formato en cada paso (sumar un campo a una lectura, no lógica). Comando: clarify → layout.
 - **[P1] El ingreso es un muro en el momento de más intención.** "Continuar con Google" a ~940 px, debajo de tres campos y el +18, deshabilitado con solo un `title` (`LoginGate.tsx:158-163`). Si Google no entra desde el navegador de Instagram (inferido), no hay camino rápido. Arreglo: Google y email del mismo peso, +18 en una fila arriba (ADR-012), email primero en navegador interno, reenvío. Comando: harden → clarify. P0 si se confirma el bloqueo.
 - **[P2] El final no aprovecha el mejor momento.** Seis acciones, dos verdes compitiendo; "Compartir" manda "¿Te sumás?" con el link del complejo (`BookingSuccessExtras.tsx:60-64`); "Seguir explorando" manda a otros complejos; "Te queda 6:00 para completar el pago" a quien ya pagó (`PaymentStatusWatcher.tsx:226-231`). Comando: shape → clarify.
 - **[P2] Volver cuesta lo mismo que la primera vez.** La home no reconoce al que vuelve; "Reservar de nuevo" solo en el historial; sin sesión se repite el ingreso. Arreglo: "Tu próximo turno" y "Tu complejo" en la home, "Repetir turno" en Próximos. Comando: shape → distill.
@@ -67,7 +67,7 @@ La reserva está bien hecha por dentro y mal puesta por fuera: lo que llega por 
 
 ## Menores
 
-- Espacio al final del nombre de El Vagón, visible en la vista previa del link.
+- Espacio al final del nombre del complejo, visible en la vista previa del link.
 - Con precios ocultos, /explorar mantiene "Precio más bajo" y el filtro de precio que dejan afuera o al fondo al que oculta; la home lo rankea más abajo (`nearby.ts:29`, `search.service.ts:170-173,206`).
 - El pie muestra el WhatsApp de TurnoGol también en la página del complejo.
 - /ingresar carga su foto de Unsplash por URL externa (`ingresar/page.tsx:8-9`).

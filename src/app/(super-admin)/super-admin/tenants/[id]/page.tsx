@@ -19,6 +19,7 @@ import {
   getTenantDetail,
   type TenantDetail,
 } from '@/modules/super-admin/tenants.service'
+import { isExpiredStatus } from '@/modules/tenants/tenant.lifecycle'
 import { DESTRUCTIVE_TARGET_STATUSES } from '@/modules/super-admin/support.schema'
 import {
   FORCEABLE_TRANSITIONS,
@@ -249,7 +250,7 @@ async function AccionesTab({ detail }: { detail: TenantDetail }) {
       forceableTargets={[...FORCEABLE_TRANSITIONS[tenant.status]]}
       destructiveTargets={[...DESTRUCTIVE_TARGET_STATUSES]}
       canReactivate={subscription !== null && REACTIVATABLE_STATUSES.includes(tenant.status)}
-      isTrialing={tenant.status === 'trialing'}
+      canExtendTrial={tenant.status === 'trialing' || isExpiredStatus(tenant.status)}
       hasSubscription={subscription !== null}
       billedCourts={subscription?.billedCourts ?? null}
       billingCycle={subscription?.billingCycle ?? null}

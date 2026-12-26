@@ -1,6 +1,6 @@
 ---
 tema: Seguridad
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/modules/payments/webhook-auth.ts
   - src/lib/crypto/encrypt.ts
@@ -14,6 +14,11 @@ codigo:
   - src/modules/auth/
   - src/app/api/auth/
   - src/app/api/mp/
+  - src/app/api/webhooks/
+  - src/app/api/mobile/
+  - src/server/middleware/with-player-app.ts
+  - src/server/middleware/with-public-app.ts
+  - src/lib/kapso/signature.ts
   - src/lib/supabase/
   - src/shared/observability/csp-report.ts
   - src/shared/lib/logger.ts
@@ -39,12 +44,14 @@ Las defensas de TurnoGol: cómo se prueba que un webhook es de MercadoPago, cóm
 - Los datos de tarjeta nunca se guardan: los maneja MercadoPago.
 - Capas de aislamiento (defensa en profundidad): JWT con `tenant_id`, `SET LOCAL`, RLS, rol sin BYPASSRLS, doble filtro `WHERE tenant_id` y tests en CI (`pnpm test:isolation` y `test:isolation:rol-real`) (package.json).
 - No existe un "Feature Gate" ni un "Audit Logger" como middleware universal: los feature flags se chequean a mano (src/shared/feature-flags.ts) y `audit_logs` se escribe dentro de cada service.
-- Gate de CI `pnpm-audit`: ante una vulnerabilidad crítica o alta se actualizan solo los parches necesarios, sin tocar el gate. El workflow `security.yml` incluye el job "Ningún workflow aprueba PRs" (patrones en `.github/no-aprobar-pr.grep`), porque GitHub Actions puede crear y aprobar PRs desde 2026-09-08 (.github/workflows/security.yml).
+- Gate de CI `pnpm-audit`: ante una vulnerabilidad crítica o alta se actualizan solo los parches necesarios, sin tocar el gate. El workflow `security.yml` escanea secretos con gitleaks e incluye el job "Ningún workflow aprueba PRs" (patrones en `.github/no-aprobar-pr.grep`), porque GitHub Actions puede crear y aprobar PRs desde 2026-09-08 (.github/workflows/security.yml).
 
 ### Webhook de MercadoPago
-- Verifica firma HMAC-SHA256 contra dos claves: `MP_WEBHOOK_SECRET` (app Suscripciones) y `MP_WEBHOOK_SECRET_CHECKOUT` (app Checkout Pro), porque cada aplicación de MP tiene su propia clave. El `data.id` va en minúsculas en el manifest. Sin ninguna clave configurada solo pasa fuera de producción (src/modules/payments/webhook-auth.ts).
+- Verifica firma HMAC-SHA256 contra dos claves: `MP_WEBHOOK_SECRET` (app Suscripciones) y `MP_WEBHOOK_SECRET_CHECKOUT` (app Checkout Pro), porque cada aplicación de MP tiene su propia clave. El `data.id` va en minúsculas en el manifest. Sin ninguna clave configurada solo pasa fuera de producción (src/modules/payments/webhook-auth.ts). Fuera de producción también vale `MP_WEBHOOK_TEST_BYPASS_SECRET` (la misma cuenta HMAC, para los scripts de replay).
+- Un aviso con forma de MercadoPago que no pasa la firma recibe 401 y además sale un mail a los super admins, como mucho uno por hora (si la firma está bien hecha pero es vieja, no sale mail) (src/app/api/webhooks/mercadopago/route.ts).
 - El `ts` del manifest tiene una ventana de 6 horas (`WEBHOOK_TS_TOLERANCE_MS`). Se normaliza a milisegundos (si es menor a 1e12 se multiplica por 1000, porque los scripts replay/probe firman en segundos). Falla abierta a propósito: un `ts` ilegible o futuro pasa; solo rechaza con certeza de vejez y lo loguea. Por eso ningún fixture puede firmar con un `ts` congelado.
 - El webhook no tiene rate limit ni pasa por Fetch Metadata.
+- El webhook de WhatsApp (Kapso) verifica HMAC-SHA256 del body crudo con `KAPSO_WEBHOOK_SECRET`; sin la variable rechaza en producción (src/lib/kapso/signature.ts).
 - El `state` del OAuth de MP (conexión del complejo) va firmado con HMAC (clave `MP_CLIENT_SECRET`) y vive 10 minutos (`STATE_TTL_MS`). Un state vencido o con `ts` futuro redirige con `mp_invalid_state`; cambiar las credenciales deja los OAuth a medio camino fallando (src/app/api/mp/callback/route.ts). `launch:check --probe-only` usa a propósito un intercambio OAuth inválido.
 
 ### Secretos y cifrado
@@ -74,32 +81,32 @@ Las defensas de TurnoGol: cómo se prueba que un webhook es de MercadoPago, cóm
 ### Rate limiting (Upstash)
 Políticas en src/shared/rate-limit/policies.ts. "Cerrada" = si Upstash cae, se deniega; "abierta" = se permite.
 - Magic link y recuperar contraseña: 5 por 60 s por email (cerrada). Login de staff: 8 cada 5 min por email (cerrada). Registro: 5 cada 10 min por IP (cerrada). Verify y `/api/auth/*`: 10 por 60 s por IP (cerrada). Mail de verificación del dueño: 3 cada 10 min (cerrada).
-- `/api/public/*` (availability, etc.): 30 por 60 s por IP, abierta. El request 31 desde la misma IP da 429. La home pide 3 horarios en celu y 5 en compu contra el mismo balde.
+- `/api/public/*` (availability, etc.): 30 por 60 s por IP, abierta. El request 31 desde la misma IP da 429. La home gasta del mismo balde: cada búsqueda pide `/api/public/search` y hasta tres disponibilidades.
 - Admin CRUD: 100 por 60 s por tenant. Reservas del jugador: 20 por 60 s por jugador. Crear reserva pública: 5 por 60 s por IP + complejo. Webhooks de MP: sin límite.
-- API de la app (`/api/mobile/v1`), con límites propios: buscar, ficha y horarios 300 por 60 s por IP (`mobileCatalog`); mis reservas y favoritos 120 por 60 s por jugador (`mobilePlayer`). Las dos abiertas.
+- API de la app (`/api/mobile/v1`), con límites propios: buscar, ficha y horarios 300 por 60 s por IP (`mobileCatalog`); mis reservas y favoritos 120 por 60 s por jugador (`mobilePlayer`). Las dos abiertas. Pedir el código de ingreso: 20 cada 10 min por IP, cerrada, más `authMagicLink` por mail (`mobileAuthCode`). Alta de sesión: 30 por 60 s por cuenta, abierta (`mobileSession`).
 - Hay además políticas para RIVAL (`rival*`), geo, story, `profileViewed`, `expiredContactClick`, `adminAvailabilityCheck` y `superAdminAction`.
-- Con credenciales dummy de Upstash las políticas cerradas (`authMagicLink`, `authVerify`, `authPassword`, `authRegister`, `rivalLinkGuess`) bloquean todo login, magic link y registro en producción. Con un `SENTRY_DSN` dummy la app corre pero pierde los errores. `launch:check` exige `UPSTASH_REDIS_REST_URL`/`TOKEN` (scripts/launch-check.ts).
+- Con credenciales dummy de Upstash las políticas cerradas (`authMagicLink`, `authVerify`, `authPassword`, `authRegister`, `authEmailVerify`, `mobileAuthCode`, `rivalLinkGuess`) bloquean en producción login, magic link, registro, el código de la app y el resto de lo que cubren. Con un `SENTRY_DSN` dummy la app corre pero pierde los errores. `launch:check` exige `UPSTASH_REDIS_REST_URL`/`TOKEN` (scripts/launch-check.ts).
 - Contra denial of inventory (alguien que retiene turnos sin pagar) la protección real es `publicBookingCreate` más el vencimiento del hold a los 6 minutos (src/shared/jobs/definitions.ts).
 
 ### Autenticación
 - Jugadores: Google OAuth (`signInWithOAuth`) o Magic Link por email (`signInWithOtp`), sin contraseñas. Staff: email + contraseña (ADR-013, que reemplazó a ADR-002 para staff; el magic link quedó deprecado para staff) (src/modules/auth/auth.service.ts).
 - "Sin contraseñas" lo hace cumplir el primer ingreso por mail o Google: la cuenta que todavía no tiene un rol grabado pierde la contraseña y el segundo factor que traiga, con la sesión de quien está entrando (así esa sesión sigue y las demás se cierran; con la llave de administrador se cerrarían todas). `provisionPlayer` además no da de alta desde una sesión abierta con contraseña (src/modules/auth/unclaimed-account.ts, src/lib/supabase/own-session.ts). La regla no toca las cuentas que ya tienen un rol. Depende de que el proyecto de Supabase no exija la contraseña actual para cambiarla: si se prende, el alta de jugadores falla.
 - Sesión Supabase: `jwt_expiry = 3600` (1 h) y `enable_refresh_token_rotation = true` (supabase/config.toml). El refresh de 30 días es el default de Supabase, no está en el repo. El magic link expira a la hora (`otp_expiry = 3600`) y es de un solo uso.
-- Casi todo el login son Server Actions (`playerLoginAction`/ingresar, `loginAction` de staff, `forgotPasswordAction`, register). Las rutas reales son `GET /api/auth/callback` y `/api/auth/verify-email`.
+- Casi todo el login son Server Actions (`playerLoginAction`/ingresar, `loginAction` de staff, `forgotPasswordAction`, register). Las route handlers de auth de la web son `GET /api/auth/callback` y `/api/auth/verify-email`; la app usa `/api/mobile/v1/auth/code` y `/session`.
 - Recuperar contraseña es solo para staff, responde siempre igual sin revelar si el email existe y reusa el bucket `authMagicLink` por email (src/app/(auth)/forgot-password/actions.ts).
 - `playerLoginAction` responde siempre `sent` aunque el email no tenga cuenta (el texto no afirma que salió el mail). El reenvío espera 60 segundos medidos contra el reloj. En `/ingresar` un corte de red deja un breadcrumb de Sentry, y una pestaña desactualizada (`UnrecognizedActionError`) muestra "La página quedó desactualizada" (src/app/(auth)/ingresar/actions.ts).
 - Callback `/api/auth/callback`: tiene dos ramas, `token_hash` + `verifyOtp` (magic link, robusto a prefetch de scanners de mail) y `code` + `exchangeCodeForSession` (Google OAuth, PKCE). Por eso los templates de `supabase/templates/` (confirmation, recovery, magic_link, invite) deben pegarse en producción. Rechaza con `account_conflict` una cuenta con permisos de complejo o de super admin que entra como jugador (defensa del 2026-08-14) (src/app/api/auth/callback/route.ts).
-- API de la app (`/api/mobile/v1`, en construcción): solo jugadores, con `Authorization: Bearer` y nunca cookies; el token se comprueba con `auth.getUser` en cada pedido y el rol sale de `app_metadata` (src/server/middleware/with-player-app.ts).
+- API de la app (`/api/mobile/v1`, en construcción): solo para jugadores y nunca con cookies. Buscar, ficha, horarios y ciudades se ven sin cuenta. Lo propio del jugador va con `Authorization: Bearer`: el token se comprueba con `auth.getUser` en cada pedido y el rol sale de `app_metadata` (src/server/middleware/with-player-app.ts). Escribir exige términos aceptados, salvo aceptarlos; la decisión del 2026-12-13 deja afuera también cancelar una reserva y dar de baja la cuenta, que la API todavía no tiene. El ingreso es con un código de 6 dígitos por mail; la respuesta al pedirlo es la misma exista o no la cuenta.
 - En producción, las plantillas `magic_link` y `confirmation` y el redirect `turnogol://ingreso` (en Redirect URLs) se cargan a mano en el panel de Supabase, el redirect primero, **antes** de publicar la ruta `auth/code`. Sin el redirect, Supabase lo reemplaza por la Site URL y a la app le llega un enlace roto en vez del código.
 - `user_metadata.is_player` lo puede editar el propio usuario, así que solo cuenta mientras `app_metadata` no tenga claims de staff o super admin (`isPlayerAccount`); lo usan el middleware, el login de staff y el callback (src/modules/auth/account-kind.ts). Invitar a staff a un email que ya es cuenta de jugador se rechaza con mensaje claro; las identidades quedan separadas.
 - Invitar al equipo o reenviar la invitación (y `seed:system-admin`) no le da acceso a una cuenta de Auth que ya existía sin ningún rol: la borra y crea una nueva antes de seguir. Si no la puede identificar, no invita. Las cuentas con rol no se tocan (src/modules/auth/invitee-account.ts).
 - La cookie de términos del ingreso con Google vence a los 10 minutos; pasado ese tiempo el jugador cae en `/aceptar-terminos`. `LoginGate` no muestra "Continuar con Google" dentro del navegador interno de Instagram, Facebook o TikTok y muestra `InAppBrowserNotice`.
 - No hay PIN de administrador: el gating de acciones sensibles es por rol (ver abajo).
 - Existe una contraseña fija de staff para los usuarios del seed E2E (`E2E_TEST_PASSWORD`), solo para entornos no productivos; los tests no la tipean sino que usan el mint de cookie (scripts/seed-e2e.ts).
-- Deuda conocida: `findAuthUserByEmail` (duplicada en `settings/equipo/actions.ts` y `super-admin/tenants/[id]/actions.ts`) pagina `listUsers` de a 1.000 hasta 10 páginas y compara el email en memoria; con más de 10.000 usuarios no encuentra a nadie.
+- Deuda conocida: `findAuthUserByEmail` (src/lib/supabase/find-auth-user.ts, con copias en `scripts/seed-system-admin.ts` y en el seed de staging) pagina `listUsers` de a 1.000 hasta 10 páginas y compara el email en memoria; con más de 10.000 usuarios no encuentra a los que quedan después.
 
 ### Sesión SSR y cookies
-- `@supabase/ssr` está en 0.12.7 con pin exacto (en 0.x el caret congela la minor) y `supabase-js` `^2.118.0`. La versión 0.3 vieja no borraba fragmentos de cookie sobrantes y armaba credenciales corruptas (login que rebotaba) (package.json).
+- `@supabase/ssr` está en 0.12.7 con pin exacto (en 0.x el caret congela la minor) y `supabase-js` en 2.121.0. La versión 0.3 vieja no borraba fragmentos de cookie sobrantes y armaba credenciales corruptas (login que rebotaba) (package.json).
 - El `cookieAdapter` (src/lib/supabase/server.ts) envuelve el lote entero de cookies en un solo try. El refresco de sesión vive en src/lib/supabase/middleware.ts: solo refresca cookies (no lee roles, no autoriza, no redirige); si falla reporta a Sentry con `captureMessage` y sigue; muta el request además de la respuesta (los valores vacíos se borran del request).
 - El matcher del middleware es una lista explícita de rutas de UI (más rutas de API que solo piden rate limit o Fetch Metadata), con `needsSessionRefresh` como segunda barrera. Toda ruta de UI que llame a `extractAuthUser` debe estar en `SESSION_REFRESH_PREFIXES`. `/login` e `/ingresar` entran a propósito; las fichas `/[slug]` no (middleware.ts).
 - Las cookies de sesión de Supabase llevan `httpOnly: false` a propósito (default de `@supabase/ssr`), porque el navegador las lee para autorizar el canal en vivo de la grilla. El test de cookie flags lo exime (tests/integration/cookie-flags.test.ts).
@@ -114,11 +121,11 @@ Políticas en src/shared/rate-limit/policies.ts. "Cerrada" = si Upstash cae, se 
 - Rutas de staff: la mayoría usa `withTenant`/`withBillingTenant`, con estas excepciones de auth manual (`extractAuthUser` + `getStaffRole`): `/api/mp/oauth-start`, `/api/mp/callback`, `/api/whatsapp/connect/callback`. `/api/admin/jobs` usa `resolveSystemAdmin`, `/api/admin/system-status` usa `withAuth`, `/api/player/session` usa `extractAuthUser`. Sin wrapper: los webhooks de MP y de WhatsApp (`/api/webhooks/whatsapp`) y `/api/e2e/create-booking` (secreto `x-e2e-secret`). El export CSV `api/reports/revenue` pasa por `withTenant` (antes no revalidaba rol ni estado), y lo cierra un test de cadena de guards.
 - Guards por tipo de ruta (src/modules/staff/guards.ts): `requireAdminStaff` (pages de configuración), `requireOperatorStaff` y `requireAdminStaffAction` (Server Actions); el jugador usa la auth de jugador en sus endpoints. El super admin pasa un triple check: claim del JWT + fila activa en `system_admins` + email en `SYSTEM_ADMIN_EMAILS` (src/modules/auth/system-admin.guards.ts).
 - MFA TOTP del super admin: el schema existe (`mfa_secret`, `mfa_verified_at`) pero no se exige. Solo se rechaza si hay secreto sin verificar (src/modules/auth/system-admin.guards.ts).
-- Server Actions que mutan credenciales (email, contraseña) se bloquean con `getImpersonationSession()`: `supabase.auth.updateUser` actúa sobre la sesión real de las cookies y, bajo impersonación, escribiría sobre la cuenta del super admin. Está aplicado en 9 `actions.ts` de src/app.
+- Las Server Actions que mutan credenciales (cambiar el email de login, cambiar la contraseña, reenviar la confirmación del mail) se bloquean con `getImpersonationSession()`: `supabase.auth.updateUser` actúa sobre la sesión real de las cookies y, bajo impersonación, escribiría sobre la cuenta del super admin (`settings/perfil/actions.ts`, `reset-password/actions.ts`, `actions/email-verification.ts`).
 
 ### Roles de base de datos
 - La web usa `turnogol_app` (con RLS) y los workers `turnogol_worker` (BYPASSRLS). La web nunca debe conectarse como owner ni como `postgres`: bypassa RLS y esconde queries que confían solo en RLS y devuelven de más. Hasta 2026-07-27 prod entraba como `postgres`; se corrigió con contraseña y rol propios (src/shared/db/client.ts, supabase/migrations/20260424000055_role_timeouts.sql).
-- `launch:check` rechaza un `DATABASE_URL` con `rolsuper`/`rolbypassrls` o que sea el owner de las tablas, y espera HSTS `max-age=63072000; includeSubDomains; preload` (scripts/launch-check.ts). Las tablas con RLS son hoy unas 30, no las 13 que decía el playbook viejo: ver `.claude/rules/tablas-y-rls.md`.
+- `launch:check` rechaza un `DATABASE_URL` con `rolsuper`/`rolbypassrls` o que sea el owner de las tablas, y espera HSTS `max-age=63072000; includeSubDomains; preload` (scripts/launch-check.ts). Las tablas con RLS son muchas más que las 13 que decía el playbook viejo: ver `.claude/rules/tablas-y-rls.md`.
 
 ### Entornos no productivos
 - `isNonProductionRuntime` (src/shared/runtime-env.ts: `NODE_ENV !== production` o `VERCEL_ENV === preview`) es la definición común del gate de `MP_MOCK_MODE` y del bypass de rate limit `NEXT_PUBLIC_E2E=1`. `launch:check` falla si `NEXT_PUBLIC_E2E` vale 1.
@@ -148,6 +155,7 @@ Políticas en src/shared/rate-limit/policies.ts. "Cerrada" = si Upstash cae, se 
 - 2026-11-13: portal de vidrio; overlays en portal de Radix.
 - 2026-11-30 (vendedores): riesgos aceptados del flujo de entrega de un complejo armado por un vendedor. Quien intercepte el link de entrega puede quedarse con el complejo; lo acotan 48 h de vigencia, uso único, y que una cuenta con mail sin confirmar no active el plan ni invite al equipo. El vendedor ve nombres de clientes en Hoy y Grilla durante 7 días. La cuenta del vendedor no tiene segundo factor (src/modules/sales/handoff.service.ts, src/modules/sales/handoff-purge.ts, decisión del 2026-11-30).
 - 2026-12-12: anti-hijacking de RIVAL (ver arriba).
+- 2026-12-23: las cuentas de jugador no conservan contraseña, y una invitación al equipo nunca reusa una cuenta sin ningún rol.
 - Sin CSRF propio ni nonce en la CSP: decisiones registradas en este doc. Se reevalúan si aparecen route handlers que muten solo con cookies, una cookie `SameSite=None` o un caso cross-site legítimo.
 
 ## Lo que ya no es así

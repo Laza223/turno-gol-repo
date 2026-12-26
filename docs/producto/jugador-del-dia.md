@@ -1,6 +1,6 @@
 ---
 tema: Adiviná el jugador del día
-verificado: 2026-12-23
+verificado: 2026-12-26
 codigo:
   - src/modules/daily-player/
   - src/app/jugador-del-dia/
@@ -25,6 +25,7 @@ Un juego de TurnoGol en `/jugador-del-dia`: adivinar un futbolista, por apellido
 - **El día**: `dailyPuzzleFor` toma la fila de `players.ts` que corresponde contando desde `FIRST_DAY` con el día calendario argentino. El jugador lo da `GET /api/public/jugador-del-dia`, sin caché: la página es estática y a la medianoche mostraría el de ayer. Quien deja la página abierta termina el que empezó; el nuevo se pide al volver a la pestaña, o con "Jugar el de hoy" si terminó pasada la medianoche.
 - **Lo guardado**: el avance y los números viven solo en el navegador (`turnogol:jugador-del-dia`). El servidor no los recibe, como promete `/privacidad` (punto 10). Con el almacenamiento bloqueado se juega igual, sin guardar.
 - **La respuesta no es secreta**: viaja en base64 y la lista está en un repo público. No hay premios ni tabla de posiciones.
+- **Pie de la página**: aclara que se usan solo nombres y datos públicos de los Mundiales, que ningún futbolista auspicia el juego, y le ofrece "escribinos" (mail) al que prefiera no estar.
 
 ### La lista (`players.ts`)
 - 338 futbolistas de 58 selecciones, uno por día: unos 11 meses. Todos en un plantel mundialista entre 1978 y 2026 y como personas vivas en Wikipedia al 2026-12-23. De 4 a 10 letras, sin apellidos de dos palabras ni palabras repetidas.

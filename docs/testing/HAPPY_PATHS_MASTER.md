@@ -4,7 +4,9 @@
 >
 > **Generado.** 2026-07-15, por fan-out de 5 agentes contra el código en `main` (working tree local). 64 casos: 10 público + 13 jugador + 28 admin + 13 super-admin.
 >
-> **Estado (2026-12-13).** Es un catálogo de casos para delegar a agentes, no una suite verde. Tiene 65 casos (`## TG-HP-NNN`); el "64" de abajo es el conteo original. Dos avisos: (1) los casos de cancelación con reembolso describen `prepareRefund`/`settleRefund` contra MercadoPago, pero la decisión vigente es que TurnoGol **no reembolsa por API**: la devolución la hace el complejo y el sistema solo la registra (ver CLAUDE.md); leer esos casos con esa salvedad. (2) Los hallazgos y las salvedades de abajo se corrigieron el 2026-12-13 donde el código cambió.
+> **Estado (2026-12-13).** Es un catálogo de casos para delegar a agentes, no una suite verde. Tiene 65 casos (`## TG-HP-NNN`); el "64" de abajo es el conteo original. Dos avisos: (1) TurnoGol **no reembolsa por API**: la devolución de una seña la hace el complejo y el sistema solo la registra. (2) Los hallazgos y las salvedades de abajo se corrigieron el 2026-12-13 donde el código cambió.
+>
+> **Repaso 2026-12-26.** Se corrigieron contra el código rutas, botones, textos y reglas. Los ids no se renumeran: un caso de algo que ya no existe queda marcado **Retirado**. Los `path:línea` de las evidencias son de cuando se redactó cada caso y en gran parte se corrieron: usalos como pista del archivo, no del renglón. Algunos specs de `tests/e2e/qa-happy-paths/` quedaron atrás de la UI.
 >
 > **Fuente de verdad.** El código. Donde un doc del repo (CLAUDE.md, `docs/producto/*`, `docs/tecnico/*`) contradice al código, manda el código; las divergencias detectadas están en §Hallazgos.
 
@@ -52,12 +54,12 @@ El pedido original traía supuestos de arquitectura genérica. Verificados uno p
 
 | Premisa | Realidad en código |
 |---|---|
-| Storage = Cloudflare R2 | **Correcta.** `src/shared/storage/r2.ts` (AWS S3 SDK → endpoint R2). CLAUDE.md dice "Supabase Storage" y es engañoso: Supabase es **solo Auth**. |
-| Avatar de jugador subible | **No existe.** `(player)/configuracion` (la Cuenta) es texto puro. Los uploads R2 son: logo tenant, portada tenant, fotos de cancha (Server Actions, sin presigned URLs). |
+| Storage = Cloudflare R2 | **Correcta.** `src/shared/storage/r2.ts` (AWS S3 SDK → endpoint R2). Supabase no guarda imágenes. |
+| Avatar de jugador subible | **Solo con RIVAL.** La Cuenta (`/configuracion`) tiene "Foto de Rival" (`PlayerPhotoField`) con el flag `rival` prendido y storage configurado; sin eso no hay foto. |
 | Estado cliente = Zustand | **Falsa.** RSC + Server Actions + `useActionState`/`useFormStatus`. |
 | Multi-tenant por subdominios | **Falsa.** Portal público por `/[slug]` + claim JWT `tenant_id` para staff. Cero código de subdominio. |
 | Jugador con registro/login tradicional | **Falsa.** Jugador = Magic Link passwordless; alta al reservar (LoginGate). `/register` es para dueños (staff email+password). |
-| Superadmin crea complejos | **Falsa.** No crea tenants. Sí: suspender/bloquear/reactivar/extender-trial/cambiar-plan/cancelar-sub/reset-password/impersonar. |
+| Superadmin crea complejos | **Sí arma borradores** (`/super-admin/tenants/nuevo`, estado `draft`) para entregarlos. Además: forzar estado, reactivar, extender la prueba, canchas facturadas y tarifa, cancelar la suscripción, reset de contraseña e impersonar. |
 
 ---
 
@@ -68,20 +70,19 @@ Findings de producto/entorno que aparecieron mientras se anclaba cada caso al c�
 | # | Sev | Hallazgo | Evidencia | Impacto en QA |
 |---|---|---|---|---|
 | 1 | ✅ | **RESUELTO 2026-09-19 — Métricas es solo del dueño.** Se decidió cerrar también la página: `/analiticas` es `requireAdminStaff()` y `GET /api/admin/metrics` / `GET /api/reports/revenue` son `withTenant(..., { roles: ['admin'] })`. El manager ya no llega al banner de error: rebota a `/dashboard`. | `src/app/(admin)/analiticas/page.tsx:55`, `src/app/api/admin/metrics/route.ts:18-27` | TG-HP-220/221 corren solo con admin. |
-| 2 | 🟡 | **`products` (stock) = schema muerto.** Tabla con `price/stock/lowStockAlert` sin UI/módulo/service. La venta de cantina usa `tenants.settings.canteen_products` (JSONB sin `stock`, no descuenta). | `src/shared/db/schema/products.ts:14-44` (sin consumidores) | TG-HP-215/217 no ejecutables como "stock". Decisión: construir feature o deprecar tabla. |
-| 3 | 🟡 | **Login super-admin no rutea a `/super-admin`.** `loginAction` → `provisionAndRouteStaff` sin chequear `is_system_admin`; con 0 tenants va a `/onboarding`. | `src/app/(auth)/login/actions.ts:31-83` | TG-HP-301: el sub-agente debe navegar manualmente a `/super-admin` tras loguear. |
+| 2 | ✅ | **RESUELTO.** La cantina vive en tablas (`canteen_products`, con `stock` y `min_stock`) y la venta descuenta stock. | `src/shared/db/schema/canteen-products.ts`, `src/modules/canteen/stock.service.ts` | TG-HP-215/217. |
+| 3 | ✅ | **RESUELTO.** `loginAction` manda al super admin directo a `/super-admin`. | `src/app/(auth)/login/actions.ts` | TG-HP-301. |
 | 4 | ✅ | **RESUELTO:** el seed borra `tenant_subscriptions` del tenant Demo y luego inserta una suscripción del plan `complejo` (período de 30 días), así que el tenant Demo sí llega con suscripción. Los casos super-admin de FSM igual traen su `UPDATE` de fixture. | `scripts/seed-e2e.ts` | TG-HP-305…310 siguen trayendo el SQL de preparación. |
-| 5 | 🟢 | **Label inconsistente `past_due`:** "Moroso" en dashboard, "Pago vencido" en listado/detalle. | `tenant-status-badge.tsx:22` vs `status-badge.tsx:13` | Asserts de texto de estado deben tolerar ambos según la vista. |
+| 5 | ✅ | **RESUELTO.** `past_due` se lee "Pago vencido" en todo el panel de super admin. | `super-admin/_components/tenant-status-visual.tsx` | — |
 | 6 | 🟠 | **`pnpm seed:system-admin` roto bajo pool restringido.** Inserta en `system_admins` vía `getDb()` (`turnogol_app`), pero la tabla tiene RLS+FORCE (migr. 006 + 036) **sin policy de INSERT** → `42501`. | `scripts/seed-system-admin.ts:89-94`, migr. `006_rls_policies.sql:67`, `036_force_rls_remaining_tables.sql:25` | El fixture super-admin se siembra vía superuser DSN / `turnogol_worker` (BYPASSRLS), no con el script tal cual. Revisar cómo se bootstrapea el 1er super-admin en prod. |
 | 7 | ✅ | ~~**CSV de reportes: columna `monto_ars` está en centavos**~~ — resuelto 2026-11-01: el CSV sale en formato es-AR (`;`, BOM, Monto en pesos con coma decimal). | `src/app/api/reports/revenue/revenue-csv.ts` | TG-HP-220 valida pesos (`1234,50`). |
-| 8 | 🟢 | FSM de dunning: `past_due→suspended` exige `dunning_started_at ≤ NOW()-7d`; `suspended→blocked` `≤ NOW()-14d`. Forzar el estado previo deja el timestamp en `NOW()`. | `lifecycle.service.ts` | TG-HP-305/306 traen el `UPDATE` de backdateo. |
+| 8 | 🟢 | FSM de dunning: `past_due→suspended` exige `dunning_started_at ≤ NOW()-7d`; `suspended→trial_expired` `≤ NOW()-14d` (nada nuevo cae en `blocked`). Forzar el estado previo deja el timestamp en `NOW()`. | `lifecycle.service.ts` | TG-HP-305/306 traen el `UPDATE` de backdateo. |
 
 ### Docs desactualizados (no se auto-editan)
 - CLAUDE.md ya dice Cloudflare R2 y la impersonación está implementada: estos dos puntos quedaron resueltos.
-- `docs/qa/vistas_inventario.md` ya no existe. `docs/testing/PROMPTS_TESTEO_VISTAS.md` está desactualizado (PIN eliminado, `/privacy`→`/privacidad`, `/terms`→`/terminos`, Next 14→16).
+- `docs/qa/vistas_inventario.md` ya no existe. `docs/testing/PROMPTS_TESTEO_VISTAS.md` es un documento histórico (lo dice su encabezado): todavía pide probar el PIN, que se eliminó, y usa las rutas viejas `/privacy` y `/terms` (hoy `/privacidad` y `/terminos`).
 
 ### Salvedades de cobertura del propio archivo
-- Uploader de fotos de cancha aparece **solo en modo edición** (`CourtForm.tsx:250-268`) — no hay "crear cancha con fotos" en un paso (TG-HP-206).
 - E2E de grilla Realtime multi-browser están `test.fixme` — no hay suite verde que respalde el SLA <2s (TG-HP-209).
 - MFA TOTP del super-admin: schema presente, **no enforced** en los guards hoy (TG-HP-301/313 no dependen de MFA).
 - Cuerpo real de emails (Resend/Inbucket), `favorite.service.ts` y el route de reviews: citados por contrato, no leídos línea a línea — verificar en runtime.
@@ -92,7 +93,7 @@ Findings de producto/entorno que aparecieron mientras se anclaba cada caso al c�
 - **Bloque 0 — Público / no-auth:** TG-HP-001 … 010
 - **Bloque 1 — Jugador:** TG-HP-101 … 113
 - **Bloque 2 — Admin (dueño / encargado):** TG-HP-201 … 228
-- **Bloque 3 — Super-admin:** TG-HP-301 … 313
+- **Bloque 3 — Super-admin:** TG-HP-301 … 314
 
 
 ---
@@ -111,7 +112,7 @@ Fixtures usadas: Tenant Demo `e2e-complejo-demo` (`requires_deposit:false`, `dep
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/`.
   2. Esperar a que renderice el h1 "¿Dónde jugamos?" (`src/app/home/Hero.tsx`: un solo árbol y un solo h1 para todos los anchos).
-  3. Verificar la barra del portal (variante `overlay`, la pastilla flotante) con el link "Explorar" y el CTA "Ingresar" (`src/components/site/PortalHeader.tsx`); "Para complejos" está en la misma barra (desde `sm`).
+  3. Verificar la barra del portal (variante `overlay`, la pastilla flotante) con el link "Buscar canchas" y el CTA "Ingresar" (`src/components/site/PortalHeader.tsx`); "Para complejos" está en la misma barra (desde `sm`).
   4. En el formulario "Buscar canchas de fútbol" (`src/components/site/HeroSearch.tsx`), tocar el campo "Cancha" (botón con `aria-haspopup="dialog"`, abre la hoja "Tamaño de cancha") y marcar "Fútbol 5" (clickear la etiqueta: el input es `sr-only`). "Localidad" es opcional: se precarga con la zona guardada o la de la conexión, y si no hay ninguna queda "¿Dónde?". Ya no hay Fecha ni Hora.
   5. Click en "Buscar canchas" (el de la hoja o el del formulario).
   6. Esperar la navegación a `/explorar?...` con los query params que se hayan elegido (`city`/`province`, `formats`; p. ej. `formats=5`).
@@ -119,7 +120,7 @@ Fixtures usadas: Tenant Demo `e2e-complejo-demo` (`requires_deposit:false`, `dep
   - Loading: la home NO tiene `loading.tsx` propio — es un Server Component (`export default async function HomePage`, `src/app/page.tsx`). Desde F2 del portal de vidrio (2026-11-14): hero (titular, subtítulo, buscador y la ventana con los complejos de la localidad, que se carga en el cliente), "Reservás en una pantalla", Rival (solo con el flag `rival`) y el cierre para complejos. Desde el 2026-12-18 los tres bloques de abajo del hero llevan una escena dibujada (`public/home/`, `src/app/home/Escena.tsx`) con la etiqueta "Ejemplo".
   - Anti-doble-submit: no aplica — el submit del buscador es un `router.push` client-side, sin estado de loading.
   - Feedback: no hay toast; el resultado es una navegación a `/explorar?...`.
-  - La barra inferior del celular (Explorar · Reservas · Cuenta) se ve también sin sesión.
+  - La barra inferior del celular (con "Canchas", "Reservas" y "Cuenta") se ve también sin sesión. Debajo del buscador va el acceso al juego del día (`DailyGameLink`).
 - **Validación de datos:**
   - DB: ninguna escritura. Lectura server-side de `listPublicCities()` (`src/app/page.tsx`).
   - API/Action: ninguna Server Action.
@@ -127,7 +128,7 @@ Fixtures usadas: Tenant Demo `e2e-complejo-demo` (`requires_deposit:false`, `dep
   - UI-sin-reload: el submit del buscador es `router.push` (Next Client Router), no un fetch a route handler.
 - **Evidencia (archivo):**
   - `src/app/page.tsx` — Server Component `HomePage`, sin `'use client'`; arma su cromo (`SiteNav variant="overlay"`, `SiteFooter`, `PlayerBottomNav`) y el único `<main id="main-content">`. No monta `PortalWorld`.
-  - `src/app/home/Hero.tsx` — h1 "Tu cancha, a un toque.", subtítulo y fotos `.home-bg__img` (noche en oscuro, `--claro` en claro).
+  - `src/app/home/Hero.tsx` — h1 "¿Dónde jugamos?", subtítulo "Mirá los horarios libres y reservá sin comisión." y foto de fondo (`home-night.webp` en oscuro, `home-pitch.webp` en claro).
   - `src/components/site/HeroSearch.tsx` — `aria-label="Buscar canchas de fútbol"`, campos "Localidad" y "Cancha" (hojas `GlassSheetContent`), botón "Buscar canchas" y el `router.push` a `/explorar?${qs}`.
   - `src/components/site/PortalHeader.tsx` — links "Explorar" e "Ingresar" (deslogueado), este último a `/ingresar?next=<página actual>` (`IngresarLink`).
 
@@ -224,31 +225,17 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 
 ## TG-HP-006 — Precios `/precios`
 - **Rol:** Visitante (no autenticado)
-- **Prerrequisitos:** Ninguno.
+- **Prerrequisitos:** el catálogo activo en la base (la página lee `plans` en cada pedido). Con un catálogo por cantidad se ve lo de abajo; con el lineal viejo, las tarjetas "Completo" y "Completo + WhatsApp".
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/precios`.
-  2. Esperar el h1 "Lo que te deja un turno, una vez al mes." (`src/app/(business)/precios/page.tsx:141-156`).
-  3. En el selector de plan, click en la opción "3" del radiogroup "¿Cuántas canchas tenés?" (`src/app/(business)/precios/PlanSelector.tsx:34-61`) y verificar el anuncio `aria-live` "Para 3 canchas, tu plan es Complejo." (`PlanSelector.tsx:103-106`, `PLANS[1].name==='Complejo'`, `plans-data.ts:36-43`).
-  4. Click en el radio "Anual" del ciclo de facturación (`PlanSelector.tsx:64-100`) y verificar que la card activa muestra el precio tachado mensual + "Ahorrás $X al año" (`PlanSelector.tsx:172-194`).
-  5. Click en "Empezar 30 días gratis" de la card activa → navega a `/para-complejos/armar` (`PlanSelector.tsx:200-214`).
-  6. Scroll a "Cuenta del clavo" (calculadora) (`precios/page.tsx:189-217`, componente `CalculadoraClavo`).
-  7. Scroll al FAQ y click en la pregunta "¿Mis clientes tienen que bajarse una app?" para expandir el `<details>` (`precios/page.tsx:52-55,320-334`).
-- **Comportamiento de componentes:**
-  - Loading: no aplica — página estática (sin fetch/DB); `PlanSelector` y `CalculadoraClavo` son islands `'use client'` con datos locales de `plans-data.ts` (constantes, sin red).
-  - Anti-doble-submit: no aplica.
-  - Feedback: sin toast; los cambios de canchas/ciclo son puramente visuales (estado local `useState`, `PlanSelector.tsx:25-27`).
-- **Validación de datos:**
-  - DB: ninguna — "Fuente v1: constantes locales — la página es 100% estática y no depende de la DB en build" (`src/app/(business)/precios/plans-data.ts:4-7`).
-  - API/Action: ninguna.
-  - Externos: ninguno.
-  - UI-sin-reload: no aplica (todo estado local).
-- **Evidencia (path:línea):**
-  - `src/app/(business)/precios/page.tsx:141` — h1 "Lo que te deja un turno,".
-  - `src/app/(business)/precios/PlanSelector.tsx:104-106` — texto `aria-live` "Para {courts} canchas, tu plan es {active.name}.".
-  - `src/app/(business)/precios/plans-data.ts:26-53` — 3 planes: Predio ($55.000/mes, 1-2 canchas), Complejo ($85.000/mes, 3-5 canchas), Estadio ($115.000/mes, 6+ canchas) — valores en centavos (`priceMonthly: 5500000/8500000/11500000`).
-  - `src/app/(business)/precios/PlanSelector.tsx:209` — texto botón "Empezar 30 días gratis".
-  - `src/app/(business)/precios/PlanSelector.tsx:200-201` — `<Link href="/para-complejos/armar" ...>`.
-  - `src/app/(business)/precios/page.tsx:53-54` — pregunta FAQ "¿Mis clientes tienen que bajarse una app?".
+  2. Esperar el h1 "Más reservas, mismo abono.".
+  3. En el grupo "¿Cuántas canchas tenés?" tocar "3" y verificar "Total para 3 canchas" con el precio por mes y "Precio final.".
+  4. Elegir "Anual" (−20%) y verificar el total por año y "Ahorrás $X al año.".
+  5. Tocar "8+": "Precio a medida" y "Pedir cotización" (WhatsApp).
+  6. Volver a una cantidad de 1 a 7: "Probar 30 días gratis" → `/para-complejos/armar`.
+  7. En "Preguntas frecuentes", abrir "¿Qué pasa si un equipo no se presenta?" (adentro está la calculadora).
+- **Validación de datos:** solo lectura de `plans`; si la lectura falla o el complejo es a cotizar, la caja dice "Consultá el precio para tu complejo".
+- **Evidencia:** `src/app/(business)/precios/{page,PreciosView,PlanSelector}.tsx`, `src/modules/billing/pricing.ts`, `tests/e2e/qa-happy-paths/publico/TG-HP-006.spec.ts`.
 
 ---
 
@@ -258,7 +245,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/privacidad`.
   2. Esperar el h1 "Política de Privacidad" (`src/app/(public)/privacidad/page.tsx:13-15`).
-  3. Verificar el timestamp "Última actualización: 25 de mayo de 2026." (`privacidad/page.tsx:16`).
+  3. Verificar el timestamp "Última actualización: 24 de diciembre de 2026." (`privacidad/page.tsx`).
   4. Verificar la sección "1. Quiénes somos" con el mailto `privacidad@turnogol.app` (`privacidad/page.tsx:20,32-34`).
 - **Comportamiento de componentes:**
   - Loading: no aplica — página 100% estática (server component sin fetch/DB).
@@ -271,7 +258,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   - UI-sin-reload: no aplica.
 - **Evidencia (path:línea):**
   - `src/app/(public)/privacidad/page.tsx:13-15` — h1 "Política de Privacidad".
-  - `src/app/(public)/privacidad/page.tsx:16` — "Última actualización: 25 de mayo de 2026.".
+  - `src/app/(public)/privacidad/page.tsx` — "Última actualización: 24 de diciembre de 2026.".
   - `src/app/(public)/privacidad/page.tsx:20` — h2 "1. Quiénes somos".
 
 ---
@@ -282,7 +269,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/terminos`.
   2. Esperar el h1 "Términos y Condiciones" (`src/app/(public)/terminos/page.tsx:13-15`).
-  3. Verificar el timestamp "Última actualización: 25 de mayo de 2026." (`terminos/page.tsx:16`).
+  3. Verificar el timestamp "Última actualización: 23 de diciembre de 2026." (`terminos/page.tsx`).
   4. Verificar la sección "1. Objeto del servicio" con el texto "TurnoGol no es la cancha" (`terminos/page.tsx:20,24`).
 - **Comportamiento de componentes:**
   - Loading: no aplica — página 100% estática.
@@ -295,7 +282,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   - UI-sin-reload: no aplica.
 - **Evidencia (path:línea):**
   - `src/app/(public)/terminos/page.tsx:13-15` — h1 "Términos y Condiciones".
-  - `src/app/(public)/terminos/page.tsx:16` — "Última actualización: 25 de mayo de 2026.".
+  - `src/app/(public)/terminos/page.tsx` — "Última actualización: 23 de diciembre de 2026.".
   - `src/app/(public)/terminos/page.tsx:20,24` — h2 "1. Objeto del servicio" + "TurnoGol no es la cancha".
 
 ---
@@ -306,8 +293,8 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/suspended`.
   2. Esperar el h1 "Tu cuenta está temporalmente suspendida" (`src/app/(public)/suspended/page.tsx:17-19`).
-  3. Verificar el ícono `PauseCircle` sobre fondo ámbar (`suspended/page.tsx:13-15`).
-  4. Click en "Soy el dueño — regularizar el pago" → navega a `/reactivar` (`suspended/page.tsx:26-31`).
+  3. Verificar el ícono de pausa en tono neutro (`suspended/SuspendedView.tsx`).
+  4. Click en "Soy el dueño: regularizar el pago" → navega a `/reactivar` (`suspended/page.tsx:26-31`).
   5. (Alternativa) Click en "Contactar a soporte" → `mailto:soporte@turnogol.app` (`suspended/page.tsx:33-38`).
   6. (Alternativa) Click en "Volver al inicio" → `/` (`suspended/page.tsx:40-42`).
 - **Comportamiento de componentes:**
@@ -321,7 +308,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   - UI-sin-reload: no aplica.
 - **Evidencia (path:línea):**
   - `src/app/(public)/suspended/page.tsx:17-19` — h1 "Tu cuenta está temporalmente suspendida".
-  - `src/app/(public)/suspended/page.tsx:30` — texto botón "Soy el dueño — regularizar el pago".
+  - `src/app/(public)/suspended/page.tsx:30` — texto botón "Soy el dueño: regularizar el pago" (la vista está en `SuspendedView.tsx`; con más de un complejo suma el cambio de complejo).
   - `src/app/(public)/suspended/page.tsx:27` — `<Link href="/reactivar" ...>`.
   - `src/app/(public)/suspended/page.tsx:34` — `href="mailto:soporte@turnogol.app"`.
 
@@ -334,19 +321,19 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 ### Caso A — Link expirado (sin `via` y con `via`)
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/verify?error=expired` (sin `via`: `expired` también lo emiten los links de staff — alta, invitación, recovery — y sin la marca no se sabe quién es, así que va primero el panel).
-  2. Esperar el h1 "Este enlace venció" (`src/app/(auth)/verify/VerifyView.tsx:50`; sin `via` lo pinta el `ErrorState` del staff, la card oscura de siempre: `VerifyView.tsx:303-305`).
-  3. Verificar el mensaje "Los enlaces de acceso sirven una sola vez y por un rato. Pedí uno nuevo para entrar." (`VerifyView.tsx:51,308-310`).
+  2. Esperar el h1 "Este link venció" (`src/app/(auth)/verify/VerifyView.tsx:50`; sin `via` lo pinta el `ErrorState` del staff, la card oscura de siempre: `VerifyView.tsx:303-305`).
+  3. Verificar el mensaje "Los links de acceso sirven una sola vez y por un rato. Pedí uno nuevo para entrar." (`VerifyView.tsx`).
   4. Click en "Iniciar sesión" → navega a `/login` (`VerifyView.tsx:33,311-313`). Debajo queda el link chico "¿Sos jugador? Ingresá acá" → `/ingresar` (`VerifyView.tsx:317-325`).
-  5. Navegar a `http://localhost:3000/verify?error=expired&via=email` (con `via`: lo pidió un jugador): mismo h1 y mensaje, pero ahora en el marco oscuro de La Previa (`PortalAuthFrame` y `PlayerError` en `VerifyView.tsx`), con el botón "Pedir un enlace nuevo" → `/ingresar` y el link chico "¿Sos del complejo? Entrá al panel" → `/login` (`VerifyView.tsx:52,404-406,411-419`).
+  5. Navegar a `http://localhost:3000/verify?error=expired&via=email` (con `via`: lo pidió un jugador): mismo h1 y mensaje, pero ahora en el marco oscuro de La Previa (`PortalAuthFrame` y `PlayerError` en `VerifyView.tsx`), con el botón "Pedir un link nuevo" → `/ingresar` y el link chico "¿Sos del complejo? Entrá al panel" → `/login` (`VerifyView.tsx:52,404-406,411-419`).
 - **Comportamiento de componentes:**
-  - Loading: sin `error`/`status` en la URL, la vista cae en `LoadingState` con `TgBallSpinner` animado y texto "Verificando tu enlace…" (`VerifyView.tsx:282-294`) — no aplica a este caso porque `error=expired` fuerza `ErrorState` directo.
+  - Loading: sin `error`/`status` en la URL, la vista cae en `LoadingState` con `TgBallSpinner` animado y texto "Verificando tu link…" (`VerifyView.tsx:282-294`) — no aplica a este caso porque `error=expired` fuerza `ErrorState` directo.
   - Anti-doble-submit: no aplica — no hay forms, es un `<Link>` (única excepción: `account_conflict` con `via=google` trae un form (`VerifyView.tsx:389-395`) cuyo `SubmitButton` queda deshabilitado y dice "Abriendo Google…" mientras la action corre; lo cubre `tests/unit/verify-page-errors.test.tsx`).
   - Feedback: mensaje de error inline (no toast, `role="alert"`). Sin `via` (staff) el ícono `AlertCircle` va en un círculo rojo (`VerifyView.tsx:300-302,308-310`); con `via` (jugador) va suelto, en rojo de token (`text-red-700` / `dark:text-red-300`) y sin círculo (`VerifyView.tsx:377,381-383`), salvo `oauth_cancelled`, que no es una falla: ícono `Info` neutro en `text-muted-foreground` (`VerifyView.tsx:375`).
 - **Validación de datos:** DB/API/Externos: ninguno (la página solo interpreta `searchParams`, no hace fetch; `via` pasa por `parseVia` y cualquier valor distinto de `email`/`google` cuenta como "sin `via`"). UI-sin-reload: no aplica.
 - **Evidencia (path:línea):**
   - `src/app/(auth)/verify/page.tsx` — cascarón async: resuelve `searchParams` y delega en `VerifyView` (la story y los tests montan `VerifyView`).
-  - `src/app/(auth)/verify/VerifyView.tsx:49-53` — `expired: { title: 'Este enlace venció', message: 'Los enlaces de acceso sirven una sola vez y por un rato. Pedí uno nuevo para entrar.', cta: 'Pedir un enlace nuevo' }`.
-  - `src/app/(auth)/verify/VerifyView.tsx:33,311-313,404-406` — sin `via` el error compartido es de staff: `<Link href="/login">Iniciar sesión</Link>`; con `via`: `<Link href="/ingresar">Pedir un enlace nuevo</Link>`.
+  - `src/app/(auth)/verify/VerifyView.tsx:49-53` — `expired: { title: 'Este link venció', message: 'Los links de acceso sirven una sola vez y por un rato. Pedí uno nuevo para entrar.', cta: 'Pedir un link nuevo' }`.
+  - `src/app/(auth)/verify/VerifyView.tsx:33,311-313,404-406` — sin `via` el error compartido es de staff: `<Link href="/login">Iniciar sesión</Link>`; con `via`: `<Link href="/ingresar">Pedir un link nuevo</Link>`.
   - `src/app/(auth)/verify/VerifyView.tsx:317-325,411-419` — la otra puerta: "¿Sos jugador? Ingresá acá" → `/ingresar` / "¿Sos del complejo? Entrá al panel" → `/login`.
   - `tests/e2e/qa-happy-paths/publico/TG-HP-010.spec.ts` — Caso A (sin `via` → `/login`) y Caso A' (`via=email` → `/ingresar`).
 
@@ -379,7 +366,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 ## GAPS
 
 - **TG-HP-003**: el perfil calcula `today` client-side (`useArtNow`, `Date.now() - 3h`). TG-HP-004 ya no es una vista aparte (la semanal se sacó; es un redirect), así que la comparación de fechas entre dos vistas dejó de aplicar.
-- **TG-HP-010**: no se ubicó una página o mock que dispare el estado `LoadingState` (spinner "Verificando tu enlace…") de forma determinística sin backend real — ese estado solo ocurre en el instante entre el mount y el redirect del callback de Supabase (no hay un query param que lo fuerce, ver `verify/VerifyView.tsx:229-237`: sin `status=success` y sin `error` cae ahí, pero eso es exactamente "ningún param" — se puede navegar a `/verify` a secas para verlo, pero es una vista transitoria real, no un estado controlable por query param como los otros dos).
+- **TG-HP-010**: no se ubicó una página o mock que dispare el estado `LoadingState` (spinner "Verificando tu link…") de forma determinística sin backend real — ese estado solo ocurre en el instante entre el mount y el redirect del callback de Supabase (no hay un query param que lo fuerce, ver `verify/VerifyView.tsx:229-237`: sin `status=success` y sin `error` cae ahí, pero eso es exactamente "ningún param" — se puede navegar a `/verify` a secas para verlo, pero es una vista transitoria real, no un estado controlable por query param como los otros dos).
 - No se redactó ningún caso para `/reservar` (formulario de reserva, checkout con/sin seña) — está fuera de los 10 IDs pedidos (TG-HP-001 a TG-HP-010 son estrictamente los listados en el contrato); si el bloque de reserva/checkout es un lote aparte, no está cubierto acá.
 
 
@@ -402,30 +389,30 @@ Fixtures usados en todos los casos (ver contrato):
 - **Prerrequisitos:** Sin sesión (cookies limpias). Jugador con email nuevo (no existe fila en `players`). Slot libre en tenant Demo (cancha `...010`, cualquier fecha/hora dentro de `booking_advance_days`).
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/e2e-complejo-demo/reservar?court=00000000-0000-4000-8000-000000000010&date=<YYYY-MM-DD>&time=<HH:MM>&dur=60` (URL armada por la grilla pública; para el caso de test se puede navegar directo).
-  2. Ver h1 `"Confirmá tu reserva"` y el resumen. Como no hay sesión de jugador, el botón de acción (`"Reservar"`, o `"Pagar seña"` si el complejo cobra seña) abre el diálogo de ingreso `LoginGate` (un modal oscuro con título `"Entrá para reservar"`; en el celular sube desde abajo).
-  3. Rellenar solo `Email` (`name="email"`, type=email) con `"e2e-player@turnogol.test"`. El ingreso no pide nombre ni apellido. El jugador nuevo los carga después de entrar, en la pantalla de confirmar (paso 9, desde el 2026-12-04).
+  2. Ver h1 `"Confirmá tu reserva"` y el resumen. Como no hay sesión de jugador, no hay botón de reservar: debajo del resumen, en la misma pantalla, está el panel de ingreso (`LoginPanel`, título `"Entrá para reservar"`).
+  3. Rellenar solo `Email` (`name="email"`, type=email) con un email que no exista (p. ej. `"jugador-nuevo@turnogol.test"`). El ingreso no pide nombre ni apellido. El jugador nuevo los carga después de entrar, en la pantalla de confirmar (paso 9, desde el 2026-12-04).
   4. No hay casilla de +18: debajo de los botones dice `"Al continuar declarás que sos mayor de 18 años y aceptás los Términos y condiciones"`, con el link a `/terminos`. Tocar el botón es la declaración; el form manda `terms=on` en un campo oculto y el servidor lo exige y lo registra.
   5. Click en el botón `"Continuar con mi email"` (`LoginGate.tsx`).
-  6. Esperar el estado `sent`: título `"Revisá tu email"` (con foco) y texto `"Te mandamos un enlace a <email>."` + `"Cuando lo toques, volvés a esta pantalla para terminar tu reserva."` (complejo sin seña; con seña dice `"…volvés a esta pantalla con tu cuenta y ahí pagás la seña."`), con "Reenviar enlace" y "Usar otro email" (LoginGate.tsx).
-  7. Abrir Inbucket (`http://127.0.0.1:54324`, helper `tests/e2e/_helpers/inbucket.ts`), abrir el mensaje enviado a `e2e-player@turnogol.test`, click en el link del magic link (apunta a `/api/auth/callback?token_hash=...&type=email&next=/e2e-complejo-demo/reservar?...%26booking_intent%3D<vínculo firmado>`).
+  6. Esperar el estado `sent`: título `"Revisá tu email"` (con foco) y texto `"Te mandamos un link a <email>."` + `"Cuando lo toques, volvés a esta pantalla para terminar tu reserva."` (complejo sin seña; con seña dice `"…volvés a esta pantalla con tu cuenta y ahí pagás la seña."`), con "¿No llegó? Revisá la carpeta de Spam o que el email esté bien escrito.", el reenvío y "Usar otro email" (LoginGate.tsx).
+  7. Abrir Inbucket (`http://127.0.0.1:54324`, helper `tests/e2e/_helpers/inbucket.ts`), abrir el mensaje enviado a ese email, click en el link del magic link (apunta a `/api/auth/callback?token_hash=...&type=email&next=/e2e-complejo-demo/reservar?...%26booking_intent%3D<vínculo firmado>`).
   8. El callback (`src/app/api/auth/callback/route.ts`) verifica el OTP, crea el jugador si no existe y, como `next` es una reserva (`isBookingPath`), redirige directo a `next`, sin `/verify` (desde el PR 2.3b2).
   9. En `/e2e-complejo-demo/reservar?...` con sesión, el jugador nuevo no tiene apellido: arriba del botón aparece "¿A nombre de quién reservás?" con `Nombre o apodo` y `Apellido` (obligatorios) y `Teléfono (opcional)`, y la reserva NO se confirma sola. Completar `Tano` / `Prueba` y deslizar (con mouse, un clic) `"Reservar"`. Un jugador que ya tiene apellido no ve los campos: la page verifica el vínculo (`src/shared/security/booking-intent.ts`: firma, mismo email, mismo turno, 60 min) y, sin seña, `AutoConfirm` envía el form una sola vez ("Confirmando tu reserva…").
   10. Aterriza en `/reserva/<id>/exito` con "¡Reserva confirmada!" (redirect con `replace`). Si el nombre no es válido vuelve con el aviso "Revisá tu nombre y tu apellido…". Si el vínculo no vale, queda la pantalla normal con "Tocá Reservar (o Pagar seña) para terminar." y el botón.
 - **Comportamiento de componentes:**
   - Loading: `SubmitButton` del email deshabilitado mientras corre la action, con `"Enviando…"` (`LoginGate.tsx`).
   - Anti-doble-submit: el mismo `SubmitButton`; estado en dos `useActionState`, email y Google (`LoginGate.tsx`).
-  - Feedback: no hay toast — la propia `GateState` cambia a `{status:'sent'}` y re-renderiza el diálogo con "Revisá tu email" en el lugar (`LoginGate.tsx`); luego redirect real vía `NextResponse.redirect` del callback directo a la reserva y envío automático del form (`AutoConfirm`) (antes: auto-redirect client-side de `/verify`, SuccessRedirect.tsx:22-24).
+  - Feedback: no hay toast — la propia `GateState` cambia a `{status:'sent'}` y el panel muestra "Revisá tu email" en el lugar (`LoginGate.tsx`); luego redirect real vía `NextResponse.redirect` del callback directo a la reserva y envío automático del form (`AutoConfirm`) (antes: auto-redirect client-side de `/verify`, SuccessRedirect.tsx:22-24).
 - **Validación de datos:**
-  - DB: fila nueva en `players` (email lower-cased, `first_name`/`last_name` los que cargó en el paso 9, `agreed_to_terms_at=NOW()`, `terms_version`) — `INSERT INTO players ... ON CONFLICT (email) DO UPDATE` (src/modules/players/player.service.ts:24,52-63).
-  - API/Action: `sendPlayerMagicLink` (src/app/(public)/[slug]/reservar/actions.ts:75) → `{status:'sent'}` en éxito (actions.ts:123). `GET /api/auth/callback` → 302 directo a `next` (la reserva).
-  - Externos: Resend envía el magic link vía `supabase.auth.signInWithOtp` (src/modules/auth/auth.service.ts:27-39) — visible en Inbucket `:54324`, `user_metadata` lleva `is_player`, `first_name`, `last_name`, `agreed_terms`, `terms_version` (auth.service.ts:31-37).
+  - DB: fila nueva en `players` (email lower-cased, `first_name`/`last_name` los que cargó en el paso 9, `agreed_to_terms_at=NOW()`, `terms_version`) — `INSERT INTO players ... ON CONFLICT (email) DO UPDATE` (`getOrCreatePlayer`, src/modules/players/player.service.ts).
+  - API/Action: `sendPlayerMagicLink` (src/app/(public)/[slug]/reservar/actions.ts) → `{status:'sent'}` en éxito. `GET /api/auth/callback` → 302 directo a `next` (la reserva).
+  - Externos: Resend envía el magic link vía `supabase.auth.signInWithOtp` (`signInWithPlayerMagicLink`, src/modules/auth/auth.service.ts) — visible en Inbucket `:54324`, `user_metadata` lleva `is_player`, `first_name`, `last_name`, `agreed_terms`, `terms_version`.
   - UI-sin-reload: no aplica (son navegaciones reales / redirects de servidor, no revalidatePath).
 - **Evidencia (path:línea):**
-  - `src/app/(public)/[slug]/reservar/components/CheckoutFlow.tsx` — el mismo botón: `ConfirmBookingButton` con sesión, abre `LoginGate` sin ella.
-  - `src/app/(public)/[slug]/reservar/components/LoginGate.tsx` — copy exacto del modal, la frase del +18 y el estado "sent".
-  - `src/app/(public)/[slug]/reservar/actions.ts:75-124` — `sendPlayerMagicLink`.
+  - `src/app/(public)/[slug]/reservar/components/CheckoutFlow.tsx` — `ConfirmBookingButton` con sesión; sin ella, `LoginPanel` dentro de la pantalla.
+  - `src/app/(public)/[slug]/reservar/components/LoginGate.tsx` — copy exacto del panel, la frase del +18 y el estado "sent".
+  - `src/app/(public)/[slug]/reservar/actions.ts` — `sendPlayerMagicLink`.
   - `src/app/api/auth/callback/route.ts` — verifyOtp + `getOrCreatePlayer` + redirect directo a la reserva (`isBookingPath`).
-  - `src/modules/players/player.service.ts:24-65` — `getOrCreatePlayer` (INSERT/UPDATE de `players`).
+  - `src/modules/players/player.service.ts` — `getOrCreatePlayer` (INSERT/UPDATE de `players`).
   - `src/app/(auth)/verify/SuccessRedirect.tsx:5,22-24,35-37` — auto-redirect 5s.
 
 ---
@@ -435,29 +422,29 @@ Fixtures usados en todos los casos (ver contrato):
 - **Prerrequisitos:** Sin sesión activa (expirada/cerrada). Jugador ya existe en `players` (`e2e-player@turnogol.test`, `player_id=...020`).
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/ingresar`.
-  2. Ver h1 `"Accedé a tu cuenta"` (`src/app/(auth)/ingresar/IngresarForm.tsx`; título en negra itálica con `AUTH_TITLE` y el tramo "cuenta" en degradé esmeralda (`AUTH_ACCENT_STYLE`), sobre el marco oscuro de `PortalAuthFrame`). Primero va "Continuar con Google" y después el form de email; en el navegador interno de una app (Instagram, Facebook, TikTok, LinkedIn, LINE, Snapchat, Pinterest o cualquier WebView de Android) va primero el email y después un "Continuar con Google" que pide abrir la página en el navegador del teléfono y, si no se abrió, manda al email (`InAppBrowserNotice`), porque Google rechaza los WebViews (`page.tsx:10` lee el User-Agent con `isInAppBrowser`, `src/lib/in-app-browser.ts`).
+  2. Ver h1 `"Entrá a tu cuenta"` (`src/app/(auth)/ingresar/IngresarForm.tsx`). Primero va "Continuar con Google" y después el form de email; en el navegador interno de una app (Instagram, Facebook, TikTok, LinkedIn, LINE, Snapchat, Pinterest o cualquier WebView de Android) va primero el email y después un "Continuar con Google" que pide abrir la página en el navegador del teléfono y, si no se abrió, manda al email (`InAppBrowserNotice`), porque Google rechaza los WebViews (`page.tsx:10` lee el User-Agent con `isInAppBrowser`, `src/lib/in-app-browser.ts`).
   3. Rellenar el input `id="email"` `name="email"` con `"e2e-player@turnogol.test"`.
-  4. Click en el botón `"Mandame el enlace"` (IngresarForm.tsx:266-268).
-  5. Esperar el estado `sent`: h1 `"Revisá tu email"`, texto `"Si <email> tiene cuenta, te enviamos un enlace para entrar."` (IngresarForm.tsx:353-356; la action contesta `sent` aunque ese email no tenga cuenta, por eso el texto no afirma que el mail salió), botón `"Reenviar en 60 s"` deshabilitado, `"Usar otro email"` y, abajo, el bloque de primera vez, con el link a `/explorar` (IngresarForm.tsx:366-389).
+  4. Click en el botón `"Mandame el link"` (debajo del campo: "Sin contraseña: te mandamos un link para entrar.").
+  5. Esperar el estado `sent`: h1 `"Revisá tu email"`, texto `"Si <email> tiene cuenta, te mandamos un link para entrar."` (la action contesta `sent` aunque ese email no tenga cuenta, por eso el texto no afirma que el mail salió), el reenvío con espera, `"Usar otro email"` y, abajo, el bloque de primera vez, con el link a `/explorar`.
   6. Abrir Inbucket `:54324`, abrir el mail a `e2e-player@turnogol.test`, click en el link.
-  7. Callback (`route.ts:228-231` verifyOtp; `route.ts:262,279-283` rama `isPlayer` → `provisionPlayerAndRedirect`, `route.ts:62-148`) reconoce `is_player=true` (ya en `app_metadata`/`user_metadata` de logins previos), NO reescribe `agreed_terms` (no se le pasa perfil — `signInWithExistingPlayerMagicLink`, actions.ts:47) y, con el consentimiento ya resuelto, redirige a `/verify?status=success&next=/mis-reservas&intent=login` (`route.ts:146-147`; default `next` si no vino uno, actions.ts:45: `sanitizeNext(..., '/mis-reservas')`). Un jugador sin consentimiento pasa antes por `/aceptar-terminos` (`route.ts:140-144`).
+  7. Callback (`src/app/api/auth/callback/route.ts`: `verifyOtp`, rama `isPlayer` → `provisionPlayerAndRedirect`) reconoce `is_player=true` (ya en `app_metadata`/`user_metadata` de logins previos), NO reescribe `agreed_terms` (no se le pasa perfil — `signInWithExistingPlayerMagicLink`) y, con el consentimiento ya resuelto, redirige a `/verify?status=success&next=/mis-reservas&intent=login` (default `next` si no vino uno, en `playerLoginAction`: `sanitizeNext(..., '/mis-reservas')`). Un jugador sin consentimiento pasa antes por `/aceptar-terminos`, salvo que ya tuviera cuenta y vaya a `/mis-reservas` (ver y cancelar reservas es libre).
   8. En `/verify` ver h1 `"¡Listo!"`, subtítulo `"Iniciaste sesión correctamente."`, botón `"Ir a mis reservas"` (verify/VerifyView.tsx:127-131,335-358). Auto-redirect a los 5s o click manual.
   9. Aterriza en `/mis-reservas` con sesión de jugador activa.
 - **Comportamiento de componentes:**
   - Loading: `SubmitButton` deshabilitado vía `useFormStatus().pending`, texto `"Enviando…"` + spinner (IngresarForm.tsx:266; submit-button.tsx:28-39).
   - Anti-doble-submit: `disabled={pending || disabled}` (submit-button.tsx:37); cubierto por `tests/unit/ingresar-resend.test.tsx`.
-  - Feedback: `useActionState` cambia el card in-place a estado `sent` (IngresarForm.tsx:202-205,219-231 → `SentPanel`, 323-392); no hay toast. "Reenviar" corre la misma action y espera 60 s después de cada respuesta del servidor, medidos contra el reloj y no contando ticks (`ResendForm`, IngresarForm.tsx:394-450); al reenviar avisa "Listo: si ese email tiene cuenta, te llega otro enlace. Usá el del último correo." (IngresarForm.tsx:443-447).
-  - Sin conexión: la action rechaza y `callLogin` lo atrapa (IngresarForm.tsx:81-110): "No pudimos enviar el enlace. Revisá tu conexión e intentá de nuevo.", con el email conservado; un corte de red deja un breadcrumb de Sentry y no un evento, y cualquier otro rechazo va a `captureException`. Una pestaña de antes de un deploy (`UnrecognizedActionError`) pide "La página quedó desactualizada. Recargala y probá de nuevo.", y un `redirect()` de la action se re-lanza (`unstable_rethrow`). Sin esto la página caía en `(auth)/error.tsx`.
+  - Feedback: `useActionState` cambia el card in-place a estado `sent` (IngresarForm.tsx:202-205,219-231 → `SentPanel`, 323-392); no hay toast. "Reenviar" corre la misma action y espera 60 s después de cada respuesta del servidor, medidos contra el reloj y no contando ticks (`ResendForm`, IngresarForm.tsx:394-450); al reenviar avisa "Listo: si ese email tiene cuenta, te mandamos otro link. Usá el del último mail.".
+  - Sin conexión: la action rechaza y `callMailAction` lo atrapa (`src/components/world/MagicLinkSent.tsx`): "No pudimos mandar el link. Fijate tu conexión y probá de nuevo.", con el email conservado; un corte de red deja un breadcrumb de Sentry y no un evento, y cualquier otro rechazo va a `captureException`. Una pestaña de antes de un deploy (`UnrecognizedActionError`) pide "La página quedó desactualizada. Recargala y probá de nuevo.", y un `redirect()` de la action se re-lanza (`unstable_rethrow`). Sin esto la página caía en `(auth)/error.tsx`.
 - **Validación de datos:**
-  - DB: NO inserta jugador nuevo — `getOrCreatePlayer` toma la rama `existing.length>0` y solo actualiza `last_login_at` (player.service.ts:40,50).
-  - API/Action: `playerLoginAction` (src/app/(auth)/ingresar/actions.ts:25) → `{status:'sent', email}` (actions.ts:55).
-  - Externos: Resend vía `signInWithExistingPlayerMagicLink` (auth.service.ts:85-111) — visible en Inbucket.
+  - DB: NO inserta jugador nuevo — `getOrCreatePlayer` toma la rama `existing.length>0` y solo actualiza `last_login_at`.
+  - API/Action: `playerLoginAction` (src/app/(auth)/ingresar/actions.ts) → `{status:'sent', email}`.
+  - Externos: Resend vía `signInWithExistingPlayerMagicLink` (src/modules/auth/auth.service.ts) — visible en Inbucket.
   - UI-sin-reload: no aplica (navegación real).
 - **Evidencia (path:línea):**
   - `src/app/(auth)/ingresar/page.tsx:14-18` — `IngresarForm action={playerLoginAction}`.
   - `src/app/(auth)/ingresar/IngresarForm.tsx:266-268,292,353-356,366-389` — copy exacto.
-  - `src/app/(auth)/ingresar/actions.ts:25-56` — `playerLoginAction`, `next` default `/mis-reservas` (línea 45).
-  - `src/app/api/auth/callback/route.ts:279-283` — misma rama `isPlayer` que TG-HP-101, sin perfil nuevo; `route.ts:62-148` (`provisionPlayerAndRedirect`).
+  - `src/app/(auth)/ingresar/actions.ts` — `playerLoginAction`, `next` default `/mis-reservas`.
+  - `src/app/api/auth/callback/route.ts` — misma rama `isPlayer` que TG-HP-101, sin perfil nuevo (`provisionPlayerAndRedirect`).
   - `src/lib/auth-success.ts` — `isBookingPath`: un `next` que no es una reserva sigue a `/verify` con `intent='login'` (route.ts, `successVerifyPath`).
   - `src/app/(auth)/verify/VerifyView.tsx:127-131` — copy `intent='login'`.
 
@@ -468,26 +455,27 @@ Fixtures usados en todos los casos (ver contrato):
 - **Prerrequisitos:** Sesión de jugador activa (`e2e-player@turnogol.test`). Tenant Demo (`e2e-complejo-demo`, `requires_deposit:false`). Slot libre cancha `...010`.
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/e2e-complejo-demo/reservar?court=00000000-0000-4000-8000-000000000010&date=<YYYY-MM-DD>&time=<HH:MM>&dur=60`.
-  2. Ver h1 `"Confirmá tu reserva"` (con "reserva" en `.hero-accent-text`).
+  2. Ver h1 `"Confirmá tu reserva"`.
   3. Ver `BookingSummary` con precio del slot, sin bloque de seña (`depositAmount=0` porque `tenant.requiresDeposit=false`).
   4. Como hay sesión, se renderiza `ConfirmBookingButton` con el rótulo `"Reservar"`. No hay selector "Cómo pagás" (`PaymentMethodSelector` se eliminó): la reserva sin seña se crea sin método presencial. Debajo del botón, la regla de cancelación (`"Podés cancelar desde Mis reservas."`).
   5. Click en el botón `"Reservar"` (texto condicional `withDeposit ? 'Pagar seña' : 'Reservar'`, `CheckoutFlow.tsx`).
-  6. `createBookingAndCheckout` inserta el booking con `status:'confirmed'` de una (booking.service.ts:433,436: `withDeposit` es `false`) y redirige a `/reserva/<bookingId>/exito` (reservar/actions.ts:169-170).
+  6. `createBookingAndCheckout` inserta el booking con `status:'confirmed'` de una (`createBookingWithCheckout`, booking.checkout.ts: `withDeposit` es `false`) y redirige a `/reserva/<bookingId>/exito` (`createBookingAndCheckout`, reservar/actions.ts).
   7. En `/reserva/<id>/exito` ver h1 `"¡Reserva confirmada!"` (BookingSuccessCard.tsx), el pase del turno (`SuccessTicket`) con el talón `"Turno a tu nombre"` y `"Pagás en el complejo"` (depositStatus='not_required'), "Cómo llegar" en el renglón de la dirección y la acción principal `"Avisarle al grupo"` (link `https://wa.me/?text=…`, sin montos). No hay código de reserva ni `"Descargar comprobante"` (sacados el 2026-11-19), ni calendario, ni "Ver mis reservas", ni mapa (rediseño del 2026-12-11).
 - **Comportamiento de componentes:**
-  - Loading: `SubmitButton` de ConfirmBookingButton deshabilitado mientras corre la action, con `"Procesando…"` (ConfirmBookingButton.tsx:51).
-  - Anti-doble-submit: el mismo `SubmitButton` (ConfirmBookingButton.tsx:51).
-  - Feedback: no hay toast; es un `redirect()` real de servidor (Server Action `createBookingAndCheckout` sin retorno, actions.ts:92,200).
+  - Loading: el deslizable de `ConfirmBookingButton` (`SlideToConfirm`) muestra `"Procesando…"` mientras corre la action.
+  - Anti-doble-submit: el mismo deslizable queda trabado desde que se suelta al final (con `AutoConfirm` enviando, deshabilitado).
+  - Feedback: no hay toast; es un `redirect()` real de servidor (Server Action `createBookingAndCheckout` sin retorno).
 - **Validación de datos:**
-  - DB: `bookings.status='confirmed'`, `deposit_status='not_required'`, `deposit_amount=0`, `payment_method` = `cash`/`transfer` si el jugador lo eligió (booking.service.ts:433,436-437).
-  - API/Action: `createBookingAndCheckout` (src/app/(public)/[slug]/reservar/actions.ts:92) → sin 200/201 JSON (Server Action con `redirect()`), pero commitea la tx y redirige 303 a `/reserva/<id>/exito`.
+  - DB: `bookings.status='confirmed'`, `deposit_status='not_required'`, `deposit_amount=0`, `payment_method` NULL (solo un link viejo con `?pay=cash` o `?pay=transfer` lo carga) (`createOnlineBooking`, src/modules/bookings/booking.service.ts).
+  - API/Action: `createBookingAndCheckout` (src/app/(public)/[slug]/reservar/actions.ts) → sin 200/201 JSON (Server Action con `redirect()`), pero commitea la tx y redirige 303 a `/reserva/<id>/exito`.
   - Externos: sin MP (no hay `mpAccessToken` requerido en esta rama).
   - UI-sin-reload: no aplica — navegación real vía `redirect()`.
 - **Evidencia (path:línea):**
-  - `src/app/(public)/[slug]/reservar/page.tsx:67-70,75-81,101,118-131` — h1, cálculo de `depositAmount=0`, `payMethods`, render `ConfirmBookingButton`.
-  - `src/app/(public)/[slug]/reservar/components/ConfirmBookingButton.tsx:45-53` — barra fija y label del botón.
-  - `src/app/(public)/[slug]/reservar/actions.ts:92,138,169-170` — `withDeposit` false → `status:'confirmed'` → redirect a `/exito`.
-  - `src/modules/bookings/booking.service.ts:415-437` — inserción `status: withDeposit ? 'pending_payment' : 'confirmed'`.
+  - `src/app/(public)/[slug]/reservar/page.tsx` — h1, cálculo de `depositAmount=0`, `payMethods`, render `ConfirmBookingButton`.
+  - `src/app/(public)/[slug]/reservar/components/ConfirmBookingButton.tsx` — el form y el deslizable (`SlideToConfirm`; con mouse, un clic) con su rótulo.
+  - `src/modules/bookings/booking.checkout.ts` — `createBookingWithCheckout`: decide `withDeposit`; si es `false`, devuelve `kind:'confirmed'`.
+  - `src/app/(public)/[slug]/reservar/actions.ts` — `createBookingAndCheckout`: redirect a `/exito`.
+  - `src/modules/bookings/booking.service.ts` — `createOnlineBooking`, inserción `status: withDeposit ? 'pending_payment' : 'confirmed'`.
   - `src/app/reserva/[bookingId]/exito/BookingSuccessCard.tsx` — h1, resumen con la fila "Pagás en el complejo" y "Avisarle al grupo".
 
 ---
@@ -497,30 +485,31 @@ Fixtures usados en todos los casos (ver contrato):
 - **Prerrequisitos:** Sesión de jugador activa. Tenant Seña (`e2e-complejo-sena`, `requires_deposit:true` 50%, `mp_access_token='mock-mp-token'`). Slot libre cancha `...031`. `MP_MOCK_MODE=1`.
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/e2e-complejo-sena/reservar?court=00000000-0000-4000-8000-000000000031&date=<YYYY-MM-DD>&time=<HH:MM>&dur=60`.
-  2. Ver h1 `"Confirmá tu reserva"` y `BookingSummary` con seña calculada (`depositAmount = round(price*50/100)`, page.tsx:68-70).
+  2. Ver h1 `"Confirmá tu reserva"` y `BookingSummary` con seña calculada (`depositAmount = round(price*50/100)`, `reservar/page.tsx`).
   3. No hay selector de cómo se paga: con seña el único camino es MercadoPago. Debajo del botón, la regla de cancelación del complejo.
   4. Click en el botón `"Pagar seña · $ <monto>"` (`"Pagar seña"` a secas si el complejo oculta precios; `CheckoutFlow.tsx`).
-  5. `createBookingAndCheckout` inserta `status:'pending_payment'`, `deposit_status:'pending'` (booking.service.ts:433,436), llama `createDepositPayment` y redirige al `initPoint` de MP (reservar/actions.ts:169-179) → en mock, aterriza en `/mock-mp/checkout?booking=<id>&pref=...`.
+  5. `createBookingAndCheckout` inserta `status:'pending_payment'`, `deposit_status:'pending'` (`createOnlineBooking`), llama `createDepositPayment` (desde `createBookingWithCheckout`, booking.checkout.ts) y la action redirige al `initPoint` de MP → en mock, aterriza en `/mock-mp/checkout?booking=<id>&pref=...`.
   6. En el mock, ver banner `"Entorno de prueba (MOCK)"` y h1 `"Pago de seña"` (MockCheckoutView.tsx:35-45), con el resumen (complejo/cancha/fecha/horario/seña).
   7. Click en `"Pagar (aprobado)"` (MockCheckoutView.tsx:80-86).
-  8. `mockPay` dispara el webhook interno a `/api/webhooks/mercadopago` con `type:'payment', status implícito approved` y redirige a `/reserva/<id>/exito` (mock-mp/checkout/actions.ts:43-98).
+  8. `mockPay` dispara el webhook interno a `/api/webhooks/mercadopago` con `type:'payment', status implícito approved` y redirige a `/reserva/<id>/exito` (`mockPay`, mock-mp/checkout/actions.ts).
   9. En `/reserva/<id>/exito`, si el webhook ya procesó, ver directo `BookingSuccessCard` con h1 `"¡Reserva confirmada!"` y, en el talón del pase, `"Seña pagada"` y `"Pagás en el complejo"` con sus montos (o la línea `"Seña pagada. El resto lo abonás en el complejo."` si el complejo oculta los precios); si aún no, se monta `PaymentStatusWatcher` ("Confirmando tu pago…") que, al llegar a `status='confirmed'` vía polling, hace `router.refresh()` (ya está en `/exito`) y la page vuelve a leer la reserva y muestra la tarjeta (exito/page.tsx; PaymentStatusWatcher.tsx).
 - **Comportamiento de componentes:**
-  - Loading: mismo `SubmitButton` de ConfirmBookingButton con `"Procesando…"` (ConfirmBookingButton.tsx:51).
-  - Anti-doble-submit: el mismo `SubmitButton` (ConfirmBookingButton.tsx:51); en el mock checkout no hay `useFormStatus` (los 3 botones son `formAction` distintos del mismo `<form>`, MockCheckoutView.tsx:76-105 — sin estado pending visible).
+  - Loading: el mismo deslizable de `ConfirmBookingButton` (`SlideToConfirm`) con `"Procesando…"`.
+  - Anti-doble-submit: el mismo deslizable queda trabado mientras envía; en el mock checkout no hay `useFormStatus` (los 3 botones son `formAction` distintos del mismo `<form>`, MockCheckoutView.tsx:76-105 — sin estado pending visible).
   - Feedback: sin toast; redirect real del webhook mock a `/exito`, y `PaymentStatusWatcher` hace polling a `/api/player/bookings/<id>/status` cada 3s con backoff hasta 30s y, al detectar `status==='confirmed'`, pide a la page que se vuelva a leer (`router.refresh()`; si estuviera en `/pendiente`, `router.replace` a `/exito`). Una sola navegación (`navigatedRef`).
 - **Validación de datos:**
-  - DB: `bookings.status='confirmed'`, `deposit_status='paid'` (transitionFromPendingPayment, booking.concurrency.ts:33-35), 1 fila en `payments` con `status='approved'` (`upsertPaymentRow`, payment.service.ts:294).
-  - API/Action: `createBookingAndCheckout` (actions.ts:92) → redirect a MP/mock; webhook `POST /api/webhooks/mercadopago` procesado inline en mock (`dispatchPaymentInfo`, payment.service.ts:219-241 rama `info.status==='approved'` → `handleApproved`, línea 280).
-  - Externos: MP mock — `buildMockPaymentId`/`buildMockEventId` (mock-mp/checkout/actions.ts:7,52-56); Resend encola `booking_confirmed` a `notifications` y lo despacha (`enqueueNotification`, payment.service.ts:339-357; tabla `notifications`, src/modules/notifications/notification.service.ts:2,50).
-  - UI-sin-reload: no aplica en `/exito` (SSR + polling propio, no `revalidatePath`); `router.refresh()` no se usa en este flujo.
+  - DB: `bookings.status='confirmed'`, `deposit_status='paid'` (`transitionFromPendingPayment`, booking.concurrency.ts), 1 fila en `payments` con `status='approved'` (`upsertPaymentRow`, payment.service.ts).
+  - API/Action: `createBookingAndCheckout` (reservar/actions.ts) → redirect a MP/mock; webhook `POST /api/webhooks/mercadopago` procesado inline en mock (`dispatchPaymentInfo` en payment.service.ts, rama `info.status==='approved'` → `handleApproved`).
+  - Externos: MP mock — `buildMockPaymentId`/`buildMockEventId` (mock-mp/checkout/actions.ts); Resend encola `booking_confirmed` a `notifications` y lo despacha (`enqueueNotification` desde `handleApproved`; tabla `notifications`, src/modules/notifications/notification.service.ts).
+  - UI-sin-reload: en `/exito` no hay `revalidatePath`; si el webhook todavía no llegó, el watcher hace polling y llama a `router.refresh()`.
 - **Evidencia (path:línea):**
   - `src/app/(public)/[slug]/reservar/page.tsx` — cálculo de seña y `CheckoutFlow` con `withDeposit`.
-  - `src/app/(public)/[slug]/reservar/actions.ts:169,172-179` — rama `pending_payment` → `createDepositPayment` → redirect a `initPoint`.
+  - `src/modules/bookings/booking.checkout.ts` — `createBookingWithCheckout`: rama `pending_payment` → `createDepositPayment` → `kind:'checkout'`.
+  - `src/app/(public)/[slug]/reservar/actions.ts` — `createBookingAndCheckout`: redirect a `initPoint`.
   - `src/app/mock-mp/checkout/MockCheckoutView.tsx:35-45,80-86` — banner mock, h1, botón aprobado.
-  - `src/app/mock-mp/checkout/actions.ts:43-98` — `mockPay` webhook + redirect a `/exito`.
-  - `src/modules/payments/payment.service.ts:224-241,280-315` — `dispatchPaymentInfo`/`handleApproved`, `upsertPaymentRow` status `approved`.
-  - `src/modules/bookings/booking.concurrency.ts:21-57` — `transitionFromPendingPayment('confirmed')` seta `depositStatus:'paid'`.
+  - `src/app/mock-mp/checkout/actions.ts` — `mockPay` webhook + redirect a `/exito`.
+  - `src/modules/payments/payment.service.ts` — `dispatchPaymentInfo`/`handleApproved`, `upsertPaymentRow` status `approved`.
+  - `src/modules/bookings/booking.concurrency.ts` — `transitionFromPendingPayment('confirmed')` seta `depositStatus:'paid'`.
   - `src/app/reserva/[bookingId]/exito/BookingSuccessCard.tsx` — resumen con seña pagada y resto.
   - `src/components/booking/PaymentStatusWatcher.tsx` — polling + navegación a `/exito` al confirmarse.
 
@@ -530,33 +519,18 @@ Fixtures usados en todos los casos (ver contrato):
 - **Rol:** Jugador
 - **Prerrequisitos:** Igual a TG-HP-104 hasta llegar a `/mock-mp/checkout`.
 - **Flujo de navegación (UI steps):**
-  1. En `/mock-mp/checkout?booking=<id>`, click en `"Pago rechazado"` (MockCheckoutView.tsx:89-95).
-  2. `mockReject` dispara el webhook con `status` rechazado (`buildMockPaymentId('rejected', bookingId)`, actions.ts:110-114) y redirige a `/reserva/<id>/error` (actions.ts:143).
-  3. En `/reserva/<id>/error`, ver h1 `"El pago no se procesó"` (sin punto final), texto `"El pago fue rechazado o cancelado."`, `"Tu turno sigue guardado por poco tiempo. Podés intentar de nuevo con otro medio de pago."` y una línea con el turno guardado (día, hora y cancha), sin cuenta regresiva (BookingErrorCard.tsx).
-  4. Dentro de la ventana de hold (`DEFAULT_EXPIRY_SECONDS`=360s desde `created_at`, solo con `status='pending_payment'` y con más de 90 s por delante, `holdAllowsRetry`), el botón visible es `"Reintentar pago"` (BookingErrorCard.tsx; `withinWindow`, error/page.tsx). Con 90 s o menos, la preferencia nueva se comería el margen de 60 s del webhook (con menos de 30 s, sobreviviría al hold): ni la página ofrece reintentar ni la action abre la preferencia.
-  5. Esperar (o simular con reloj adelantado en test) a que pasen los ~6 minutos sin reintentar: el worker/cron de expiración transiciona el booking a `expired` (expire-pending-booking.worker.ts:19-38 → `expirePendingBookingWithPolicy`, booking.expiry.ts:134-283) y libera el slot.
-  6. Volviendo a cargar `/reserva/<id>/error` después de expirar, `withinWindow` es `false` → se lee `"El pago no se completó a tiempo y el turno ya no está guardado."` y el CTA cambia a `"Reservar de nuevo"`, que linkea a la ficha del complejo en el día de la reserva (`/e2e-complejo-sena?date=<YYYY-MM-DD>`, BookingErrorCard.tsx).
-- **Comportamiento de componentes:**
-  - Loading: no hay spinner en `/error` (server component estático); el form de reintento es un submit normal sin `useFormStatus` visible en `BookingErrorCard`.
-  - Anti-doble-submit: el botón de reintento es un `SubmitButton` (deshabilitado mientras corre la action, "Reintentando…", BookingErrorCard.tsx).
-  - Feedback: sin toast; todo son `redirect()`/navegación real de servidor.
+  1. En `/mock-mp/checkout?booking=<id>`, click en `"Pago rechazado"`.
+  2. `mockReject` dispara el webhook rechazado y redirige a `/reserva/<id>/error`.
+  3. Con hold vigente: h1 `"El pago no se aprobó"`, el turno, `"Tu turno sigue reservado hasta las HH:MM. Probá de nuevo con otro medio de pago."`, los botones `"Reintentar pago"` y `"Elegir otro turno"` (`BookingErrorCard.tsx`).
+  4. El hold dura `DEFAULT_EXPIRY_SECONDS` (6 min) desde `created_at`; con poco plazo por delante ya no se ofrece reintentar (`holdAllowsRetry`).
+  5. Sin reintentar, el worker de expiración pasa la reserva a `expired` y libera el slot.
+  6. Recargando `/reserva/<id>/error` después: h1 `"Se venció el tiempo para pagar la seña"`, `"El turno se liberó porque el pago no entró a tiempo."` y `"Reservar de nuevo"` (ficha del complejo en ese día).
+- **Comportamiento de componentes:** el reintento es un `SubmitButton` con `"Reintentando…"`.
 - **Validación de datos:**
-  - DB inmediato tras rechazo: `bookings.status` SIGUE `'pending_payment'` (el webhook `rejected` solo hace `upsertPaymentRow(..., 'rejected', tx)`, NO transiciona el booking — payment.service.ts:247-254); fila en `payments` con `status='rejected'`.
-  - DB tras expirar: `bookings.status='expired'` vía `transitionFromPendingPayment(bookingId,'expired',tx)` (booking.service.ts:673-678; booking.concurrency.ts:21-57) y `invalidateCourtDateSlots` libera el slot (booking.concurrency.ts:52).
-  - API/Action: `retryDepositPaymentAction` (reservar/actions.ts:203) — reintento genera nueva preferencia MP; no aplica si se deja expirar.
-  - Externos: webhook mock `POST /api/webhooks/mercadopago` con `type:'payment'`, `data.id` de `buildMockPaymentId('rejected', bookingId)` (mock-mp/checkout/actions.ts:110-127).
-  - UI-sin-reload: no aplica (todas son navegaciones server-driven).
-- **Evidencia (path:línea):**
-  - `src/app/mock-mp/checkout/MockCheckoutView.tsx:89-95` — botón "Pago rechazado".
-  - `src/app/mock-mp/checkout/actions.ts:101-144` — `mockReject`.
-  - `src/app/reserva/[bookingId]/error/page.tsx:44-58` — `withinWindow` con `DEFAULT_EXPIRY_SECONDS`.
-  - `src/app/reserva/[bookingId]/error/BookingErrorCard.tsx` — copy y CTAs condicionales (reintentar, turno liberado, cancelada, ya pasó).
-  - `src/modules/payments/payment.service.ts:247-254` — rama `rejected` no toca `bookings.status`.
-  - `src/shared/jobs/definitions.ts:33` — `DEFAULT_EXPIRY_SECONDS = 6*60`.
-  - `src/shared/jobs/workers/expire-pending-booking.worker.ts:19-38` — consumer + sweep cada 5 min.
-  - `src/modules/bookings/booking.expiry.ts:134-283` — `expirePendingBookingWithPolicy`.
-  - `src/modules/bookings/booking.service.ts:673-678` — `expirePendingBooking` → `transitionFromPendingPayment(...,'expired',...)`.
-  - `src/modules/bookings/booking.concurrency.ts:21-57` — UPDATE condicional `status='expired'` + `invalidateCourtDateSlots`.
+  - Tras el rechazo: `bookings.status` sigue `pending_payment`; fila en `payments` con `status='rejected'`.
+  - Tras expirar: `bookings.status='expired'` y slot libre.
+  - Reintento: `retryDepositPaymentAction` crea una preferencia nueva.
+- **Evidencia:** `src/app/reserva/[bookingId]/error/{page,BookingErrorCard}.tsx`, `src/app/mock-mp/checkout/`, `src/shared/jobs/workers/expire-pending-booking.worker.ts`, `src/modules/bookings/booking.expiry.ts`.
 
 ---
 
@@ -566,10 +540,10 @@ Fixtures usados en todos los casos (ver contrato):
 - **Flujo de navegación (UI steps):**
   1. Navegar (o ser redirigido) a `http://localhost:3000/reserva/<bookingId>/pendiente`.
   2. La page carga el booking server-side y calcula `expiresAt = createdAt + 360s`; monta `PaymentStatusWatcher` con `initialStatus='pending_payment'` (pendiente/page.tsx).
-  3. Ver h1 `"Confirmando tu pago…"` y el texto `"Esto puede tardar unos segundos."`. No hay contador: quien llega ya pasó por MercadoPago (PaymentStatusWatcher.tsx, `PaymentStatusView`).
+  3. Ver h1 `"Confirmando tu pago…"` y el texto `"Esto puede tardar unos segundos."`, sin cuenta regresiva. Si cortó MercadoPago sin pagar y todavía hay plazo, el h1 es `"Esperando tu pago…"` y se ofrece `"Pagar la seña"` con la hora límite (PaymentStatusWatcher.tsx, `PaymentStatusView`).
   4. A los 30s sin resolver, aparece `"¿Tarda? Si se confirma, te llega un email. También lo ves en Mis reservas."` (`showDelayNote`).
   5. El componente hace polling a `GET /api/player/bookings/<id>/status` cada 3s con backoff exponencial hasta 30s (PaymentStatusWatcher.tsx:67-114).
-  6. Cuando el status responde `'confirmed'`, navega a `/reserva/<id>/exito` con `router.replace`; si `expiresAt` se cumple sin transición, pasa a `stalled='expired'` → h1 `"Se acabó el tiempo"` con `"No recibimos la confirmación de MercadoPago a tiempo. En Mis reservas ves si el turno quedó confirmado. Si pagaste y no aparece, escribile al complejo."` y el botón `"Ver mis reservas"`.
+  6. Cuando el status responde `'confirmed'`, navega a `/reserva/<id>/exito` con `router.replace`; si `expiresAt` se cumple sin transición, pasa a `stalled='expired'` → h1 `"Se acabó el tiempo"` con `"No recibimos la confirmación de Mercado Pago a tiempo. En Mis reservas ves si el turno quedó confirmado. Si pagaste y no aparece, escribile al complejo."` y el botón `"Ver mis reservas"`.
 - **Comportamiento de componentes:**
   - Loading: ícono `Loader2` animado (quieto con reduce-motion) mientras `status` no es terminal.
   - Anti-doble-submit: no aplica (no hay form, es polling read-only).
@@ -588,55 +562,31 @@ Fixtures usados en todos los casos (ver contrato):
 
 ## TG-HP-107 — Mis reservas `/mis-reservas` (tabs Próximas/Historial)
 - **Rol:** Jugador
-- **Prerrequisitos:** Sesión activa. Al menos 1 booking con `date >= hoy` (para Próximos) y 1 con `date < hoy` (para Historial), en cualquier tenant vinculado.
+- **Prerrequisitos:** Sesión activa. Al menos 1 turno por jugar y 1 en el historial.
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `http://localhost:3000/mis-reservas`.
-  2. Ver la banda hero (`PlayerHeroBand`, eyebrow "Tu actividad") con el h1 `"Mis reservas"` ("reservas" en `.hero-accent-text`), en La Previa (`(player)/layout.tsx` monta `PortalShell` y `data-portal-fields`; no `PortalWorld`).
-  3. Tab por defecto `"Próximos"` activo (`/mis-reservas?tab=proximos`), dentro de un `<nav aria-label="Tus reservas">` con `aria-current="page"`.
-  4. Click en el tab `"Historial"` (`/mis-reservas?tab=historial`) → navega y refiltra en SQL (`page.tsx`, `tabCond`): Próximos = `confirmed`/`pending_payment` con `date >= hoy` o `ends_at > now()` (un turno en juego pasada la medianoche sigue en Próximos), de la más cercana a la más lejana y con los terminados de hoy al final; Historial, el resto, de la más nueva a la más vieja.
-  5. Cada card es un `<li>` con día ("Hoy", "Mañana" o "vie 13 mar", por el día calendario de `starts_at`), rango `"20:00 a 21:00"`, cancha con formato, complejo, badge (`Confirmada`, `Esperando seña`, `Jugada`, `Cancelada`, `Cancelada (sin reembolso)`, `Ausente`, `Expirada`) y la línea de seña o pago (con precios ocultos, sin monto del turno). La primera de Próximos (la próxima confirmada que no terminó) suma dirección, "Avisarle al grupo" y "Cómo llegar"; las confirmadas abren `/reserva/{id}/exito`.
-  6. Si `bookings.length===0`: empty state con h2 `"Todavía no tenés reservas"` (tab proximos) o `"Historial vacío"` (tab historial) + botón `"Explorar complejos"` (MisReservasView.tsx:172-194).
-- **Comportamiento de componentes:**
-  - Loading: `mis-reservas/loading.tsx` (esqueleto con las alturas de las tarjetas reales); error propio en `mis-reservas/error.tsx`.
-  - Anti-doble-submit: no aplica (navegación por link).
-  - Feedback: ninguno (SSR puro por query param `tab`).
-- **Validación de datos:**
-  - DB: query cruda `bookings JOIN courts JOIN tenants WHERE b.player_id=<playerId>` bajo `withPlayerContext` (page.tsx:54-69), filtrado por `tab` en memoria (líneas 105-107).
-  - API/Action: no aplica (Server Component, sin Server Action de lectura).
-  - Externos: ninguno.
-  - UI-sin-reload: no aplica — cambio de tab es navegación real con nuevo `searchParams.tab`.
-- **Evidencia (path:línea):**
-  - `src/app/(player)/mis-reservas/page.tsx:42-118` — query + filtrado por tab.
-  - `src/app/(player)/mis-reservas/MisReservasView.tsx:66-96,148-194` — labels de estado, h1, tabs, empty states.
+  1. Navegar a `/mis-reservas`: h1 `"Mis reservas"` y, con turnos por delante, "Tenés N turnos por jugar.".
+  2. Pestaña `"Próximos"` activa (`<nav aria-label="Tus reservas">`, `aria-current="page"`).
+  3. Click en `"Historial"` (`?tab=historial`): refiltra en SQL (`listPlayerBookings`).
+  4. Cada tarjeta trae estado (`Confirmada`, `Esperando seña`, `Jugada`, `Cancelada`, `Cancelada (sin reembolso)`, `Ausente`, `Expirada`), día y hora, complejo, cancha y la línea de seña o pago. La próxima confirmada suma dirección, "Avisarle al grupo" y "Cómo llegar" (y "Armar el partido" con RIVAL). Las que esperan seña traen "Pagar la seña" si todavía se puede.
+  5. Vacíos: "No tenés turnos por jugar" o "Todavía no hay turnos en tu historial", con `"Explorar complejos"`.
+- **Validación de datos:** lectura bajo contexto de jugador, paginada en SQL; sin escrituras.
+- **Evidencia:** `src/app/(player)/mis-reservas/{page,MisReservasView,status-visual}.tsx`, `src/modules/bookings/booking.player-list.ts`.
 
 ---
 
 ## TG-HP-108 — Cancelar reserva dentro de plazo → libera slot
 - **Rol:** Jugador
-- **Prerrequisitos:** Sesión activa. Booking propio `status='confirmed'`, con `starts_at` a más de `cancellation_policy.hours_before` (default 24h) en el futuro — para que el resultado sea reembolso si tenía seña.
+- **Prerrequisitos:** Sesión activa. Reserva propia `confirmed` que todavía no terminó. Para que corresponda devolver la seña, cancelar con más anticipación que la que pide el complejo.
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `/mis-reservas` (tab Próximos).
-  2. En la card del booking `confirmed`, click en `"Cancelar"` (CancelBookingButton.tsx:72-78).
-  3. Se abre `ConfirmDialog` con título `"¿Cancelar esta reserva?"`, descripción con cancha/fecha/hora y la consecuencia concreta: `"No hay seña que devolver."` / `"Se te devuelve la seña de <monto>."` / `"Perdés la seña de <monto>."` según `cancellation_outcome` precomputado server-side (CancelBookingButton.tsx:42-46,83-91).
-  4. Opcional: rellenar textarea `id="cancel-reason"` (placeholder `"Ej: no puedo ir, lluvia, equivocación de horario..."`, línea 108).
-  5. Click en `"Sí, cancelar"` (`confirmLabel`, línea 93).
-  6. `cancelMyBookingAction(bookingId, reason)` corre `cancelByPlayer` — booking pasa a `canceled_refunded` (dentro de plazo) y, si tenía seña, se prepara el refund.
-  7. `router.refresh()` tras éxito (CancelBookingButton.tsx:66) refresca la lista in-place: la card ya no muestra el botón `"Cancelar"` (solo visible si `status==='confirmed'`, MisReservasView.tsx:263-273) y el badge pasa a `"Cancelado (con reembolso)"`.
-- **Comportamiento de componentes:**
-  - Loading: `ConfirmDialog` (`@/components/ui/confirm-dialog`) gestiona el pending con `useTransition`; mientras `isPending` el botón `"Sí, cancelar"` muestra `"Procesando…"` (confirm-dialog.tsx:36,41,123).
-  - Anti-doble-submit: botón confirmar `disabled={confirmDisabled}` = `isPending || !phraseOk` (confirm-dialog.tsx:41,119); el botón `"Volver"` también se deshabilita mientras pending (línea 111) y `handleOpenChange` ignora el cierre mientras procesa (línea 44). No es un `<form action>`: `handleConfirm` llama al `onConfirm` inyectado (`CancelBookingButton.tsx:61-68`) dentro de `startTransition` (confirm-dialog.tsx:52-71).
-  - Feedback: sin toast — en error, `role="alert"` inline dentro del dialog con el mensaje devuelto (confirm-dialog.tsx:57-58,103-107); en éxito, el dialog se cierra (`onOpenChange(false)`, línea 62) y `router.refresh()` re-renderiza la lista (CancelBookingButton.tsx:66).
+  1. `/mis-reservas` (Próximos) → `"Cancelar"` en la tarjeta.
+  2. Hoja `"¿Cancelar este turno?"` con el turno y la consecuencia: `"No hay seña que devolver."`, `"El complejo te tiene que devolver la seña de <monto>. Después de cancelar te mostramos cómo pedírsela."` o `"El complejo se queda con la seña de <monto> porque faltan menos de N h."`.
+  3. Elegir el motivo en "¿Por qué cancelás?" (lista cerrada, obligatorio; no hay texto libre).
+  4. Deslizar `"Cancelar turno"` (con mouse, un clic).
+  5. Si hay seña a devolver aparece el diálogo de la devolución; la tarjeta pasa al Historial con "Devolución pendiente".
 - **Validación de datos:**
-  - DB: `bookings.status='canceled_refunded'` (dentro de plazo) o `'canceled_no_refund'` (fuera de plazo), `canceled_by='player'`, `canceled_at`, `canceled_reason`, `deposit_status` pasa a `'refunded'` (seña MP o efectivo/transferencia dentro de plazo) o `'captured'` (fuera de plazo) (booking.cancellation.ts:164-201). Slot liberado vía `invalidateCourtDateSlots(b.court_id, b.date)` (línea 213).
-  - API/Action: `cancelMyBookingAction` (src/app/(player)/mis-reservas/actions.ts:41) → `PlayerBookingActionResult` `{success:true, booking}` (línea 156).
-  - Externos: si había seña MP, `settleRefund` llama a MP después del commit (actions.ts:140-154); email `booking_canceled` encolado dentro de la tx y despachado tras commit (actions.ts:118-134; booking.cancellation.ts:221-241 `templateName:'booking_canceled'`).
-  - UI-sin-reload: confirmado — `revalidatePath('/mis-reservas')` en la Server Action (actions.ts:116) + `router.refresh()` en el cliente (CancelBookingButton.tsx:66).
-- **Evidencia (path:línea):**
-  - `src/app/(player)/mis-reservas/CancelBookingButton.tsx:42-46,61-68,72-78,83-97,99-111` — copy, handler, dialog.
-  - `src/components/ui/confirm-dialog.tsx:36-71,108-124` — `useTransition`, botón "Procesando…", `disabled={confirmDisabled}`.
-  - `src/app/(player)/mis-reservas/actions.ts:41-157` — `cancelMyBookingAction` completa (rate-limit, pre-read RLS, `withTenantContext`, `revalidatePath`, dispatch email, `settleRefund`).
-  - `src/modules/bookings/booking.cancellation.ts:132-252` — `cancelByPlayer` (política horaria, `targetStatus`, `deposit_status`, `invalidateCourtDateSlots`, notificación `booking_canceled`).
-  - `src/app/(player)/mis-reservas/MisReservasView.tsx:263-273` — botón "Cancelar" solo si `status==='confirmed'`.
+  - DB: `bookings.status` = `canceled_refunded` o `canceled_no_refund`, `canceled_by='player'`, motivo en lista cerrada; con seña pagada, `deposit_status='refunded'` (la devolución queda registrada como deuda del complejo, sin llamar a MercadoPago) o `'captured'`. Slot libre.
+  - Action: `cancelMyBookingAction(bookingId, reasonCode)`; el mail se despacha en `after()`.
+- **Evidencia:** `src/app/(player)/mis-reservas/{CancelBookingButton.tsx,actions.ts}`, `src/modules/bookings/{booking.player-cancel,booking.cancellation}.ts`.
 
 ---
 
@@ -644,9 +594,9 @@ Fixtures usados en todos los casos (ver contrato):
 - **Rol:** Jugador
 - **Prerrequisitos:** Sesión activa. Desde el 2.4b la Cuenta es una sola página; `/perfil` redirige a `/configuracion` (con `?tab=datos`, a `#tus-datos`).
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `http://localhost:3000/configuracion`. h1 `"Mi cuenta"`.
-  2. Ver el bloque "Quién sos" (nombre completo, email y la nota `"El email no se puede cambiar."`). No hay control de foto.
-  3. En "Tus datos", rellenar `id="first_name"` (obligatorio), `id="last_name"` (opcional), `PhoneInput` `id="phone"`, `id="preferred_area"` (placeholder `"Ej: Palermo, Villa Crespo"`). El email no es un campo.
+  1. Navegar a `http://localhost:3000/configuracion`: cabecera con el nombre y las secciones "Resumen", "Favoritos" y "Ajustes".
+  2. Tocar el lápiz ("Editar perfil"), o entrar por `/configuracion#tus-datos`: se abre la hoja con el email y `"El email no se puede cambiar."`.
+  3. En la hoja, rellenar `id="first_name"` (obligatorio), `id="last_name"` (opcional), `PhoneInput` `id="phone"`, `id="preferred_area"` (placeholder `"Ej: Palermo, Villa Crespo"`). El email no es un campo.
   4. Click en `"Guardar cambios"`.
   5. Esperar mensaje `role="status"` `"Guardado"` junto al botón; desaparece si se vuelve a editar un campo.
 - **Comportamiento de componentes:**
@@ -658,7 +608,7 @@ Fixtures usados en todos los casos (ver contrato):
   - Externos: ninguno.
   - UI-sin-reload: `revalidatePath('/configuracion')`.
 - **Evidencia:**
-  - `src/app/(player)/configuracion/ConfiguracionView.tsx` — bloques en orden, "Quién sos", "Tus datos".
+  - `src/app/(player)/configuracion/ConfiguracionView.tsx` — pestañas y hojas.
   - `src/app/(player)/configuracion/ProfileForm.tsx` — campos, errores por campo, "Guardado".
   - `src/app/(player)/configuracion/actions.ts` — `updateProfileAction`, `revalidatePath`.
 
@@ -671,7 +621,7 @@ Fixtures usados en todos los casos (ver contrato):
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/perfil?tab=notificaciones`.
   2. El servidor redirige a `/configuracion` (sin hash).
-  3. La página no tiene ningún `role="switch"`. En "Tus datos" hay una línea: `"Te mandamos siempre un mail cuando se confirma o se cancela una reserva, cuando cambia el horario y cuando se vence la seña."`
+  3. Abrir "Editar perfil". No hay ningún `role="switch"`; en la hoja hay una línea: `"Te mandamos siempre un mail cuando se confirma o se cancela una reserva, cuando cambia el horario y cuando se vence la seña."`
 - **Validación de datos:**
   - DB: no se escribe nada.
   - UI: `page.getByRole('switch')` con count 0; textos `"Novedades por email"` y `"Notificaciones push"` ausentes.
@@ -685,8 +635,8 @@ Fixtures usados en todos los casos (ver contrato):
 - **Rol:** Jugador
 - **Prerrequisitos:** Sesión activa.
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `http://localhost:3000/configuracion`.
-  2. Ver el bloque `"Tus datos personales"` con el botón `"Descargar mis datos"` (`outline`) y, al final, una línea chica con la ley (`DataExportButton.tsx`). El mismo botón está en `/eliminar-cuenta`.
+  1. Navegar a `http://localhost:3000/configuracion#mis-datos` (o "Ajustes" → "Privacidad y cuenta").
+  2. En la hoja, ver el botón `"Descargar mis datos"` y la línea de la Ley 25.326 (`DataExportButton.tsx`). El mismo botón está en `/eliminar-cuenta`.
   3. Click en `"Descargar mis datos"`.
   4. Botón `"Generando…"` (un solo carácter de puntos suspensivos) y, en una región `role="status"` con `aria-live="polite"`, `"Estamos armando tu archivo."`.
   5. `fetch('/api/player/data-export')` descarga un JSON y dispara la descarga del navegador (`anchor.click()`) con nombre `turnogol-mis-datos-<YYYY-MM-DD>.json`.
@@ -713,9 +663,9 @@ Fixtures usados en todos los casos (ver contrato):
   2. En una `TenantCard`, click en el botón corazón (overlay, sin texto, `aria-label="Guardar en favoritos"` cuando no está marcado — FavoriteButton.tsx:67,94-110).
   3. El botón togglea optimistamente (`fill-current` cuando `fav=true`) y llama `POST /api/player/favorites/toggle` con `{tenantId}` (FavoriteButton.tsx:37-58).
   4. Navegar a `http://localhost:3000/perfil?tab=favoritos`: redirige a `/configuracion#favoritos`.
-  5. En la sección `"Favoritos"` ver el complejo como una fila compacta (nombre y localidad, link a `/{slug}`; sin precios ni tarjeta) con un botón `"Quitar"` (`aria-label="Quitar <nombre> de favoritos"`).
+  5. En la pestaña `"Favoritos"` ver el complejo como una fila compacta (nombre y localidad, link a `/{slug}`; sin precios ni tarjeta) con un botón `"Quitar"` (`aria-label="Quitar <nombre> de favoritos"`).
   6. Click en `"Quitar"`: hace el mismo `POST` y la fila desaparece al instante; una región `role="status"` dice `"Quitaste <nombre> de tus favoritos."` y el foco vuelve al título de la sección.
-  7. Si no quedan favoritos: `"Todavía no guardaste ningún complejo."` + link `"Explorar complejos"`.
+  7. Si no quedan favoritos: `"Todavía no guardaste ningún complejo. Tocá el corazón en la página de un complejo para tenerlo acá."` + link `"Explorar complejos"`.
 - **Comportamiento de componentes:**
   - Loading: los botones `"Quitar"` se deshabilitan mientras se resuelve un toggle.
   - Feedback: en error la fila se queda y un `role="alert"` dice `"No pudimos quitarlo de tus favoritos. Probá de nuevo."`.
@@ -765,7 +715,7 @@ Fixtures usados en todos los casos (ver contrato):
 
 ## GAPS
 
-- **Avatar de jugador — confirmado inexistente.** `players.avatarUrl` existe en el schema pero no se escribe en ningún lado, y desde el PR 2.4b Mi cuenta (`configuracion/ProfileForm.tsx`, `updateProfileAction`: nombre/apellido/teléfono/zona) no tiene upload ni cambio de avatar. No armar un caso de "cambiar foto de perfil".
+- **Foto de jugador: solo con RIVAL, sin caso propio acá.** `ProfileForm.tsx` (nombre/apellido/teléfono/zona) no la toca; la sube "Foto de Rival" (`PlayerPhotoField`) con el flag `rival` prendido y storage configurado, y reusa `players.avatarUrl`.
 - **`POST /api/player/reviews` no se inspeccionó en detalle** (validación Zod exacta, código de status en éxito, si valida que el booking sea `completed`/propio del jugador). El caso TG-HP-113 documenta el contrato observado desde `LeaveReviewButton.tsx` (200/201 en éxito implícito por `res.ok`, 409 explícito) — un sub-agente de test debería tratar el 200/201 exacto como a confirmar en runtime, no como dato citado de código.
 - **`toggleFavorite` (favorite.service.ts) no se leyó línea a línea** — se citó solo el route handler que lo invoca. El nombre de la tabla `player_favorites` viene del CLAUDE.md del repo (sección Multi-tenancy), no de una lectura directa del schema en esta sesión.
 - **No existe copia visible del texto exacto del email `booking_confirmed`/`booking_canceled` en Resend/Inbucket** — se citó solo el `templateName` y el `content` pasado a `enqueueNotification`; el sub-agente de test debe verificar el asunto/cuerpo real renderizado en Inbucket en runtime, no asumirlo de este documento.
@@ -807,8 +757,8 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
   - Loading: sin loading state propio — el submit deshabilita el botón (ver Anti-doble-submit).
   - Anti-doble-submit: `SubmitButton` interno usa `useFormStatus()` → `disabled={pending}`, label cambia a
     "Ingresando…" con `Loader2` girando (`src/app/(auth)/login/LoginCard.tsx:159-176`).
-  - Feedback: sin toast — el éxito es un `redirect()` server-side (`src/app/(auth)/login/actions.ts:82`,
-    comentario línea 21 explica por qué no hay estado 'sent'). El error inválido muestra
+  - Feedback: sin toast — en éxito la action devuelve `{status:'success', path}` y la card navega (`/reset-password`
+    si la contraseña es temporal, `/super-admin` o el panel de vendedor según la cuenta). El error inválido muestra
     `role="alert"` con mensaje genérico `"Email o contraseña incorrectos."` (`actions.ts:14`,
     `LoginCard.tsx:98-102`) — nunca revela si el email existe.
 - **Validación de datos:**
@@ -818,7 +768,7 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
     Supabase Auth interno; corte anti-jugador si `app_metadata.is_player`/`user_metadata.is_player`
     es `true` (mismo mensaje genérico + `signOut()`, `actions.ts:68-73`).
   - Externos: ninguno (no dispara email ni MP en este flujo).
-  - UI-sin-reload: no aplica — es `redirect()` de Next (navegación real, no revalidatePath).
+  - UI-sin-reload: no aplica — navegación real del cliente, no `revalidatePath`.
 - **Evidencia (path:línea):**
   - `src/app/(auth)/login/actions.ts:14,31-83` (schema, GENERIC message, corte anti-jugador)
   - `src/app/(auth)/login/LoginCard.tsx:36-45,98-102,159-176` (labels, error, submit button)
@@ -827,99 +777,33 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
 ---
 
 ## TG-HP-202 — Register dueño nuevo
-- **Rol:** Admin (dueño) — el registro siempre crea `staff_users` sin tenant; se vuelve `admin` recién
-  al crear el tenant en el Paso 1 del onboarding (`createTenantAction`).
-- **Prerrequisitos:** Sin sesión. Email nuevo, no presente en `staff_users`.
+- **Rol:** Admin (dueño). Alta pública: primero el complejo, la cuenta al final.
+- **Prerrequisitos:** Sin sesión. Email nuevo.
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `/register`.
-  2. Rellenar `Nombre` (`#firstName`), `Apellido` (`#lastName`), `Email` (`#email`), `Celular`
-     (`PhoneInput#phone`), `Contraseña` (`#password`, mínimo 8), `Repetir contraseña`
-     (`#confirmPassword`) — todos con mock data.
-  3. Click `Crear cuenta`.
-  4. Esperar pantalla "Confirmá tu email" (sin redirect — mismo componente).
-  5. (Fuera de la UI, vía Inbucket/Resend en dev) click en el link de confirmación → login con la
-     password recién creada → redirect a `/onboarding` (0 tenants).
-- **Comportamiento de componentes:**
-  - Loading/Anti-doble-submit: `SubmitButton` local con `useFormStatus()` → `disabled={pending}`, label
-    "Creando…" (`src/app/(auth)/register/RegisterCard.tsx:206-224`).
-  - Feedback: sin toast — cambia de vista dentro del mismo componente a `ConfirmState`, h1 "Confirmá tu
-    email" + texto "Te enviamos un email a **{email}**..." (`RegisterCard.tsx:121-143`). Si el email ya
-    existe: vista `ExistingState`, h1 "Ya tenés una cuenta" (`RegisterCard.tsx:145-166`).
-- **Validación de datos:**
-  - DB: `signUpStaff` crea el usuario en Supabase Auth (no hay fila en `staff_users` todavía — se crea
-    recién en el primer login exitoso vía `getOrCreateStaffUser`, `auth.service.ts:205`). Chequeo previo
-    contra duplicados: `getWorkerDb().select from staffUsers where email=...`
-    (`src/app/(auth)/register/actions.ts:77-88`, pool de servicio por el gotcha de RLS relacional
-    documentado en el comentario ahí mismo).
-  - API/Action: `registerAction` (`register/actions.ts:38-109`) → `signUpStaff` → estado `'confirm'`
-    (no hay sesión: `enable_confirmations=true`, comentario línea 107).
-  - Externos: Resend dispara el email de confirmación vía Supabase Auth (`emailRedirectTo`
-    `${origin}/api/auth/callback`, `register/actions.ts:99`).
-  - UI-sin-reload: no aplica (cambio de estado local del componente cliente, sin revalidatePath).
-- **Evidencia (path:línea):**
-  - `src/app/(auth)/register/actions.ts:16-28,38-109` (schema, registerAction)
-  - `src/app/(auth)/register/RegisterCard.tsx:52-119,121-166,206-224` (labels exactos, estados)
-  - `src/modules/auth/auth.service.ts:205-219` (alta de `staff_users` + ruteo a `/onboarding` en el
-    primer login post-confirmación)
+  1. Navegar a `/register` y contestar las preguntas del complejo (nombre, dirección, canchas, horarios, precio y "¿Cómo trabajás?").
+  2. En "Creá tu cuenta": "Tu celular" y después "Continuar con Google" o nombre, email y contraseña.
+  3. Click "Crear mi cuenta".
+  4. Aterriza en `/onboarding/listo`, sin pantalla de "confirmá tu email".
+- **Validación de datos:** en una sola Server Action quedan la cuenta de Auth (nace confirmada), `staff_users` con `email_verified_at` NULL hasta tocar el link propio, `tenants`, `tenant_staff_members` y las canchas. El borrador local (`tg_signup_draft`) se borra y nunca guarda la contraseña.
+- **Evidencia:** `src/app/(auth)/register/{SignupFlow,StepCuenta,actions}.tsx`, `tests/e2e/qa-happy-paths/admin/TG-HP-202.spec.ts`.
 
 ---
 
 ## TG-HP-203 — Onboarding wizard (4 pasos)
-- **Rol:** Admin (dueño) — `requireAdminStaffAction` en pasos 2-4 (Configuración, solo admin;
-  `src/app/onboarding/actions.ts:35-41`).
-- **Prerrequisitos:** Sesión de `e2e-admin-fresh@turnogol.test` (0 tenants) inyectada por cookie.
-  `GET /onboarding` resuelve `currentStep=1` porque `resolveStaffTenants` devuelve `[]`
-  (`src/app/onboarding/page.tsx:36-46`).
+El wizard tiene **5 pasos más un resumen** (rutas `/onboarding/[paso]`). El alta pública ya no pasa por acá (TG-HP-202): sirve para el alta asistida y para quien quedó a mitad de camino.
+
+- **Rol:** Admin (dueño).
+- **Prerrequisitos:** Sesión de `e2e-admin-fresh@turnogol.test` (0 tenants).
 - **Flujo de navegación (UI steps):**
-  - **Paso 1 — Tu complejo** (`StepIdentity`, `src/app/onboarding/components/StepIdentity.tsx:57-171`):
-    1. Rellenar `Nombre del complejo` (`#identity-name`) con "Complejo E2E".
-    2. Rellenar `Dirección` (`#identity-address`), `Ciudad` (`#identity-city`).
-    3. Elegir `Provincia` (`#identity-province`, select) — ej. "Buenos Aires".
-    4. Rellenar `Teléfono` (`PhoneInput#identity-phone`), `Email de contacto` (`#identity-email`).
-    5. Click `Continuar`.
-  - **Paso 2 — Horarios** (`StepSchedule`, `src/app/onboarding/components/StepSchedule.tsx:34-70`):
-    6. Ya viene precargado un horario típico (`sanitizeWizardHours`) — click `Continuar` sin tocar nada
-       es válido (`StepSchedule.tsx:46-47`).
-  - **Paso 3 — Canchas** (`StepCourts`, `src/app/onboarding/components/StepCourts.tsx:41-159`):
-    7. En la card de borrador, rellenar nombre y precio por turno (min. 1 cancha).
-    8. Click `Continuar` (o `Agregar otra cancha` primero si se quiere más de una).
-  - **Paso 4 — Señas** (`StepPayments`, `src/app/onboarding/components/StepPayments.tsx:39-203`):
-    9. Elegir el radio `Sin seña por ahora` (`role="radiogroup"` "Cobro de seña").
-    10. Click `Terminar y ver mi complejo`.
-  - 11. Redirect a `/onboarding/listo` — h2 "¡Tu complejo está online!"
-      (`src/app/onboarding/listo/page.tsx:34-36`).
-  - 12. Click `Ir a mi panel` → `/dashboard`.
-- **Comportamiento de componentes:**
-  - Loading/Anti-doble-submit: Pasos 1 y 3 usan `useTransition` + `Button isLoading={isPending}` (Button
-    deshabilita internamente, `src/components/ui/button.tsx:41,50`); Paso 2 usa `SubmitButton` con
-    `useFormStatus()` (label "Guardando…", `src/components/ui/submit-button.tsx:26-37`); Paso 4 usa
-    `Button isLoading={isPending}` sobre `useTransition` (`StepPayments.tsx:40,75-78,190-193`).
-  - Feedback: sin toasts — cada paso muestra el error inline `role="alert"` propio
-    (`StepIdentity.tsx:163`, `StepSchedule.tsx:58-62`, `StepCourts.tsx:136-140`,
-    `StepPayments.tsx:172-176`). El cierre (`/onboarding/listo`) es el peak-end visual, no un toast.
-  - `WizardShell` (`src/app/onboarding/components/WizardShell.tsx:28-119`) es el indicador de progreso:
-    rail lateral en desktop con 4 pasos + "Paso N de 4 · X%"; barra segmentada en mobile.
-- **Validación de datos:**
-  - DB: Paso 1 → `createTenantWithTrial` (fila nueva en `tenants`, `staffUserId` vinculado en
-    `tenant_staff_members` vía `createTenantAction`, `src/app/onboarding/actions.ts:42-87`). Paso 2 →
-    `UPDATE tenants SET opening_hours=..., closes_next_day=...` (`actions.ts:132-137`). Paso 3 →
-    `createCourt` × N dentro de `withTenantContext` (`actions.ts:220-236`). Paso 4 →
-    `completeOnboarding(tenant.id)` marca `settings.onboarding_completed=true`
-    (`actions.ts:250-254`).
-  - API/Action: `createTenantAction`, `saveWizardScheduleAction`, `createWizardCourtsAction`,
-    `finishOnboardingAction` (todas `'use server'` en `src/app/onboarding/actions.ts`), cada una
-    `{ success: true }` o `{ success: false, error }`.
-  - Externos: ninguno en el camino "Sin seña" (el camino "Sí, cobrar seña" sale a
-    `/api/mp/oauth-start`, fuera de este happy path).
-  - UI-sin-reload: `revalidatePath('/onboarding')` tras cada paso (`actions.ts:85,104,140,241`); el
-    avance de paso lo decide el server component releyendo `settings.onboarding_step`
-    (`src/app/onboarding/page.tsx:44`), no state del cliente.
-- **Evidencia (path:línea):**
-  - `src/app/onboarding/page.tsx:24-87` (orquestación de los 4 pasos)
-  - `src/app/onboarding/actions.ts:42-254` (las 4 Server Actions del wizard)
-  - `src/app/onboarding/components/StepIdentity.tsx:68-160`,
-    `StepSchedule.tsx:34-70`, `StepCourts.tsx:94-158`, `StepPayments.tsx:82-203`
-  - `src/app/onboarding/listo/page.tsx:27-62`
+  1. Paso 1: "¿Cómo se llama tu complejo?" y después "¿Dónde queda <nombre>?" → "Siguiente".
+  2. Paso 2: "¿Qué canchas tenés?".
+  3. Paso 3: "¿A qué hora abrís y cerrás?".
+  4. Paso 4: precios (precio del turno y si de noche se cobra distinto).
+  5. Paso 5: "¿Cómo trabajás?" (cómo anota hoy, equipos fijos, buffet o kiosco).
+  6. Resumen "¿Está todo bien?" → "Abrir mi complejo".
+  7. `/onboarding/listo` ("¡Tu complejo está online!") → "Ir a mi panel" → `/dashboard`.
+- **Validación de datos:** `tenants` + `tenant_staff_members`, `courts`, horarios y `settings.onboarding_completed=true`.
+- **Evidencia:** `src/app/onboarding/{[paso],resumen,listo}/`, `src/app/onboarding/components/`, `tests/e2e/qa-happy-paths/admin/TG-HP-203.spec.ts`.
 
 ---
 
@@ -942,9 +826,8 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
     input deshabilitado (`image-uploader.tsx:35,42-54,138-165`).
   - Anti-doble-submit: no aplica un botón submit — el `<input type=file>` se deshabilita
     (`disabled={disabled || busy}`) mientras `busy=true`.
-  - Feedback: sin toast — error inline `role="alert"` texto rojo debajo del uploader
-    (`PerfilImagesForm.tsx:90-94`); sin mensaje de éxito explícito, el logo simplemente aparece
-    (`<img>` con el `url` devuelto, `image-uploader.tsx:96-97`).
+  - Feedback: toast "Logo actualizado" (o "Portada actualizada"); el error va inline debajo del uploader
+    (`PerfilImagesForm.tsx`).
 - **Validación de datos:**
   - DB: `updateTenant(tenant.id, { logoUrl: url })`
     (`src/app/(admin)/settings/perfil/actions.ts:73`); si había un logo previo del mismo tenant se
@@ -1005,7 +888,7 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
 - **Flujo de navegación (UI steps):**
   1. Navegar a `/canchas` (`networkidle`: el uploader es cliente y `setInputFiles` antes de hidratar
      es un no-op).
-  2. Click `+ Nueva cancha` (texto literal fijado por e2e, `CourtList.tsx:184-186`). La lista se
+  2. Click "Nueva cancha" (acción de la barra superior, `CourtList.tsx`). La lista se
      reemplaza por el editor: `h1` "Nueva cancha" (`CourtForm.tsx:335-337`).
   3. Rellenar `Nombre` (`#court-name`, placeholder "Ej: Cancha 1"); `Formato` (`#court-format`,
      default "Fútbol 5") y `Superficie` (`#court-surface`) quedan en su default
@@ -1053,7 +936,7 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
   - `src/app/(admin)/canchas/components/CourtForm.tsx:324-485` (editor como página, secciones, barra
     sticky)
   - `src/app/(admin)/canchas/components/price-setup/PriceSetup.tsx:422-438` (precio único)
-  - `src/app/(admin)/canchas/components/CourtList.tsx:184-186` ("+ Nueva cancha" literal)
+  - `src/app/(admin)/canchas/components/CourtList.tsx` ("Nueva cancha")
   - Spec: `tests/e2e/qa-happy-paths/admin/TG-HP-206.spec.ts`
 
 ---
@@ -1116,43 +999,16 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
 ---
 
 ## TG-HP-208 — Crear reserva MANUAL desde grilla (offline / "de palabra")
-- **Rol:** Admin o manager — `requireOperatorStaff` (`src/app/(admin)/reservas/actions.ts:58`).
-- **Prerrequisitos:** Tenant Demo, Cancha E2E 1 online, fecha de hoy o futura, slot libre.
+- **Rol:** Admin o manager (`requireOperatorStaff`).
+- **Prerrequisitos:** Tenant Demo, Cancha E2E 1 online, slot libre que todavía no terminó (el servidor rechaza cargar un turno ya terminado, `past_slot`).
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `/grilla` (o `/grilla?date=YYYY-MM-DD`).
-  2. Click en una celda libre — `aria-label="Reservar turno {timeStart} en {courtName}"`
-     (`src/components/booking/BookingCard.tsx:215`) — abre `BookingFormModal`.
-  3. En el diálogo (título "Nueva reserva", `Dialog.Title`, `BookingFormModal.tsx:170-175`), elegir
-     `Motivo / Tipo de Bloqueo` (`#reason` select) — dejar el default `Reserva Telefónica`
-     (`BookingFormModal.tsx:55,62`, `kind:'contact'`).
-  4. Rellenar `Nombre (opcional)` (`#guestName`) y `Teléfono (opcional)` (`PhoneInput#guestPhone`) con
-     mock data.
-  5. (Opcional) `Notas internas` (`#notesInternal`).
-  6. Click `Confirmar` (`BookingFormModal.tsx:291-298`).
-- **Comportamiento de componentes:**
-  - Loading: `isPending` de `useTransition` → botón muestra `Loader2` + "Guardando…"
-    (`BookingFormModal.tsx:77,291-298`).
-  - Anti-doble-submit: `disabled={isPending}` en el botón submit (`BookingFormModal.tsx:293`).
-  - Feedback: toast `Reserva creada` (o `Turno bloqueado` si el motivo es interno) variant `success`,
-    descripción `"{courtName} · {timeStart}–{timeEnd}"` (`BookingFormModal.tsx:135-139`).
-- **Validación de datos:**
-  - DB: `createManualBooking` inserta en `bookings` con `status='confirmed'` siempre (reservas
-    manuales del admin no pasan por `pending_payment`), `type='spontaneous'` (o `'block'` para
-    bloqueos internos), `startsAt`/`endsAt` calculados vía `physicalRange`
-    (`src/modules/bookings/booking.service.ts:190-278`, status en línea 254).
-  - API/Action: `createBookingAction(data)` (`src/app/(admin)/reservas/actions.ts:54-116`) → `201`
-    conceptual `{ success: true, booking }`, validado contra `bookingResponseSchema`
-    (`actions.ts:107`).
-  - Externos: ninguno (reserva manual no crea `payments` ni dispara MP).
-  - UI-sin-reload: `revalidatePath('/reservas')` + `revalidatePath('/grilla')`
-    (`reservas/actions.ts:112-113`); además `router.refresh()` + `refetch()` explícitos en el cliente
-    (`src/components/booking/BookingGrid.tsx:174-185`, comentario ahí explica por qué ambos son
-    necesarios).
-- **Evidencia (path:línea):**
-  - `src/app/(admin)/reservas/actions.ts:54-116` (`createBookingAction`)
-  - `src/components/booking/BookingFormModal.tsx:54-60,73-152,163-305` (modal completo, labels
-    exactos, toast)
-  - `src/modules/bookings/booking.service.ts:190-278` (`createManualBooking`)
+  1. `/grilla?date=YYYY-MM-DD`.
+  2. Click en la celda libre (`aria-label="Reservar turno {hora} en {cancha}"`): se abre "Nueva reserva" con los tipos `Turno`, `Turno fijo`, `Evento` y `Bloquear`.
+  3. Con `Turno` (default), completar "¿A nombre de quién?" y "Teléfono".
+  4. Click "Agendar turno" (con cobro: "Agendar y cobrar $X"). Un precio muy alto pide "¿Está bien el precio?" → "Sí, está bien".
+- **Comportamiento:** toast "Turno agendado", el modal se cierra y el turno aparece en la grilla.
+- **Validación de datos:** `bookings` con `status='confirmed'`; sin seña online ni MercadoPago.
+- **Evidencia:** `src/components/booking/BookingFormModal.tsx`, `src/components/booking/create-modal/`, `src/app/(admin)/reservas/actions.ts` (`createBookingAction`), `tests/e2e/qa-happy-paths/admin/TG-HP-208.spec.ts`.
 
 ---
 
@@ -1200,70 +1056,27 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
 ---
 
 ## TG-HP-210 — Detalle de reserva: agregar cobro parcial
-- **Rol:** Admin o manager — `requireOperatorStaff` (`src/app/(admin)/reservas/actions.ts:370`).
-- **Prerrequisitos:** Reserva `confirmed`/`completed`/`no_show` con saldo pendiente > 0 (precio >
-  cobros ya registrados + seña contada). Usar una reserva creada en TG-HP-208 (precio con seña
-  `deposit_status='not_required'`, o con seña ya pagada y saldo restante).
+- **Rol:** Admin o manager.
+- **Prerrequisitos:** Reserva con saldo pendiente.
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `/reservas/[id]` de la reserva objetivo.
-  2. En la sección "Cobros de turno" (`BookingCharges.tsx:108-109`), click `+ Agregar cobro`
-     (`BookingCharges.tsx:159-168`, deshabilitado si `isPaidInFull`).
-  3. Rellenar `Monto (ARS)` (`#charge-amount`) con un valor menor al pendiente (prefilled con el
-     saldo total, `BookingCharges.tsx:69`) — modificar a un monto PARCIAL.
-  4. Elegir `Medio de pago` (`#charge-method`: Efectivo/Transferencia/MercadoPago/Otro).
-  5. Click `Registrar cobro` (`BookingCharges.tsx:215-222`).
-- **Comportamiento de componentes:**
-  - Loading/Anti-doble-submit: `disabled={pending}` en ambos botones del form
-    (`BookingCharges.tsx:217,225`), `pending` de `useTransition` (`BookingCharges.tsx:49`).
-  - Feedback: toast `Cobro registrado` variant `success` (`BookingCharges.tsx:95`); error inline
-    `role="alert"` si el monto supera el pendiente client-side (`BookingCharges.tsx:85-88,207-213`).
-- **Validación de datos:**
-  - DB: `createCashFlow(tenant.id, staffUserId, { type:'income', category:'booking', amount, method,
-    bookingId, clientIdempotencyKey }, tx)` (`src/app/(admin)/reservas/actions.ts:363-486`, insert en
-    `cash_flows`); recalcula el pendiente server-side SIEMPRE contra la DB (comentario "ENS-3",
-    `actions.ts:401-409`), lockea la fila del booking `FOR UPDATE` antes de leer charges para evitar
-    doble-cobro concurrente (Hallazgo C, `actions.ts:419-434`).
-  - API/Action: `addBookingChargeAction(input)` (`actions.ts:363-486`) → `{ success: true, cashFlow }`;
-    rechaza si el turno ya está pagado completo o si el monto supera lo pendiente
-    (`actions.ts:443-451`); rechaza si la caja del día ya cerró (`DayAlreadyClosedError`,
-    `actions.ts:471-476`).
-  - Externos: ninguno (registro interno de caja, no pasa por MP aunque el método sea 'mercadopago').
-  - UI-sin-reload: `revalidateBooking(bookingId)` (→ `/reservas`, `/reservas/{id}`, `/grilla`) +
-    `revalidatePath('/caja')` (`actions.ts:481-484`); además `router.refresh()` explícito en el cliente
-    tras el toast (`BookingCharges.tsx:98`).
-- **Evidencia (path:línea):**
-  - `src/app/(admin)/reservas/actions.ts:344-486` (`addBookingChargeAction` completo)
-  - `src/app/(admin)/reservas/[id]/BookingCharges.tsx:39-236` (form + resumen de saldo)
+  1. `/reservas/[id]` ("Detalle de la reserva") → sección "Cobros de turno".
+  2. En el formulario "Cobrar" (la Caja Rápida, la misma de Hoy y la Grilla), cargar un "Monto" menor al pendiente y elegir el medio (p. ej. "Transferencia").
+  3. Click "Sumar pago de $X".
+- **Comportamiento:** toast "Cobro registrado de $X".
+- **Validación de datos:** `cash_flows` con `type='income'`, `category='booking'` y el `booking_id`; el pendiente se recalcula en el servidor con la reserva bloqueada (`addBookingChargeAction`). No pasa por MercadoPago.
+- **Evidencia:** `src/app/(admin)/reservas/[id]/BookingCharges.tsx`, `src/components/booking/slot-panel/QuickCharge.tsx`, `tests/e2e/qa-happy-paths/admin/TG-HP-210.spec.ts`.
 
 ---
 
 ## TG-HP-211 — Marcar COMPLETADA (jugada)
-- **Rol:** Admin o manager — `requireOperatorStaff` (`src/app/(admin)/reservas/actions.ts:167`).
-- **Prerrequisitos:** Reserva `status='confirmed'` cuyo horario de FIN ya pasó (server valida
-  `BookingNotYetEndedError` si no).
+- **Rol:** Admin o manager.
+- **Prerrequisitos:** Reserva `confirmed` cuyo horario ya terminó (antes, el botón está deshabilitado: "El turno todavía no terminó").
 - **Flujo de navegación (UI steps):**
-  1. Navegar a `/reservas/[id]`.
-  2. Click `Marcar completada` (`src/app/(admin)/reservas/[id]/BookingActions.tsx:144-151`) — sin
-     diálogo de confirmación, acción directa.
-- **Comportamiento de componentes:**
-  - Loading/Anti-doble-submit: `disabled={pending}` en el botón, `pending` de `useTransition`
-    (`BookingActions.tsx:75,146`).
-  - Feedback: sin toast en este botón específico — `runDirect` solo hace `router.refresh()` en éxito o
-    setea `error` inline `role="alert"` (`BookingActions.tsx:88-95,169`). (Nota: sí hay toast en
-    Cancelar/Ausente, ver TG-HP-212/213 — asimetría real del código, no un error de esta ficha.)
-  - El botón + toda la sección de acciones desaparece si `status !== 'confirmed'`
-    (`BookingActions.tsx:82`, `return null`).
-- **Validación de datos:**
-  - DB: `completeBooking(bookingId, 'admin', tx)` transiciona `bookings.status` a `completed`
-    (`src/app/(admin)/reservas/actions.ts:164-197`, servicio en `booking.service.ts`).
-  - API/Action: `completeBookingAction(bookingId)` (`actions.ts:164-197`) →
-    `{ success: true, booking }`, validado con `bookingResponseSchema`.
-  - Externos: ninguno.
-  - UI-sin-reload: `revalidateBooking(bookingId)` (`actions.ts:194`) + `router.refresh()` cliente
-    (`BookingActions.tsx:93`).
-- **Evidencia (path:línea):**
-  - `src/app/(admin)/reservas/actions.ts:164-197` (`completeBookingAction`)
-  - `src/app/(admin)/reservas/[id]/BookingActions.tsx:141-151` (botón, label exacto)
+  1. `/reservas/[id]` → "Marcar completada".
+  2. Diálogo "Dar por jugado" con el resumen de la cuenta (y "Falta cobrar $X" si hay saldo) → "Dar por jugado" (o "Dar por jugado (queda saldo)"). Cambia el estado, no cobra.
+- **Comportamiento:** toast "Turno dado por jugado" (o "Turno dado por jugado (queda saldo)").
+- **Validación de datos:** `bookings.status='completed'`.
+- **Evidencia:** `src/app/(admin)/reservas/CompleteBookingDialog.tsx`, `src/app/(admin)/reservas/[id]/BookingActions.tsx`.
 
 ---
 
@@ -1276,14 +1089,13 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
 - **Flujo de navegación (UI steps):**
   1. Navegar a `/reservas/[id]`.
   2. Click `Marcar ausente` (`BookingActions.tsx:152-159`) — abre `ConfirmDialog`.
-  3. En el diálogo (título "Marcar como ausente", descripción incluye el aviso de softban:
-     "...si es su segunda ausencia en 90 días, queda bloqueado 14 días para reservar online...",
-     `BookingActions.tsx:229-238`), click `Marcar ausente` (`confirmLabel`).
+  3. En el diálogo (título "Marcar como ausente", "Se registrará que el jugador no se presentó." y las consecuencias:
+     "La seña pagada queda para el complejo.", "Si es su segunda ausencia en 90 días, queda bloqueado 14 días
+     para reservar online." y "No se puede deshacer pasadas 24 h.", `no-show-consequences.ts`), click `Marcar ausente` (`confirmLabel`).
 - **Comportamiento de componentes:**
   - Loading/Anti-doble-submit: `disabled={pending}` en el botón que abre el diálogo
     (`BookingActions.tsx:154`); el `ConfirmDialog` maneja su propio pending interno al confirmar.
-  - Feedback: toast `Marcada como ausente` variant `success` (`BookingActions.tsx:111`) +
-    `router.refresh()` (`BookingActions.tsx:112`).
+  - Feedback: toast "Turno marcado como ausente" con la acción "Deshacer" + `router.refresh()`.
 - **Validación de datos:**
   - DB (en orden, misma tx):
     1. `markNoShow` transiciona `bookings.status → 'no_show'` y captura la seña pagada
@@ -1318,91 +1130,28 @@ Fixtures usadas (ver `tests/e2e/global-setup.ts:9-14`, `tests/e2e/grilla-realtim
 ---
 
 ## TG-HP-213 — Cancelar reserva con refund / sin refund
-- **Rol:** Admin o manager — `requireOperatorStaff` (`src/app/(admin)/reservas/actions.ts:248`).
-- **Prerrequisitos:**
-  - Caso CON refund: reserva `confirmed`, seña `deposit_status='paid'` vía MercadoPago
-    (`payment_id` seteado), cancelación DENTRO de la política (`cancellation_policy.hours_before`) o
-    motivo `"El complejo necesita cancelar"` (reembolsa siempre sin importar el plazo).
-  - Caso SIN refund: misma reserva pero cancelación FUERA del plazo con motivo
-    `"El jugador pidió cancelar"`.
-- **Flujo de navegación (UI steps) — común a ambos casos:**
-  1. Navegar a `/reservas/[id]`.
-  2. Click `Cancelar` (`BookingActions.tsx:160-167`) — abre `ConfirmDialog` título "Cancelar reserva".
-  3. Elegir `¿Quién cancela?`: radio `El complejo necesita cancelar` (refund automático) o
-     `El jugador pidió cancelar` (aplica política) (`BookingActions.tsx:184-210`).
-  4. Leer el aviso ámbar de preview de reembolso, calculado client-side ANTES de confirmar
-     (`refundPreview`, `BookingActions.tsx:122-139,212-214`) — ej. "Se reembolsará la seña de $X vía
-     MercadoPago." o "...la seña de $X queda para el complejo (sin reembolso)."
-  5. Rellenar `Motivo (obligatorio)` (`#cancel-reason`, mínimo 3 caracteres,
-     `BookingActions.tsx:216-225`).
-  6. Click `Cancelar reserva` (`confirmLabel`, dentro del diálogo).
-- **Comportamiento de componentes:**
-  - Loading/Anti-doble-submit: `disabled={pending}` en el botón que abre el diálogo
-    (`BookingActions.tsx:162`); `onConfirmCancel` valida `cancelType` y longitud del motivo
-    client-side antes de llamar al server (`BookingActions.tsx:97-106`).
-  - Feedback: toast `Reserva cancelada` variant `success` (`BookingActions.tsx:102`) +
-    `router.refresh()`.
+- **Rol:** Admin o manager.
+- **Prerrequisitos:** Reserva `confirmed` con seña pagada. Para que la seña no se devuelva: cancelación a pedido del jugador fuera del plazo del complejo.
+- **Flujo de navegación (UI steps):**
+  1. `/reservas/[id]` → "Cancelar reserva".
+  2. En el diálogo "Cancelar reserva", elegir "¿Quién cancela?": "El complejo necesita cancelar" (la seña queda para devolver) o "El jugador pidió cancelar" (aplica la política).
+  3. Leer el aviso con la consecuencia sobre la seña.
+  4. Elegir el motivo de la lista cerrada (`src/shared/cancel-reasons.ts`; no hay texto libre).
+  5. Confirmar con "Cancelar reserva".
+- **Comportamiento:** toast "Reserva cancelada".
 - **Validación de datos:**
-  - DB: `cancelByAdmin(bookingId, staffUserId, reason, cancellationType, gateway, tx)`
-    (`src/modules/bookings/booking.cancellation.ts:262-410`):
-    - `decideAdminRefund` (líneas 34-44): `shouldRefund = true` siempre si `cancellationType==='complejo'`;
-      si `'jugador'`, `shouldRefund = inPolicy` (dentro de `cancellation_policy.hours_before`).
-    - `status → 'canceled_refunded'` (si `shouldRefund`) o `'canceled_no_refund'` (líneas 301,
-      CLAUDE.md: nombres sin doble L).
-    - Con refund y seña MP (`payment_id` + `gateway` disponible): `prepareRefund(paymentId,
-      depositAmount, tx)` dentro de la misma tx (deja fila `payments` tipo refund en estado
-      `pending`, `deposit_status → 'refunded'`) — la llamada real a MP (`settleRefund`) se hace
-      DESPUÉS de que la tx del cancelamiento ya commiteó (`booking.cancellation.ts:307-309`,
-      `reservas/actions.ts:325-339`).
-    - Sin refund: `deposit_status → 'captured'` (la seña queda para el complejo).
-    - `canceled_reason` se guarda con prefijo `"Cancelado por el complejo: {motivo}"` o
-      `"Cancelado a pedido del jugador: {motivo}"` (`CANCELLATION_TYPE_LABEL`,
-      `booking.cancellation.ts:257-260,322`).
-    - `audit_logs` acción `booking.canceled_by_admin` con metadata `{reason, cancellationType,
-      inPolicy, shouldRefund, depositStatus}` (`booking.cancellation.ts:337-345`).
-  - API/Action: `cancelBookingAction(bookingId, reason, cancellationType)`
-    (`src/app/(admin)/reservas/actions.ts:236-342`) → `{ success: true, booking }`; rechaza motivo <3
-    caracteres o `cancellationType` inválido antes de tocar la DB (`actions.ts:241-246`); si corresponde
-    refund MP pero el gateway no está disponible, error `"No se pudo procesar el reembolso por
-    MercadoPago. Gestionalo manualmente."` (`actions.ts:287-291`).
-  - Externos: MercadoPago real vía `settleRefund(pendingRefund, gateway, tenant.id)` →
-    `gateway.createRefund(...)` (`src/modules/payments/payment.service.ts:736-756`); en E2E,
-    `MP_MOCK_MODE=1` sustituye el gateway real. Notificación al jugador (`booking_canceled` /
-    `booking_canceled_by_complex`) vía `dispatchEmail` (Resend) después del commit
-    (`reservas/actions.ts:307-319`).
-  - UI-sin-reload: `revalidateBooking(bookingId)` (`actions.ts:300`) + `router.refresh()` cliente
-    (`BookingActions.tsx:103`).
-- **Evidencia (path:línea):**
-  - `src/app/(admin)/reservas/actions.ts:236-342` (`cancelBookingAction` completo, orquestación de
-    refund post-commit)
-  - `src/modules/bookings/booking.cancellation.ts:26-44,262-410` (`decideAdminRefund`, `cancelByAdmin`)
-  - `src/modules/payments/payment.service.ts:642-756` (`prepareRefund`, `settleRefund`)
-  - `src/app/(admin)/reservas/[id]/BookingActions.tsx:96-240` (diálogo, preview de reembolso, labels)
+  - `bookings.status` = `canceled_refunded` o `canceled_no_refund`.
+  - **TurnoGol no llama a MercadoPago para devolver**: con devolución queda registrada la deuda del complejo (fila de reembolso pendiente, `deposit_status='refunded'`), que se salda desde `/caja/devoluciones`; sin devolución, `deposit_status='captured'`.
+  - Action: `cancelBookingAction(bookingId, reasonCode, cancellationType)`; mail al jugador después de responder.
+- **Evidencia:** `src/app/(admin)/reservas/[id]/BookingActions.tsx`, `src/modules/bookings/{booking.cancellation,refund-policy}.ts`, `src/app/(admin)/caja/devoluciones/`.
 
 ---
 
 ## GAPS
 
-1. **TG-HP-206 (fotos de cancha durante la creación): CERRADO 2026-09-19.** "Nueva cancha" ya
-   tiene la sección "Fotos": las elegidas quedan en el cliente y se suben cuando `createCourtAction`
-   devuelve el id (`uploadStagedPhotos`, `src/app/(admin)/canchas/components/CourtForm.tsx:195-220`;
-   cubierto en `tests/unit/court-form-photos.test.tsx`). El spec e2e sigue cubriendo el camino de
-   edición (crear → editar → subir), que es el que hace upload real a R2 por foto.
-2. **TG-HP-204/205/206 — R2 no configurado:** si `isR2Configured()` es `false` (falta la config de R2
-   en el entorno de test), las 3 actions de upload devuelven exactamente
-   `{ success: false, error: 'Storage no configurado en este entorno' }` sin lanzar excepción
-   (`settings/perfil/actions.ts:43-46`, `onboarding/actions.ts:271-274`,
-   `canchas/actions.ts:408-411`) — el sub-agente browser debe verificar `process.env` de R2 antes de
-   asumir que el happy path completo (subida real) es alcanzable en el entorno de ejecución; si no lo
-   está, el happy path documentable es el mensaje de gate, no la subida.
-3. **TG-HP-209 — cobertura automatizada real:** los 2 E2E de Realtime multi-browser (<2s propagación y
-   catch-up tras offline) están `test.fixme` y NO corren en CI
-   (`tests/e2e/grilla-realtime.spec.ts:114,186`). No hay prueba automatizada verde de la propagación
-   Realtime en sí — solo el test de touch-targets mobile corre. Cualquier verificación de este caso por
-   el sub-agente browser es manual (2 pestañas), no reproduce una suite ya verde.
-4. **TG-HP-211 (Marcar completada) — feedback asimétrico:** a diferencia de Cancelar/Marcar ausente,
-   este botón NO dispara toast de éxito, solo `router.refresh()` silencioso
-   (`BookingActions.tsx:88-95`). No es una omisión de esta ficha: es el comportamiento real del código.
+1. **TG-HP-206 (fotos en el alta de la cancha): CERRADO 2026-09-19.**
+2. **TG-HP-204/205/206 — R2 no configurado:** las actions de upload devuelven `{ success: false, error: 'Storage no configurado en este entorno' }`; en ese entorno el happy path es ese mensaje.
+3. **TG-HP-209 — cobertura automatizada:** los E2E de Realtime multi-browser están `test.fixme`; la verificación es manual (2 pestañas).
 
 
 # Happy-paths ADMIN — Caja + Config + Billing + Notificaciones (TG-HP-214 a 228)
@@ -1419,86 +1168,47 @@ Fixtures usados en todos los casos (scripts/seed-e2e.ts):
 ---
 
 ## TG-HP-214 — Caja: agregar movimiento (ingreso / gasto)
-- **Rol:** Admin (dueño); el manager también puede — `requireOperatorStaff()` acepta `['admin','manager']` (`src/modules/staff/guards.ts:92-97`).
-- **Prerrequisitos:** sesión admin o manager activa; caja del tenant Demo del día de hoy SIN fila en `daily_cash_closes` (día abierto).
+- **Rol:** Admin o manager.
+- **Prerrequisitos:** Sesión activa. No hay apertura ni cierre de caja.
 - **Flujo de navegación (UI steps):**
-  1. Ir a `/caja` (`src/app/(admin)/caja/page.tsx`).
-  2. Click en **`+ Agregar movimiento`** (`src/app/(admin)/caja/components/CajaActions.tsx:44`).
-  3. Se abre el modal **`Agregar movimiento`** (`DialogTitle`, `src/app/(admin)/caja/components/RegisterMovementModal.tsx:130`).
-  4. Elegir **Tipo** — chips `Ingreso` / `Gasto` / `Ajuste` (`RegisterMovementModal.tsx:23-27,133-149`). Mock data: `Ingreso`.
-  5. Elegir **Categoría** — el set depende del tipo elegido: `income → Reserva/Cantina·Bar/Otro ingreso`, `expense → Gasto operativo`, `adjustment → Corrección por ausencia/Otro` (`RegisterMovementModal.tsx:29-40,150-166`). Mock data: `Otro ingreso`.
-  6. Elegir **Método** — chips `Efectivo/Transferencia/MercadoPago/Otro` (`RegisterMovementModal.tsx:42-47,167-183`). Mock data: `Efectivo`.
-  7. Cargar **Monto (pesos)** en `#cf-amount` (`RegisterMovementModal.tsx:185-191`). Mock data: `5000` (pesos) → 500000 centavos.
-  8. Cargar **Descripción** en `#cf-desc` (`RegisterMovementModal.tsx:192-196`). Mock data: `"Venta de gorras sueltas"`.
-  9. Click **`Guardar`** (`RegisterMovementModal.tsx:201-204`).
-- **Comportamiento de componentes:**
-  - Loading: el botón cambia a `"Guardando…"` mientras `isPending` (`RegisterMovementModal.tsx:203`); todos los chips e inputs quedan `disabled={isPending}` (líneas 140,157,174,199,201).
-  - Anti-doble-submit: `idempotencyKey` UUID generado una sola vez al abrir el modal (`crypto.randomUUID()`, `RegisterMovementModal.tsx:70`); el server hace `ON CONFLICT (client_idempotency_key) ... DO NOTHING` (`src/modules/cashflow/cashflow.service.ts:97-121`), así que un reintento de red no duplica el movimiento.
-  - Feedback: `toast({ title: 'Movimiento registrado', variant: 'success' })` (`RegisterMovementModal.tsx:109`); error inline `<p role="alert">{error}</p>` (línea 197) — p.ej. `"Datos inválidos."` si el schema Zod rechaza el input (`src/app/(admin)/caja/actions.ts:84-85`).
-- **Validación de datos:**
-  - DB: `INSERT INTO cash_flows (tenant_id, type, category, amount, method, description, booking_id, product_id, registered_by, occurred_at, client_idempotency_key)` (`cashflow.service.ts:98-111`); `amount` es integer en centavos ARS; combo `type`/`category` válido según `VALID_COMBOS` (`cashflow.service.ts:20-24`) reforzado por el CHECK `chk_cashflow_type_category` (`src/shared/db/schema/cash-flows.ts:62-67`); `amount > 0` por CHECK `chk_cashflow_amount_positive` (línea 58-61).
-  - API/Action: `createCashFlowAction` (`src/app/(admin)/caja/actions.ts:81-114`) → `requireOperatorStaff()` (línea 87) → devuelve `{success:true, cashFlow}` (Server Action, no hay código HTTP literal).
-  - Externos: ninguno.
-  - UI-sin-reload: cliente hace `reset(); router.refresh(); onClose()` (`RegisterMovementModal.tsx:110`); server además corre `revalidatePath('/caja')` (`actions.ts:111`).
-- **Evidencia (path:línea):** `src/app/(admin)/caja/actions.ts:81-114`, `src/app/(admin)/caja/components/RegisterMovementModal.tsx:49-209`, `src/modules/cashflow/cashflow.service.ts:83-141`, `src/shared/db/schema/cash-flows.ts:23-87`.
+  1. `/caja` redirige a `/caja/cuentas`.
+  2. Mirando hoy, click "Registrar movimiento".
+  3. En el diálogo: Tipo (`Ingreso`/`Gasto`/`Ajuste`), Categoría, "Método de pago" (en un gasto, "¿Con qué pagaste?"), "Monto (pesos)" y "Descripción".
+  4. Click "Guardar $X".
+- **Comportamiento:** toast "Movimiento registrado"; el movimiento aparece en la lista.
+- **Validación de datos:** `cash_flows` en centavos, con `client_idempotency_key`.
+- **Evidencia:** `src/app/(admin)/caja/cantina/RegisterMovementModal.tsx`, `src/app/(admin)/caja/cuentas/`, `tests/e2e/qa-happy-paths/admin/TG-HP-214.spec.ts`.
 
 ---
 
 ## TG-HP-215 — Caja: vender producto (Cantina/Bar)
-- **Rol:** Admin o manager (misma guard `requireOperatorStaff` que TG-HP-214 vía `createCashFlowAction`). Configurar los productos de cantina (`saveCanteenProductsAction`) es **solo admin** (`src/app/(admin)/caja/actions.ts:126`, comentario "Cruce #3").
-- **Prerrequisitos:** caja del día abierta; `tenants.settings.canteen_products` con al menos 1 producto cargado (si está vacío, el flujo lo carga primero).
+Vender vive en **Hoy**, no en Caja.
+
+- **Rol:** Admin o manager.
+- **Prerrequisitos:** buffet habilitado y al menos un producto activo en `canteen_products`.
 - **Flujo de navegación (UI steps):**
-  1. `/caja` → sección **`Cantina/Bar`** (`src/app/(admin)/caja/page.tsx:216`, título `CanteenQuickSale.tsx:60`).
-  2. Si no hay productos: click **`Configurar productos`** (`CanteenQuickSale.tsx:75-81`) → dialog **`Productos de cantina`** (línea 335) → click **`Cargar sugeridos (Agua, Gatorade, Cerveza)`** (línea 347, `SUGGESTED` en líneas 26-30: Agua $1500, Gatorade $2500, Cerveza $3500) → **`Guardar`** (línea 407-410).
-  3. Click en la tarjeta del producto, p.ej. `Agua` (grid de productos, `CanteenQuickSale.tsx:86-95`).
-  4. Se abre el dialog de venta rápida — título = nombre del producto (`DialogTitle`, línea 194).
-  5. Ajustar **Cantidad** con los botones `+`/`−` (líneas 200-218). Mock data: cantidad `2`.
-  6. Elegir **Método de pago** — chips `Efectivo/Transferencia/MercadoPago` (líneas 221-236). Mock data: `Efectivo`.
-  7. Click **`Registrar venta — $ 3.000,00`** (monto = precio × cantidad, línea 245).
-- **Comportamiento de componentes:**
-  - Loading: botón `"Registrando…"` mientras `isPending` (`CanteenQuickSale.tsx:245`).
-  - Anti-doble-submit: `idempotencyKey` UUID por venta, reseteado al cambiar de producto (`CanteenQuickSale.tsx:135,144`); mismo mecanismo `ON CONFLICT DO NOTHING` que TG-HP-214.
-  - Feedback: `toast({ title: 'Venta registrada', description: '{producto} — {formatArs(total)}', variant: 'success' })` (`CanteenQuickSale.tsx:172-176`).
-- **Validación de datos:**
-  - DB: `createCashFlowAction` con `type:'income', category:'product_sale'` (`CanteenQuickSale.tsx:163-164`) → mismo `INSERT INTO cash_flows` que TG-HP-214.
-  - API/Action: `createCashFlowAction` (idéntica a TG-HP-214).
-  - UI-sin-reload: `onSold()` → `router.refresh()` (`CanteenQuickSale.tsx:103,178`).
-- **GAP (⚠️ contrato del caso vs. código real):** el enunciado pide "descuenta stock → CashFlow categoría `product_sale`", pero **no existe ningún descuento de stock**. Los "productos" de Cantina/Bar viven en `tenants.settings.canteen_products` (JSONB: `{id, name, price}`, **sin campo `stock`**) — `src/app/(admin)/caja/actions.ts:59-67`, tipo `CanteenProduct` en `src/modules/tenants/tenant.types.ts`. El payload que arma `QuickSaleDialog.submit()` (`CanteenQuickSale.tsx:161-170`) **no manda `productId`**, y `createCashFlow` acepta `productId` (`cashflow.service.ts:105,134`) pero ningún caller de este módulo lo usa para tocar la tabla `products` (ver GAP detallado en TG-HP-217). Vender un producto de Cantina/Bar nunca decrementa nada.
-- **Evidencia (path:línea):** `src/app/(admin)/caja/components/CanteenQuickSale.tsx:1-330`, `src/app/(admin)/caja/actions.ts:24-50,116-149`.
+  1. `/dashboard` → botón "Vender" (o la tecla V).
+  2. Tocar el producto (cada toque suma uno).
+  3. Elegir el medio de pago y cobrar ("Cobrar $X", deslizando; con mouse, un clic).
+- **Validación de datos:** `cash_flows` con `category='product_sale'`; si el producto controla stock, se descuenta en la misma operación (`sellTicketAction`).
+- **Evidencia:** `src/app/(admin)/dashboard/_components/VenderDialog.tsx`, `src/app/(admin)/caja/cantina/actions.ts`, `tests/e2e/qa-happy-paths/admin/TG-HP-215.spec.ts`.
 
 ---
 
 ## TG-HP-216 — Caja: cerrar caja diaria
-- **Rol:** Admin o manager (`requireOperatorStaff`, `src/app/(admin)/caja/actions.ts:159`).
-- **Prerrequisitos:** caja del día abierta (sin fila en `daily_cash_closes` para la fecha).
-- **Flujo de navegación (UI steps):**
-  1. `/caja` → click **`Cerrar caja`** (`src/app/(admin)/caja/components/CloseDayButton.tsx:74-81`).
-  2. `ConfirmDialog` título **`Cerrar caja del {fecha}`** (línea 85), descripción: *"El cierre es inmutable: una vez cerrada no se puede editar ni agregar movimientos a este día. Las correcciones posteriores van como ajustes."* (línea 86).
-  3. Resumen de solo lectura: Ingresos / Egresos / Saldo neto del día / En efectivo según los movimientos (líneas 93-112).
-  4. Opcional: input **`Efectivo contado (opcional, pesos)`** (líneas 114-119). Mock data: dejar vacío (sin diferencia) o cargar un valor distinto al saldo.
-  5. Si `declaredCash !== balance`: banner ámbar *"Diferencia de {monto} {de más|de menos}. La nota es obligatoria."* (líneas 121-124) y el label de **Nota** pasa a `(obligatoria)` (líneas 126-129).
-  6. Confirmar tipeando la frase `CERRAR` (`confirmationPhrase`, línea 89) en el `ConfirmDialog` genérico y click en confirmar.
-- **Comportamiento de componentes:**
-  - Loading: delegado al `ConfirmDialog` genérico (`src/components/ui/confirm-dialog.tsx`, no inspeccionado en detalle en este barrido); `onConfirm` es async y devuelve `{success, error?}` (`CloseDayButton.tsx:49-70`).
-  - Anti-doble-submit: tras el cierre exitoso, `CajaActions` deja de renderizar el botón por completo (`if (isClosed) return null`, `CajaActions.tsx:36`) — un segundo cierre desde la misma sesión ya no tiene botón disponible tras el refresh. Server-side además hay lock adviso: `pg_advisory_xact_lock(hashtext('daily_close:'||tenantId))` compartido con `assertDayOpen`, serializando cierres/altas concurrentes (`src/modules/cashflow/daily-close.service.ts:53-59`, `cashflow.service.ts:66-72`).
-  - Feedback: `toast({ title: 'Caja cerrada', description: 'El resumen del día quedó guardado.', variant: 'success' })` (`CloseDayButton.tsx:59`); error de excepción no controlada: *"No pudimos cerrar la caja. Revisá tu conexión e intentá de nuevo."* (línea 68).
-- **Validación de datos:**
-  - DB: `INSERT INTO daily_cash_closes (tenant_id, date, total_income, total_adjustments, total_expense, balance, declared_cash, diff_amount, note, closed_by)` (`daily-close.service.ts:75-89`); UNIQUE `(tenant_id, date)` — constraint `uq_daily_close_per_tenant` (`src/shared/db/schema/daily-cash-closes.ts:45-48`); tabla inmutable post-cierre (comentario "REVOKE UPDATE/DELETE en 008", línea 17); `audit_logs` con `action:'cashflow.daily_close'` (`daily-close.service.ts:96-104`).
-  - API/Action: `closeDayAction` (`src/app/(admin)/caja/actions.ts:151-189`); errores tipados → `CloseDateInFutureError` → `"No se puede cerrar una fecha futura."` (línea 178); `DayAlreadyCloseExistsError` → `` `La caja del ${date} ya fue cerrada.` `` (línea 181).
-  - UI-sin-reload: `router.refresh()` (`CloseDayButton.tsx:60`) + `revalidatePath('/caja')` (`actions.ts:187`); tras el refresh, `page.tsx` renderiza `CierreCard` (resumen verde inmutable, título `"Caja cerrada"` / `"Caja cerrada — el efectivo cuadró"` / `"Caja cerrada — con diferencia anotada"`, `src/app/(admin)/caja/components/CierreCard.tsx:14-33`) en vez de `CajaActions`/`CanteenQuickSale` (`page.tsx:141-158,215-222`).
-- **Evidencia (path:línea):** `src/app/(admin)/caja/components/CloseDayButton.tsx:24-137`, `src/modules/cashflow/daily-close.service.ts:42-120`, `src/shared/db/schema/daily-cash-closes.ts:18-67`, `src/app/(admin)/caja/components/CierreCard.tsx:10-90`.
+**Retirado.** No hay cierre de caja, arqueo ni frase `CERRAR` desde el 2026-09-11 (docs/producto/caja-y-cantina.md). El resumen de la noche se arma solo en `/caja/cuentas`.
 
 ---
 
 ## TG-HP-217 — Productos/stock: crear producto (precio/stock) + alerta de stock bajo
-**→ GAP, ver detalle también en la sección `## GAPS` al final del documento (ítem 1).**
-
-Este caso **no existe en el código**. La tabla `products` está definida en el schema (`src/shared/db/schema/products.ts:14-44`, columnas `price`, `stock` (default 0, CHECK `chk_product_stock_non_negative`), `lowStockAlert` (default 5), `isActive`) pero:
-- **Cero UI**: no hay ninguna página/ruta bajo `src/app/(admin)/**` que liste, cree o edite filas de `products` (grep `products` sobre `src/app` solo matchea `src/app/(business)/precios/page.tsx`, que es la página pública de planes SaaS, sin relación).
-- **Cero módulo de dominio**: no existe `src/modules/products/` ni ningún `*.service.ts`/`*.schema.ts` para esta tabla.
-- Los únicos 3 lugares que tocan `products` en todo `src/` son: (1) `src/shared/db/schema/cash-flows.ts:14,39` — solo la FK `productId` en `cash_flows`, nunca poblada por ningún caller real (ver TG-HP-215); (2) `src/shared/jobs/workers/data-retention-cleanup.worker.ts` — borra filas de `products` al anonimizar un tenant dado de baja, sin crearlas nunca; (3) `scripts/seed-e2e.ts:76` — `DELETE FROM products WHERE tenant_id = ...` en el wipe del fixture E2E, sin ningún INSERT correspondiente.
-- Lo que **sí existe** en su lugar es el flujo "Cantina/Bar" (TG-HP-215): productos ad-hoc en `tenants.settings.canteen_products` (JSONB `{id,name,price}`, gestionados por `saveCanteenProductsAction`, `src/app/(admin)/caja/actions.ts:116-149`), sin campo `stock` ni `lowStockAlert`, sin alerta de stock bajo de ningún tipo.
-- **Conclusión:** no hay happy-path que redactar para "crear producto (precio/stock) + alerta de stock bajo" — es una feature de schema muerto, no una feature de producto. Requiere decisión de negocio (¿se construye la UI sobre `products`, o se deprecia la tabla y todo el modelo de stock vive en `canteen_products`?) antes de poder documentar un flujo real.
+- **Rol:** Admin (dueño).
+- **Prerrequisitos:** buffet habilitado.
+- **Flujo de navegación (UI steps):**
+  1. `/caja/productos` → "Nuevo producto".
+  2. Nombre, categoría (opcional), "Precio (pesos)", costo (opcional) y la sección "Stock" (se puede apagar el control; con control, stock y mínimo).
+  3. Guardar: toast "Producto creado".
+- **Validación de datos:** fila en `canteen_products`; `stock` NULL = sin control. La pestaña "Productos" marca un punto ámbar cuando hay productos para reponer.
+- **Evidencia:** `src/app/(admin)/caja/productos/`, `src/shared/db/schema/canteen-products.ts`. No hay spec e2e de este caso.
 
 ---
 
@@ -1506,18 +1216,12 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 - **Rol:** Admin o manager (`requireOperatorStaff`, `src/app/(admin)/abonados/actions.ts:35`).
 - **Prerrequisitos:** al menos 1 cancha activa en el tenant (fixture: `courtId 00000000-0000-4000-8000-000000000010`, "Cancha E2E 1").
 - **Flujo de navegación (UI steps):**
-  1. `/abonados` → click **`Nuevo abonado`** (`src/app/(admin)/abonados/page.tsx:54-58` o `AbonadosList.tsx:107-111`) → navega a `/abonados/nuevo`.
-  2. Página **`Nuevo abonado`** (`h1`, `src/app/(admin)/abonados/nuevo/page.tsx:25`).
-  3. Fieldset **`Turno fijo`**: `Cancha` (select, mock: `Cancha E2E 1`), `Día de la semana` (select, mock: `Lunes`), `Empieza el` (date input), `Hora de inicio`/`Hora de fin` (time inputs, mock: `18:00`–`19:00`) (`AbonadoForm.tsx:217-234`).
-  4. Fieldset **`Cliente`**: `Nombre y apellido` (mock: `"Juan Pérez"`), `Teléfono` (`PhoneInput`) (líneas 238-244).
-  5. Fieldset **`Precio y pago`**: `Precio por turno (en pesos)` (mock: `25000`), `Método de pago` (`Efectivo`/`Transferencia`, default `Efectivo`) (líneas 246-258).
-  6. Click **`Ver fechas del turno`** (línea 265-271) → dispara `previewAbonadoSlotsAction` (preview, sin persistir nada todavía).
-  7. Vista **`Fechas del turno fijo`** (`h2`, línea 75): lista de hasta 8 fechas con badge `Libre`/`Ocupado` (líneas 76-89) y el resumen *"Se crearán {N} turnos."* (línea 90-95).
-  8. Click **`Crear abonado`** (línea 110-117) → dispara `submitAction` (`submitNewAbonado`) → `redirect('/abonados')` en éxito.
-- **Comportamiento de componentes:**
-  - Loading: `Ver fechas del turno` → `"Cargando…"` mientras `isPreviewing` (`AbonadoForm.tsx:267-271`); `Crear abonado` → `"Guardando…"` mientras `isConfirming` (línea 113-117).
-  - Anti-doble-submit: ambos botones quedan `disabled` durante su transición (`isPreviewing`/`isConfirming`); no hay idempotency key explícita en este flujo (a diferencia de Caja) — un doble-click en `Crear abonado` mientras `isConfirming=true` está bloqueado solo por el `disabled` del botón (línea 113), sin backend idempotency key.
-  - Feedback: **no hay `toast()`** en este flujo — el éxito se comunica implícitamente por el `redirect('/abonados')` server-side (`src/app/(admin)/abonados/nuevo/actions.ts:156`); en error, `submitNewAbonado` vuelve `{status:'error', message}` y `AbonadoForm` cae a fase `'form'` mostrando el mensaje en `previewError` (`AbonadoForm.tsx:190-195,262-264`).
+  1. `/abonados` → **`Nuevo turno fijo`** → `/abonados/nuevo`.
+  2. Sección "Turno fijo recurrente": `Cancha`, `Día semanal`, `Empieza el`, `Hora inicio`, `Hora fin`.
+  3. Sección "Cliente y tarifa": `Cliente`, `Teléfono`, "Precio por turno (pesos)" y cómo se cobra (por turno, mensual o pack).
+  4. Click **`Continuar`** (un precio muy alto pide "¿Está bien el precio?" → "Sí, está bien").
+  5. "Vista previa de fechas": turnos libres y ocupados → **`Crear turno fijo`**.
+- **Comportamiento de componentes:** `Continuar` muestra "Procesando..." y crear es un sí o no; en éxito redirige a `/abonados?created=1`.
 - **Validación de datos:**
   - DB: `INSERT INTO abonados (tenant_id, court_id, player_id, contact_name, contact_phone, day_of_week, time_start, time_end, price_per_session, starts_on, ends_on, status='active', payment_method, notes)` (`src/modules/abonados/abonado.service.ts:158-176`); `price_per_session` en centavos ARS (CHECK `chk_abonado_price_positive`, `src/shared/db/schema/abonados.ts:65-68`); sin campo de saldo a favor (confirmado — el schema no tiene `credit_balance` ni similar). Genera hasta 8 `bookings` futuros con `type:'fixed', status:'confirmed', deposit_status:'not_required'` (`abonado.service.ts:91-139,190-195`).
   - API/Action: `createAbonadoAction` (`src/app/(admin)/abonados/actions.ts:28-61`) → `AbonadoConflictError` → `"Ya existe un turno fijo activo en ese horario."` (mismo mensaje que el preview, `nuevo/actions.ts:124`).
@@ -1531,12 +1235,12 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 - **Rol:** Admin o manager (`requireOperatorStaff`, `src/app/(admin)/jugadores/[playerId]/page.tsx:17`).
 - **Prerrequisitos:** un jugador con vínculo activo al tenant (`player_tenant_relationships`) y, para ver el indicador, una fila vigente en `tenant_player_bans` para ese `(tenant_id, player_id)` — vigente = `banned_until IS NULL OR banned_until > NOW()` (`src/modules/bans/ban.service.ts:17-19`). Esa fila puede venir de (a) softban automático por 2da ausencia en <90 días (`applyNoShowStrike`, fuera de este caso) o (b) el ban manual descripto abajo.
 - **Flujo de navegación (UI steps):**
-  1. `/jugadores` → buscador `Buscar por nombre, teléfono o email` (`src/app/(admin)/jugadores/JugadoresView.tsx:20-30`).
+  1. `/jugadores` (título "Personas") → buscador `Buscar personas` (`src/app/(admin)/jugadores/JugadoresView.tsx`).
   2. Click en el jugador en la lista (badge ámbar `{N} ausencia(s)` si `noshowCount > 0`, líneas 55-59) → navega a `/jugadores/{playerId}`.
   3. Ficha: nombre (`h1`), Email/Teléfono/Cliente desde (`JugadorProfileView.tsx:92-110`); 4 stat cards `Reservas totales/Completadas/Ausencias/Tasa de ausencia` (líneas 76-119).
   4. Si `ban.banned`: banner ámbar **`Bloqueado para reservar online`** + `{ban.reason}` + `Hasta el {fecha}.` o `Sin fecha de fin.` (líneas 121-131).
   5. Botón **`Bloquear jugador`** (si no está baneado) o **`Levantar bloqueo`** (si lo está) — oculto por completo si el ban es global (`players.status='banned'`, `ban.bannedGlobal`) (`BanPlayerControls.tsx:55-92`).
-  6. Para banear: click `Bloquear jugador` → `ConfirmDialog` título **`Bloquear jugador`**, radios de **Duración** `7 días`/`30 días`/`Permanente` (mock: `7 días`) + radios de **Motivo**, lista cerrada sin ninguno preelegido (mock: `Faltó sin avisar`) → confirmar.
+  6. Para banear: click `Bloquear jugador` → `ConfirmDialog` título **`Bloquear jugador`**, radios de **Duración** `7 días`/`30 días`/`Permanente` (mock: `7 días`) + **Motivo**, de una lista cerrada → confirmar.
   7. Sección **`Historial de reservas`** con fecha/horario/cancha/tipo/precio/estado (líneas 140-165).
 - **Comportamiento de componentes:**
   - Loading: no hay estado de carga cliente explícito — la página es un Server Component (`page.tsx`); `BanPlayerControls` es `'use client'` pero no expone `isPending` (delegado al `ConfirmDialog` genérico).
@@ -1555,14 +1259,14 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 - **Rol:** solo Admin. `AnaliticasPage` llama `requireAdminStaff()` (`src/app/(admin)/analiticas/page.tsx:55`), que redirige al Encargado a `/dashboard` (`src/modules/staff/guards.ts:173-174`) y a `/suspended` si el complejo está bloqueado y no hay impersonación (línea 181). El export también es solo del dueño: `withTenant(..., { roles: ['admin'] })` (`src/app/api/reports/revenue/route.ts:102`), que rechaza al manager con `403 ROLE_NOT_ALLOWED` antes de leer el tenant (`src/server/middleware/with-tenant.ts:112-113`). `/reportes` y `/metricas` redirigen a `/analiticas` (`src/app/(admin)/reportes/page.tsx`, `src/app/(admin)/metricas/page.tsx`).
 - **Prerrequisitos:** al menos 1 `cash_flow` o 1 booking en el mes en curso. Con el mes vacío se ve `MonthEmpty` y el botón `Exportar CSV` no se renderiza.
 - **Flujo de navegación (UI steps):**
-  1. `/analiticas` → el `<h1>Métricas` es `sr-only` (`AnaliticasView.tsx:37`). Lo visible arriba son las flechas de mes (`MonthStepper`): en la barra superior desde `lg` y arriba del contenido en el teléfono (`AnaliticasView.tsx:38-45`). Label `"Septiembre de 2026"` (`formatMonthLabel`); "Mes anterior" es un `<Link>` a `/analiticas?month=YYYY-MM`; "Mes siguiente" en el mes en curso es un `<button aria-disabled="true">` con tooltip `"Es el mes en curso"` (`MonthStepper.tsx:40-59`; el `nextHref` es `null` cuando el mes elegido es el en curso, `page.tsx:89`). El mes en curso se calcula en día OPERATIVO del complejo (`page.tsx:22-24,60-61`).
+  1. `/analiticas` → título "Reportes" en la barra (el `<h1>Reportes` es `sr-only`). Al lado, el selector de mes (`PeriodPicker`, "Elegí un mes"): dice "Este mes" (en la compu, con el mes y el año) y ofrece los últimos 12 meses, cada uno un link a `/analiticas?month=YYYY-MM`, más "Volver a este mes" (`month-period.ts`). El mes en curso se calcula en día OPERATIVO del complejo; un mes futuro o inválido en la URL cae en el actual.
   2. Si el mes tiene actividad: tarjeta `MonthBoard` (`MonthBoard.tsx:105-180`). El `<h2>` dice `"Entró en {mes}, hasta hoy"` en el mes en curso y `"Entró en {mes}"` en uno cerrado (líneas 122-124); abajo van el total (`formatArs(report.income)`) y `"{N} turnos en el mes"`. A la derecha:
      - Mes en curso: `"En todo {mes anterior}: $ X"` sin porcentaje, porque un mes a medias contra uno completo mentía. Mes cerrado: `"N% vs {mes anterior}"` con flecha verde o roja más el total anterior entre paréntesis (`VersusPrev`, líneas 33-71). Sin `prevPeriod` (mes anterior sin ingresos ni ajustes, `report.service.ts:218-225`) no hay comparación.
      - `"Ajustes −$ X · Con ajustes $ Y"` solo si `adjustment ≠ 0`; los negativos van en rojo con `−` (`Adjustments`, líneas 79-93).
   3. `"Por cancha · la que más cobró primero"`: `<ol aria-label="Canchas del mes">` ordenado por `income` descendente (líneas 115, 145-175). Cada cancha lleva nombre, monto, una barra relativa a la que más cobró y `"{N} turnos · {X}% ocupada"`. Sin canchas cobradas se ve `"Todavía no hay turnos cobrados en {mes}."` (líneas 139-142).
   4. `"Por dónde entró"` (`MethodSummary`, `MonthBoard.tsx:188-207`): Efectivo, MercadoPago y Transferencia siempre, aunque den $ 0; "Otro" solo si hubo.
   5. Click en **`Exportar CSV`** (botón, en la barra desde `lg` y a ancho completo al pie en el teléfono, `AnaliticasView.tsx:41-43,61`) → `fetch('/api/reports/revenue?from=…&to=…&format=csv')` → blob → descarga `reporte-{from}-{to}.csv` (`ExportCsvButton.tsx:22,41-50`). `from`/`to` son el primer y el último día operativo del mes, inclusive (`page.tsx:81-84`).
-  6. Si el mes está vacío (`isReportEmpty`: `income`, `adjustment` y `bookingCount` en 0, `report.utils.ts:125-131`): `MonthEmpty` (`MonthBoard.tsx:214-231`). En el mes en curso: `"Todavía no hay cobros en {mes}"`, `"Métricas se arma con lo que cobrás en Hoy, la Grilla y Caja. El primer cobro ya aparece acá."` y el link `"Ir a la Grilla"` → `/grilla`. En un mes pasado: solo `"En {mes} no hubo cobros"`. En los dos casos no se ve `Exportar CSV` ni `Por dónde entró`, y no hay números de ejemplo.
+  6. Si el mes está vacío (`isReportEmpty`: `income`, `adjustment` y `bookingCount` en 0, `report.utils.ts:125-131`): `MonthEmpty` (`MonthBoard.tsx:214-231`). En el mes en curso: `"Todavía no hay cobros en {mes}"`, `"Reportes se arma con lo que cobrás en Hoy, la Grilla y Caja. Apenas registres tu primer cobro, aparece acá."` y el link `"Ir a la Grilla"` → `/grilla`. En un mes pasado: solo `"En {mes} no hubo cobros"`. En los dos casos no se ve `Exportar CSV` ni `Por dónde entró`, y no hay números de ejemplo.
 - **Comportamiento de componentes:**
   - Loading/anti-doble-submit: `ExportCsvButton` corta el doble click con `if (downloading) return` y muestra `isLoading` mientras baja (`ExportCsvButton.tsx:18-20,67`).
   - Feedback: la descarga exitosa no muestra toast. Si falla, toast destructivo `"Error al exportar"` con el `error.message` del servidor o `"No se pudo descargar el reporte."` (líneas 23-38); un corte de red da `"Hubo un error de conexión al descargar el archivo."` (líneas 51-56).
@@ -1571,7 +1275,7 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
   - API/Action: `GET /api/reports/revenue?from&to&format=csv` (`src/app/api/reports/revenue/route.ts:47-103`) → 200 con `Content-Type: text/csv; charset=utf-8` y `Content-Disposition: attachment; filename="reporte-{from}-{to}.csv"` (líneas 95-100). Los errores: `400 VALIDATION_ERROR` por query inválida (líneas 50-57); `400 INVALID_RANGE` / `RANGE_TOO_LARGE` (>366 días) antes del rate-limit (líneas 62-74); `429` por `guard('adminCrud')` (líneas 77-78); `401`/`403` en la cascada de `withTenant`.
   - UI-sin-reload: n/a (descarga de archivo). Cambiar de mes es navegación con `<Link>`.
 - **GAP cerrado (2026-11-01):** la columna `monto_ars` salía en centavos y el archivo separaba con `,` (en Excel es-AR abría todo en la columna A). Ahora sale en pesos y con `;`.
-- **Evidencia (path:línea):** `src/app/(admin)/analiticas/page.tsx:49-103`, `src/app/(admin)/analiticas/AnaliticasView.tsx:14-63`, `src/app/(admin)/analiticas/MonthStepper.tsx:12-62`, `src/app/(admin)/analiticas/MonthBoard.tsx:33-231`, `src/app/(admin)/analiticas/ExportCsvButton.tsx:15-73`, `src/app/api/reports/revenue/route.ts:47-103`, `src/modules/reports/report.service.ts:177-286`. Spec: `tests/e2e/qa-happy-paths/admin/TG-HP-220.spec.ts`.
+- **Evidencia (path:línea):** `src/app/(admin)/analiticas/page.tsx:49-103`, `src/app/(admin)/analiticas/AnaliticasView.tsx:14-63`, `src/app/(admin)/analiticas/month-period.ts`, `src/app/(admin)/analiticas/MonthBoard.tsx:33-231`, `src/app/(admin)/analiticas/ExportCsvButton.tsx:15-73`, `src/app/api/reports/revenue/route.ts:47-103`, `src/modules/reports/report.service.ts:177-286`. Spec: `tests/e2e/qa-happy-paths/admin/TG-HP-220.spec.ts`.
 
 ---
 
@@ -1602,18 +1306,12 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 - **Rol:** solo Admin — `requireAdminStaffAction` (`src/app/(admin)/settings/reservas/actions.ts:26`). El manager no tiene acceso a `/settings/*` en absoluto (ver TG-HP-226).
 - **Prerrequisitos:** ninguno especial.
 - **Flujo de navegación (UI steps):**
-  1. `/settings/reservas` → tabs de Configuración, tab activa **`Reservas`** (`SettingsTabs.tsx:5`, `ReservasPolicyPage`, `src/app/(admin)/settings/reservas/page.tsx:8-29`).
-  2. Card **`Políticas de Reserva`** (`h2`, línea 24).
-  3. Fieldset **`Seña`**: chips **`Requerir seña`** / **`Sin seña`** (`ReservasPolicyForm.tsx:70-91`). Mock data: activar `Requerir seña`.
-  4. Si `Requerir seña`: **`Porcentaje de seña (%)`** — chips `30%`/`50%`/`100%`/`Otro` (líneas 97-152). Mock data: `50%`.
-  5. **`Reservas online`** — chips **`Habilitadas`** / **`Deshabilitadas`** (líneas 157-186).
-  6. **`Anticipación mínima para cancelar`** — chips `Sin límite`/`2 hs`/`6 hs`/`12 hs`/`24 hs`/`Otro` (líneas 189-251).
-  7. Fieldset **`Ausencias (no-show)`** — solo texto informativo, sin controles: *"Cuando marcás a un jugador como ausente, si había pagado seña la perdés a favor del complejo. La primera ausencia solo queda registrada. Si vuelve a faltar dentro de los 90 días, queda bloqueado para reservar online en tu complejo por 14 días. No requiere configuración."* (líneas 254-263).
-  8. Click **`Guardar cambios`** (`SubmitButton`, línea 265).
-- **Comportamiento de componentes:**
-  - Loading: `SubmitButton` muestra `pendingLabel` default `"Guardando…"` mientras `pending` (`src/components/ui/submit-button.tsx:15,36`), botón con `isLoading={pending}` (línea 30).
-  - Anti-doble-submit: `useFormStatus().pending` deshabilita el submit vía `isLoading` del `Button` subyacente durante la Server Action.
-  - Feedback: **no es un `toast()`** — texto inline `role="status"` *"Políticas guardadas."* en verde, solo si `didSubmit && state.success` (`ReservasPolicyForm.tsx:275-279`); error `role="alert"` con `state.error` (líneas 270-274).
+  1. `/settings/reservas` (título **"Reservas y seña"**).
+  2. Sección **"Reservas por internet"**: "Reservar desde tu página" (Sí/No), "Hasta cuántos días adelante" y "Con cuánta anticipación mínima".
+  3. Sección **"Seña"**: **`Cobrar seña`** / **`Sin seña`**; con seña, "Cuánto paga al reservar" (presets `30%`/`50%`/`100%`/Otro) y "Devolución de la seña si cancela". Sin seña, "Si cancela a último momento".
+  4. Conectar Mercado Pago está en esta misma página (TG-HP-224).
+  5. Click **`Guardar cambios`**.
+- **Comportamiento de componentes:** toast **"Cambios guardados."**.
 - **Validación de datos:**
   - DB: `UPDATE tenants SET settings = settings || {requires_deposit, deposit_percentage, allow_online_booking, cancellation_policy:{hours_before, penalty_type:'deposit', penalty_amount:null}}::jsonb` (`src/app/(admin)/settings/reservas/actions.ts:52-74`); `deposit_percentage` validado `int().min(10).max(100)` (línea 17); `cancellationHoursBefore` `int().min(0).max(72)` (línea 19). Confirmado: **no se persiste `no_show_penalty`** — softban por reincidencia sin config por complejo (comentario líneas 50-51).
   - API/Action: `updateReservasPolicyAction` (líneas 22-78) → `requireAdminStaffAction` — un manager que invoque esta action directo recibe `{success:false, error:'Solo el administrador puede modificar la configuración.'}` (`src/modules/staff/guards.ts:103-108`).
@@ -1626,15 +1324,13 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 - **Rol:** solo Admin (`requireAdminStaffAction`, `src/app/(admin)/settings/horarios/actions.ts:19`).
 - **Prerrequisitos:** ninguno especial.
 - **Flujo de navegación (UI steps):**
-  1. `/settings/horarios` → tab **`Horarios`** → card **`Horarios de apertura`** (`h2`, `src/app/(admin)/settings/horarios/page.tsx:29`).
-  2. Bloque **`Horario general`** — inputs `Abre`/`Cierra` (time), aplica a todos los días salvo excepción (`ScheduleFields.tsx:73-107`). Mock data: `18:00`–`23:00`.
-  3. Lista de 7 días: cada uno con checkbox `{Día} abierto`, badge `{open} a {close}` + botón **`Personalizar`** (usa el horario general por default) o `Cerrado` si se desmarca (líneas 110-182). Al personalizar aparecen inputs propios `Horario propio:` con `Abre`/`Cierra` + botón **`Restablecer`** (líneas 184-207).
-  4. Checkbox **`Cierra después de medianoche`**: *"Activalo si algún día cerrás en la madrugada (ej. abrís 18:00 y cerrás 02:00). Esos turnos cuentan como parte de la misma jornada (el día anterior)."* (`ScheduleFields.tsx:212-228`). Si algún día tiene `close <= open` sin este flag, aparece el hint azul *"¿Cerrás pasada la medianoche? Activá «Cierra después de medianoche» acá abajo."* (líneas 102-106). Mock data: activar, con un día (ej. Sábado) `20:00`–`02:00`.
-  5. Click **`Guardar horarios`** (`SubmitButton`, `HorariosForm.tsx:52`).
-  6. Sección **`Días cerrados`** (excepciones puntuales, separado de horarios recurrentes): lista de fechas + botón eliminar (`RemoveClosedDateForm`) y form **`Agregar`** (`AddClosedDateForm`) (`page.tsx:33-57`).
-- **Comportamiento de componentes:**
-  - Loading/anti-doble-submit: mismo `SubmitButton` que TG-HP-222 (`isLoading={pending}`, pendingLabel `"Guardando…"`).
-  - Feedback: texto inline `role="status"` **`"Horarios guardados."`** (`HorariosForm.tsx:58-59`); error `role="alert"` con `state.error` (línea 56).
+  1. `/settings/horarios` (título **"Horarios"**).
+  2. Bloque **"Todos los días"**: `Abre`/`Cierra`.
+  3. Por día: abierto/cerrado y **`Personalizar`** / **`Restablecer`** para un horario propio.
+  4. No hay casilla "Cierra después de medianoche": un cierre menor o igual a la apertura en cualquier día abierto (salvo `00:00`, que es fin del día) activa `closes_next_day` solo y marca "+1 día".
+  5. Click **`Guardar horarios`** (o "Guardar horarios y precios" si faltan precios para las horas nuevas).
+  6. Sección **"Días cerrados"** aparte, con su "Agregar".
+- **Comportamiento de componentes:** aviso **"Horarios guardados."**.
 - **Validación de datos:**
   - DB: `UPDATE tenants SET opening_hours = {...}, closes_next_day = {bool}` — `closesNextDay` vive en su **propia columna**, NO dentro del JSONB `opening_hours` (`src/app/(admin)/settings/horarios/actions.ts:31-39`, comentario explícito línea 31). Consumido por `src/shared/time/operating-day.ts` (`effectiveCloseMins`/`endLabelFromMins`/`normalizeRangeToOpenDay`) en todos los generadores de slots.
   - API/Action: `updateHorariosAction` (`actions.ts:15-43`) → `requireAdminStaffAction` (línea 19) → error si `horariosSchema.safeParse` falla: *"Horarios inválidos."* o el mensaje Zod específico (línea 28).
@@ -1644,22 +1340,16 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 ---
 
 ## TG-HP-224 — Settings facturación `/settings/facturacion`: conectar MercadoPago (OAuth) **[REQUIERE MP REAL]**
-- **Rol:** solo Admin — reforzado en 2 capas: `getStaffRole(...) !== 'admin'` en `page.tsx` no aplica (la página en sí no gatea por rol, solo `extractAuthUser`), pero el link **`Conectar MercadoPago`** apunta a `/api/mp/oauth-start`, que sí valida `role !== 'admin' → redirect('/dashboard?error=mp_forbidden')` (`src/app/api/mp/oauth-start/route.ts:23-26`) y el callback lo revalida de nuevo (`src/app/api/mp/callback/route.ts:82-85`).
-- **Prerrequisitos [REQUIERE MP REAL]:** `MP_CLIENT_ID`/`MP_CLIENT_SECRET`/`NEXT_PUBLIC_APP_URL` configurados con credenciales OAuth reales de MercadoPago (no hay mock para el flujo OAuth completo — a diferencia de pagos de reserva, que sí tienen `MP_MOCK_MODE`). Tenant sin `mp_access_token` todavía (`tenant.mpConnectedAt` null).
+La conexión de Mercado Pago del complejo vive en **`/settings/reservas`** (sección "Mercado Pago"), no en la pantalla de Suscripción.
+
+- **Rol:** solo Admin (`/api/mp/oauth-start` y el callback lo validan).
+- **Prerrequisitos [REQUIERE MP REAL]:** `MP_CLIENT_ID`/`MP_CLIENT_SECRET`/`NEXT_PUBLIC_APP_URL` reales; complejo sin Mercado Pago conectado.
 - **Flujo de navegación (UI steps):**
-  1. `/settings/facturacion` → tab **`Facturación`** → card **`Suscripción`** (estado actual, ver TG-HP-227) (`src/app/(admin)/settings/facturacion/page.tsx:55-92`).
-  2. Card **`MercadoPago`** con ícono `CreditCard`: *"Conectá tu cuenta para cobrar las señas de las reservas online directamente."* (líneas 94-103). Si `mpConnected`: badge **`Conectado`** (líneas 104-108); si no: link **`Conectar MercadoPago`** con ícono `ExternalLink`, `href="/api/mp/oauth-start"` (líneas 110-117).
-  3. Click → `GET /api/mp/oauth-start` valida sesión+rol admin → redirect a `https://auth.mercadopago.com/authorization?client_id=...&state=...&redirect_uri=.../api/mp/callback` (`oauth-start/route.ts:28-54`).
-  4. Usuario autoriza en MercadoPago (fuera del control de la app).
-  5. MP redirige a `/api/mp/callback?code=...&state=...` → valida CSRF (`state` firmado HMAC), revalida sesión/rol admin, TTL de 10 min anti-replay (`callback/route.ts:43-97`) → intercambia `code` por tokens (`POST https://api.mercadopago.com/oauth/token`, líneas 110-120) → `connectMercadoPago(tenantId, {mpAccessToken: encrypt(...), mpRefreshToken: encrypt(...), mpUserId, mpPublicKey})` (líneas 130-135).
-  6. Si el onboarding ya estaba completo: `redirect('/settings/facturacion')` (línea 144); si no (viene del wizard), activa `requires_deposit:true` + `completeOnboarding` + `redirect('/onboarding/listo')` (líneas 147-150).
-- **Comportamiento de componentes:** no aplica `isPending`/toast — es navegación full-page (link `<a>` + 2 redirects de servidor, sin JS de por medio).
-- **Validación de datos:**
-  - DB: `tenants.mp_access_token`/`mp_refresh_token` cifrados at-rest (`encrypt(...)`, `src/lib/crypto/encrypt.ts`, no inspeccionado en detalle); `mp_connected_at` se setea (usado como `mpConnected` en la UI).
-  - API/Action: `GET /api/mp/oauth-start` (redirect 302 a MP o a `/onboarding?error=mp_not_configured` si falta `MP_CLIENT_ID`); `GET /api/mp/callback` (redirect 302 a `/settings/facturacion` o `/onboarding?error=mp_*` en cada fallo — `mp_missing_params`, `mp_invalid_state`, `mp_token_failed`, `mp_config_missing`).
-  - Externos: MercadoPago OAuth real — sin mock disponible para este flujo específico.
-  - UI-sin-reload: n/a (full-page redirects).
-- **Evidencia (path:línea):** `src/app/(admin)/settings/facturacion/page.tsx:94-118`, `src/app/api/mp/oauth-start/route.ts:1-55`, `src/app/api/mp/callback/route.ts:1-152`.
+  1. `/settings/reservas` → **"Conectar Mercado Pago"** (`/api/mp/oauth-start`).
+  2. Autorizar en Mercado Pago.
+  3. Vuelve por `/api/mp/callback` a `/settings/reservas#mercado-pago` con "Conectado" (desde el wizard, a `/onboarding/listo`).
+- **Validación de datos:** `tenants.mp_access_token`/`mp_refresh_token` cifrados y `mp_connected_at`.
+- **Evidencia:** `src/app/(admin)/settings/reservas/MercadoPagoSenaSection.tsx`, `src/app/api/mp/{oauth-start,callback}/route.ts`.
 
 ---
 
@@ -1667,113 +1357,59 @@ Este caso **no existe en el código**. La tabla `products` está definida en el 
 - **Rol:** solo Admin (`requireAdminStaffAction`, `src/app/(admin)/settings/perfil/actions.ts:36,87`).
 - **Prerrequisitos:** ninguno especial. Storage R2 configurado (`isR2Configured()`) — si no, la action devuelve error sin subir nada.
 - **Flujo de navegación (UI steps):**
-  1. `/settings/perfil` → tab **`Perfil`** → card **`Perfil público`** (`h2`, `src/app/(admin)/settings/perfil/page.tsx:22`).
-  2. Sección **`Logo`**: *"Se muestra en las cards del explorador y en tu perfil público."* → `ImageUploader` con `emptyLabel="Subí el logo de tu complejo"` (`PerfilImagesForm.tsx:62-74`).
-  3. Sección **`Portada`**: *"Banner grande en la parte superior de tu perfil público."* → `ImageUploader` con `emptyLabel="Subí una portada"` (líneas 76-87).
+  1. `/settings/perfil` (título **"Página pública"**).
+  2. Card **"Fotos"**, fila **`Logo`** ("Cuadrado, va al lado del nombre del complejo.") → placeholder "Subí el logo de tu complejo".
+  3. Fila **`Portada`** ("Foto ancha, va arriba de tu página. Se ve mejor con 1200 px de ancho o más.") → "Subí una portada".
   4. Subir un archivo (máx 2MB) → `setTenantImageAction('logo'|'cover', formData)`.
 - **Comportamiento de componentes:**
   - Loading/anti-doble-submit: delegado a `ImageUploader` (`src/components/ui/image-uploader.tsx`, no inspeccionado en este barrido).
-  - Feedback: **no hay `toast()`** — error inline `role="alert"` con el mensaje de la action, p.ej. *"La imagen no puede superar 2MB"* / *"Storage no configurado en este entorno"* (`PerfilImagesForm.tsx:90-94`, mensajes en `actions.ts:45,56`). Éxito: el `logoUrl`/`coverUrl` local se actualiza optimísticamente (sin mensaje de confirmación).
+  - Feedback: toast "Logo actualizado" / "Portada actualizada" ("eliminado/a" al quitar); el error va inline con el mensaje de la action.
 - **Validación de datos:**
   - DB: `updateTenant(tenant.id, {logoUrl|coverUrl: url})` (`actions.ts:73`).
   - Externos: R2 (`putImage`/`deleteImage`, `src/shared/storage/r2.ts`); archivo subido como `.webp`, key `{tenantId}/{kind}-{uuid}.webp` (línea 61).
   - UI-sin-reload: `revalidatePath('/settings/perfil')` + `revalidatePath('/{tenant.slug}')` (líneas 78-79,110-111).
-- **GAP (contrato del caso vs. código real):** el enunciado pide *"datos públicos, además de logo/portada"* — **no existe ningún form de "datos públicos"** (nombre visible, dirección, teléfono público, descripción) en `/settings/perfil`. `PerfilPage` solo renderiza `PerfilImagesForm` (`page.tsx:23-28`); no hay campos de texto editables ahí. Grep sobre `src/app/(admin)/settings/**` para `address|description|publicPhone|publicEmail|whatsapp` no matchea ningún archivo de `perfil/`. Si esos datos existen en algún otro lado (p. ej. el wizard de onboarding), no están expuestos para edición posterior desde Configuración.
+- **Datos públicos:** en la misma página (título "Página pública") un solo formulario edita teléfono, WhatsApp, email de contacto y dónde queda, con "Guardar cambios" (`TenantProfileForm.tsx`, `updateTenantProfileAction`).
 - **Evidencia (path:línea):** `src/app/(admin)/settings/perfil/page.tsx:1-33`, `src/app/(admin)/settings/perfil/actions.ts:1-114`, `src/app/(admin)/settings/perfil/PerfilImagesForm.tsx:1-98`.
 
 ---
 
 ## TG-HP-226 — Equipo `/staff`: agregar miembro (rol manager) + gate
-- **Rol:** solo Admin puede ver la página y mutar (`requireAdminStaff`, `src/app/(admin)/staff/page.tsx:14`, redirige `/dashboard` si no es admin) + doble-check dentro de cada Server Action (`assertActorIsAdmin`, `src/app/(admin)/staff/actions.ts:115-134`, leído de DB dentro de la tx, no del JWT).
+- **Rol:** solo Admin.
 - **Prerrequisitos:** sesión admin del tenant Demo.
 - **Flujo de navegación (UI steps):**
-  1. `/staff` → si es manager: `requireAdminStaff` hace `redirect('/dashboard')` **antes** de renderizar nada (`guards.ts:116-124` — el manager nunca ve el roster).
-  2. Como admin: `StaffRosterView` con el listado + botón **`Invitar al primer miembro`** (vacío) o **`Invitar miembro`** (`StaffRosterView.tsx:66`, botón genérico `InviteStaffButton`).
-  3. Click → `InviteStaffDialog` título **`Invitar miembro del equipo`** (`InviteStaffDialog.tsx:90`).
-  4. Campos **`Nombre`**, **`Apellido`**, **`Email`** con hint *"Recibirán un email para activar su cuenta."* (líneas 94-116).
-  5. Fieldset **Rol**: radios por cada `STAFF_ROLES` (`Administrador` / `Encargado`) con su descripción — *"Acceso total, incluida la configuración del complejo."* / *"Grilla, reservas y caja. Sin acceso a configuración."* (líneas 118-142, `STAFF_ROLE_LABELS`/`STAFF_ROLE_DESCRIPTIONS`, `src/modules/staff/roles.ts:10-18`). Default preseleccionado: **`Encargado`** (`DEFAULT_INVITE_ROLE = 'manager'`, `roles.ts:22`). Mock data: dejar `Encargado` seleccionado, email `nuevo.encargado@turnogol.test`.
-  6. Click **`Enviar invitación`** (`SubmitButton`, `InviteStaffDialog.tsx:31-43`).
-- **Comportamiento de componentes:**
-  - Loading: botón **`Enviando…`** mientras `pending` (`useFormStatus`, líneas 32-42).
-  - Anti-doble-submit: `disabled={pending}` en el submit (línea 36); no hay idempotency key explícita — un reintento de red podría re-disparar `inviteUserByEmail`, tolerado porque Supabase Admin considera "already been registered" como no-error (`actions.ts:224,237-248`).
-  - Feedback: en éxito, `toast({ title: 'Invitación enviada', description: 'Recibirán un email para activar su cuenta.' })` + cierre del modal (`InviteStaffDialog.tsx:73-82`); error inline `role="alert"` (líneas 144-151).
-- **Validación de datos:**
-  - DB: `INSERT INTO tenant_staff_members (tenant_id, staff_user_id, role, added_by, is_active=true) ON CONFLICT (tenant_id, staff_user_id) DO UPDATE SET is_active=true, role=..., added_by=...` (`actions.ts:203-216`); `staff_users` se upsertea vía service role (`upsertStaffUser`, tabla global sin policy de escritura para `turnogol_app`, línea 163-166,193-199).
-  - API/Action: `inviteStaffAction` (`actions.ts:136-255`) — flujo en 3 fases (preflight con RLS → upsert global vía worker pool → link + invite con RLS), documentado en comentarios líneas 163-166,191-192,201-202. Rechazo de rol: `assertActorIsAdmin` → *"Solo un administrador puede gestionar el equipo."* (`ADMIN_ONLY_ERROR`, línea 107, usado en línea 132).
-  - Externos: Supabase Auth Admin `inviteUserByEmail(email, {redirectTo: '{APP_URL}/dashboard'})` (línea 219-222) + `updateUserById(..., {app_metadata:{staff_user_id, tenant_id, role}})` (líneas 230-236) para un usuario auth nuevo.
-  - UI-sin-reload: `revalidatePath('/staff')` (línea 253).
-- **Gate verificado (manager NO accede a Equipo):** confirmado en 2 capas — `requireAdminStaff()` en `page.tsx:14` (redirect a `/dashboard`, así que ni con URL directa un manager ve el roster) y `assertActorIsAdmin` dentro de cada Server Action de `staff/actions.ts` (si igual se invoca la action por otro canal, rebota con el mismo mensaje `ADMIN_ONLY_ERROR`).
-- **Evidencia (path:línea):** `src/app/(admin)/staff/page.tsx:1-30`, `src/app/(admin)/staff/actions.ts:1-256`, `src/app/(admin)/staff/InviteStaffDialog.tsx:1-159`, `src/modules/staff/roles.ts:1-22`, `src/modules/staff/guards.ts:110-134`.
+  1. `/settings/equipo` → "Invitar al equipo" (en la barra).
+  2. Diálogo "Invitar al equipo": `Nombre`, `Apellido`, `Email` y rol; default **Encargado** (los roles se leen "Dueño" y "Encargado").
+  3. Click "Enviar invitación".
+- **Comportamiento:** toast "Invitación enviada" ("Ya puede entrar. Le mandamos un email para que ponga su contraseña."), o "Agregado al equipo" si ya tenía cuenta con rol.
+- **Validación de datos:** `tenant_staff_members` activo con `role='manager'` y `staff_users`. Una cuenta sin ningún rol no se reusa.
+- **Gate:** el Encargado que entra a `/settings/*` es enviado a `/grilla` con un aviso (`settings/layout.tsx`), y las actions lo rechazan en el servidor.
+- **Evidencia:** `src/app/(admin)/settings/equipo/`, `src/modules/staff/roles.ts`, `tests/e2e/qa-happy-paths/admin/TG-HP-226.spec.ts`.
 
 ---
 
 ## TG-HP-227 — Billing SaaS: "Activar plan" → preapproval → `trialing → active` **[REQUIERE MP REAL]**
-- **Rol:** solo Admin — `POST /api/billing/subscribe` usa `withTenant(..., { roles: ['admin'] })` (`src/app/api/billing/subscribe/route.ts:19,57`).
-- **Prerrequisitos [REQUIERE MP REAL]:** tenant en estado `tenant_subscriptions.status = 'trialing'`; dueño (`tenant_staff_members` activo) con `email` real de MercadoPago como `payerEmail` — si el owner no tiene cuenta MP, `subscribe()` lanza `InvalidPayerEmailError` (`billing.service.ts:166-178,199-201`); credenciales MP reales configuradas (el gateway real, no `mp-gateway.mock.ts`).
+- **Rol:** solo Admin.
+- **Prerrequisitos [REQUIERE MP REAL]:** complejo en prueba sin débito cargado; credenciales reales de la app de Suscripciones; una cuenta de Mercado Pago que pueda pagar.
 - **Flujo de navegación (UI steps):**
-  1. `/settings/facturacion` → card **`Suscripción`**: si `sub.status==='trialing'` muestra *"Plan: Sin plan elegido"*, *"Estado: Período de prueba"*, *"Fin de la prueba: {fecha}"* (`STATUS_LABELS.trialing = 'Período de prueba'`, `page.tsx:11-19,57-80`).
-  2. Card **`Activar plan`** (solo si `trialing` y hay planes activos) — *"Elegí tu plan para seguir facturando cuando termine el período de prueba."* (`ActivatePlanSection.tsx:60-63`, `page.tsx:83-85`).
-  3. Chips de plan: `{plan.name} — {rango de canchas}` (mock: `Predio — 1-2 canchas`) (líneas 104-118).
-  4. Chips **`Mensual`** / **`Anual`** (default `Mensual`) (líneas 120-135).
-  5. Precio mostrado: `{formatArs(price)}/mes` (+ *"(pagando el año)"* si anual) (líneas 137-143).
-  6. Click **`Activar plan`** (líneas 145-152) → `POST /api/billing/subscribe` con `{planId, billingCycle}`.
-  7. Respuesta `201` con `{data:{checkoutUrl}}` → `window.location.assign(checkoutUrl)` — redirige al Checkout Pro / preapproval de MercadoPago (líneas 74-97).
-  8. Usuario completa el pago en MP (fuera de la app) → MP redirige a `returnUrl = {APP_URL}/settings/facturacion` (`billing.service.ts:150-152`) → el webhook `POST /api/webhooks/mercadopago` (no inspeccionado en este barrido) procesa la aprobación y transiciona `trialing → active`.
-- **Comportamiento de componentes:**
-  - Loading: botón **`Activando…`** mientras `status==='loading'` (`ActivatePlanSection.tsx:75,151`).
-  - Anti-doble-submit: no hay idempotency key visible en `ActivatePlanSection`; el botón queda `disabled={status === 'loading'}` mientras la request está en vuelo (línea 148) — sin key server-side, un reintento de red SÍ podría crear un segundo preapproval si el primer intento igual llegó a MP.
-  - Feedback: en error, `role="alert"` con `parsed.error?.message ?? 'No se pudo activar el plan. Intentá de nuevo.'` (líneas 91-96,154-158); en éxito no hay toast — es un redirect fuera de la app (`window.location.assign`).
-- **Validación de datos:**
-  - DB: `UPDATE tenant_subscriptions SET plan_id, billing_cycle, mp_subscription_id = {preapprovalId}` (`billing.service.ts:216-223`); `system_audit_logs` con `action:'subscription.subscribe_initiated'` (líneas 225-235). La transición real a `active` ocurre en el webhook (fuera de este barrido) al confirmarse el primer pago del preapproval.
-  - API/Action: `POST /api/billing/subscribe` (`src/app/api/billing/subscribe/route.ts:19-57`) → `201 {data:{checkoutUrl, preapprovalId}}`; errores tipados → `404 PLAN_NOT_FOUND`, `409 INVALID_STATE` (`ReactivateNotAllowedError`, si `status !== 'trialing'`), `404 NOT_FOUND` (`SubscriptionNotFoundError`), `422 INVALID_PAYER_EMAIL` (`businessRule`, línea 52-53).
-  - Externos: `gateway.createPreapproval({tenantId, payerEmail, amount, frequency, planId, reason:'TurnoGol — {plan} ({mensual|anual})', returnUrl, notificationUrl})` (`billing.service.ts:205-214`) — MercadoPago real, sin mock disponible para el ciclo completo de preapproval.
-  - UI-sin-reload: n/a (redirect fuera de la app a MP).
-- **Evidencia (path:línea):** `src/app/(admin)/settings/facturacion/page.tsx:1-122`, `src/app/(admin)/settings/facturacion/ActivatePlanSection.tsx:1-162`, `src/app/api/billing/subscribe/route.ts:1-58`, `src/modules/billing/billing.service.ts:182-241`.
+  1. `/settings/facturacion` (título "Suscripción"): "En prueba", "Plan Completo" y la fecha de fin de la prueba. No se eligen planes: el precio sale de la cantidad de canchas.
+  2. En la cuota, elegir `Mensual` o `Anual`.
+  3. Deslizar "Activar · $X" (con mouse, un clic) → `POST /api/billing/subscribe` → checkout de Mercado Pago.
+  4. Con la prueba vigente, activar deja cargado el débito y el primer cobro sale al terminar la prueba (`resolveFirstChargeAt`): el complejo sigue `trialing` hasta que el webhook confirma ese cobro y lo pasa a `active`. Con el plan no activo, el mismo camino se hace desde `/reactivar` (`POST /api/billing/reactivate`).
+- **Validación de datos:** `tenant_subscriptions.mp_subscription_id` y `billed_courts`; `system_audit_logs`.
+- **Evidencia:** `src/app/(admin)/settings/facturacion/{page,CuotaSection}.tsx`, `src/app/api/billing/{subscribe,reactivate}/route.ts`, `src/modules/billing/billing.service.ts`.
 
 ---
 
 ## TG-HP-228 — Push al admin cuando llega reserva online (Web Push) + quiet hours 00:00–08:00
-- **Rol:** cualquier staff con push habilitado (no hay gate de rol para recibir el push — se enqueuea a **todos** los `push_subscriptions` del tenant, `src/modules/notifications/push.service.ts:32-33`).
-- **Prerrequisitos:** admin/manager con notificaciones habilitadas (`PushNotificationManager`, ver flujo de opt-in abajo) — mínimo 1 fila en `push_subscriptions` para el tenant; `VAPID_SUBJECT`/`VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY` configurados.
-- **Flujo de navegación (UI steps) — opt-in:**
-  1. Login como admin/manager → `(admin)/layout.tsx` monta `PushNotificationManagerLoader` en todas las páginas del panel (`src/app/(admin)/layout.tsx:44,101`).
-  2. Si nunca se habilitó: banner fijo abajo-izquierda *"¿Habilitar notificaciones?"* — *"Recibí un aviso cuando se confirma una reserva online, incluso si no tenés la grilla abierta."* (`PushNotificationManager.tsx:271-274`).
-  3. Click **`Habilitar notificaciones`** (línea 275-282) → `Notification.requestPermission()` → si `granted`, registra `sw.js` en scope `/admin/`, hace `pushManager.subscribe(...)` y `POST /api/admin/push/subscribe` (líneas 163-229).
-  4. Éxito: `toast({ title: 'Notificaciones habilitadas', description: 'Vas a recibir un aviso cuando llegue una reserva.', variant: 'success' })` (línea 231).
-- **Flujo — llega una reserva online con seña confirmada:**
-  1. Un jugador reserva y paga la seña (fuera de este caso) → el pago se confirma (webhook MP o reconciliación) → se llama `notifyAdminBookingConfirmed(tenantId, bookingId)` (`push.service.ts:106-156`).
-  2. Se arma el contexto (`courtName`, `dateLabel`, `timeLabel`) y se llama `notifyAdminPush(tenantId, {type:'booking.confirmed_online', bookingId, courtName, dateLabel, timeLabel, url:'/admin/grilla?date=...&highlight=...'})` (líneas 141-148).
-  3. `notifyAdminPush` calcula `pushSendOptions(now, tenant.timezone)` (`push.service.ts:41-45`) y encola 1 job `QUEUE_PUSH_SEND` por `push_subscriptions` row vía `boss.send(...)` (líneas 47-53).
-  4. El worker de push entrega la notificación → el Service Worker la recibe y hace `BroadcastChannel('notif-dedupe').postMessage({id, courtName, dateLabel, timeLabel, url, type})`.
-  5. La primera pestaña que "ackea" (dedupe multi-tab) muestra `toast({ title: 'Nueva reserva — {courtName}' | 'Nueva reserva', description: '{dateLabel} · {timeLabel}' | 'Tenés una nueva reserva confirmada en la grilla.', variant: 'success' })` y, si `localStorage['turnogol:notif-sound']==='1'`, reproduce `/sounds/notification.mp3` (`PushNotificationManager.tsx:136-155`).
-- **Comportamiento de componentes:**
-  - Loading: botón `"Habilitando…"` mientras `status==='pending'` (línea 281).
-  - Anti-doble-submit: no aplica (acción de opt-in one-shot); en el dispatch, dedupe multi-tab vía `BroadcastChannel` con `ack` evita que 2 pestañas abiertas muestren el mismo toast dos veces (líneas 112-160).
-  - Feedback: toasts arriba descriptos; si falla el enable, `toast({ title: 'No pudimos habilitar notificaciones', description: {msg}, variant: 'destructive' })` (líneas 217,227,234-235).
-- **Validación de datos — Horario silencioso (00:00–08:00 hora local del complejo):**
-  - Función pura `quietHoursReleaseAt(now, timeZone)`: si la hora local está en `[0, 8)`, devuelve el instante UTC de las 08:00 locales de ESE MISMO día; si no, devuelve `null` (envío inmediato) (`src/modules/notifications/push-quiet-hours.ts:78-92`, constante `QUIET_HOURS_END = 8` línea 17).
-  - `pushSendOptions(now, timeZone)`: si `quietHoursReleaseAt` no es `null`, agrega `startAfter: releaseAt` a las opciones base de pg-boss (`PUSH_SEND_SEND_OPTIONS`); pg-boss retiene el job hasta esa hora (líneas 94-106).
-  - Un push que llega a las 02:00 hora del complejo (ej. Buenos Aires) se agenda para las 08:00 locales de ESE día — NO se descarta, solo se demora.
-  - DB: `push_subscriptions` leído vía `getWorkerSql()` (bypass RLS, rol worker) — `SELECT id FROM push_subscriptions WHERE tenant_id = ...` (`push.service.ts:31-33`); `tenants.timezone` leído para resolver la quiet-hours (líneas 41-44), default `'America/Argentina/Buenos_Aires'` si es null.
-  - Externos: `web-push` (VAPID), `sendPushNotification` retorna `{success:false, gone:true, statusCode:410}` si la suscripción expiró — el caller (worker, no inspeccionado en este barrido) debe borrar la fila (`src/lib/web-push.ts:75-80`).
-  - "Sonido fijo, no configurable": confirmado — no hay ningún selector de sonido en el código; solo un toggle implícito on/off vía `localStorage['turnogol:notif-sound']` seteado a `'1'` al habilitar (`PushNotificationManager.tsx:181`), sin UI para desactivarlo aparte de revocar el permiso del navegador.
-- **Evidencia (path:línea):** `src/modules/notifications/push-quiet-hours.ts:1-107`, `src/modules/notifications/push.service.ts:1-157`, `src/lib/web-push.ts:1-91`, `src/components/admin/PushNotificationManager.tsx:1-287`, `src/app/(admin)/layout.tsx:44,101`.
+**Retirado.** El push web (service worker, VAPID, carteles de permiso) se eliminó entero el 2026-12-01. No hay nada que probar: el aviso de reserva al complejo sale por mail (`admin_new_booking`); los avisos por WhatsApp desde el número de TurnoGol están en construcción (`docs/producto/avisos.md`). El horario silencioso de los avisos al staff está decidido y no construido.
 
 ---
 
 ## GAPS
 
-1. **TG-HP-215 / TG-HP-217 — no existe "stock de productos" como feature de producto.** La tabla `products` (`src/shared/db/schema/products.ts:14-44`, con `price`/`stock`/`lowStockAlert`) es schema muerto: cero páginas, cero módulo `src/modules/products/`, cero service. Los únicos consumidores son (a) la FK `productId` en `cash_flows` (nunca poblada por ningún caller real), (b) el worker de data-retention (solo `DELETE` al anonimizar un tenant) y (c) el wipe del seed E2E (solo `DELETE`). La venta real de "productos" (Cantina/Bar en Caja) usa `tenants.settings.canteen_products` (JSONB `{id,name,price}`, sin `stock`). **No hay ningún descuento de stock en ningún flujo del código.** TG-HP-217 tal como está planteado en el contrato no tiene happy-path que redactar — requiere una decisión de producto (construir la UI sobre `products`, o deprecar la tabla).
-
-2. **TG-HP-221 — RESUELTO 2026-09-19: Métricas es solo del dueño.** El manager ya no abre `/analiticas`: `requireAdminStaff()` lo manda a `/dashboard` (`src/app/(admin)/analiticas/page.tsx:55`), y `GET /api/admin/metrics` le responde `403 ROLE_NOT_ALLOWED` (`withTenant(..., { roles: ['admin'] })`, `src/app/api/admin/metrics/route.ts:18-27`; cubierto por `tests/integration/admin-metrics-route-guard.test.ts`). El banner rojo permanente que describía este GAP ya no es alcanzable.
-
-3. **TG-HP-225 — `/settings/perfil` no tiene form de "datos públicos".** Solo existen `Logo` y `Portada` (`PerfilImagesForm.tsx`). No hay campos editables de nombre visible, dirección, teléfono público o descripción en Configuración → Perfil. Grep de `address|description|publicPhone|publicEmail|whatsapp` sobre `src/app/(admin)/settings/**` no matchea ningún archivo bajo `perfil/`.
-
-4. **TG-HP-219 — dos puntos no verificados en este barrido** (marcados explícitamente para no inventar): (a) si `BanPlayerControls.tsx` dispara `router.refresh()` tras un ban/lift exitoso (el componente no lo mostró en las líneas leídas — el refresco visual del banner de estado no quedó confirmado); (b) el contenido línea-a-línea de `banPlayerAction`/`liftPlayerBanAction` (`src/app/(admin)/jugadores/actions.ts`) no se leyó completo — solo se confirmó su firma vía `page.tsx`.
-
-5. **TG-HP-224/227 — sin mock disponible para el ciclo OAuth/preapproval completo.** A diferencia de los pagos de reserva (que sí tienen `MP_MOCK_MODE=1`/`mp-gateway.mock.ts` para E2E), no se identificó un mock equivalente para el flujo de conexión OAuth del complejo (`/api/mp/oauth-start` → MP real → `/api/mp/callback`) ni para el preapproval SaaS completo end-to-end (`subscribe()` → checkout MP real → webhook de aprobación). Ambos casos quedan marcados **[REQUIERE MP REAL]** tal como pedía el contrato; no se intentó levantar credenciales reales en este barrido (fuera de alcance — exploración read-only).
-
-6. **TG-HP-220 — columna CSV `monto_ars` está en centavos, no en pesos.** `report.service.ts:281` (`getCashFlowsForExport`) asigna `monto_ars: r.amount` sin dividir por 100. El nombre de columna sugiere un valor en ARS enteros pero es el entero crudo en centavos — inconsistente con el resto del sistema, que SIEMPRE trabaja en centavos mencionándolo explícitamente. No es un bug de cálculo (el valor es correcto en centavos), es un nombre de columna potencialmente confuso para quien abra el CSV.
+1. **TG-HP-217:** no hay spec e2e del alta de productos.
+2. **TG-HP-219 — sin verificar:** el detalle de `banPlayerAction`/`liftPlayerBanAction` y cómo se refresca la ficha.
+3. **TG-HP-224/227 — sin mock** del ciclo OAuth ni del preapproval completo: **[REQUIERE MP REAL]**.
 
 
 ---
@@ -1787,16 +1423,11 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 ## Setup común (aplica a TODOS los casos)
 
 1. `pnpm seed:system-admin <email>` (`scripts/seed-system-admin.ts:1-141`) — crea/actualiza el auth user, la fila `system_admins` (`scripts/seed-system-admin.ts:95-118`) y el claim `app_metadata.is_system_admin=true` + `system_admin_id` (`scripts/seed-system-admin.ts:120-130`).
-2. Env: `SYSTEM_ADMIN_EMAILS=<email>` (allowlist fail-closed, `src/modules/auth/system-admin.guards.ts:88-91`) e `IMPERSONATION_COOKIE_SECRET` ≥16 chars (`src/modules/auth/impersonation.ts:33-39`, tira excepción si falta o es corto).
+2. Env: `SYSTEM_ADMIN_EMAILS=<email>` (allowlist fail-closed, `src/modules/auth/system-admin.guards.ts:88-91`) e `IMPERSONATION_COOKIE_SECRET` ≥16 chars (`src/shared/security/impersonation-cookie.ts`, tira excepción si falta o es corto).
 3. Triple guard en cada acceso a `/super-admin/*`: (a) claim JWT `is_system_admin` (`system-admin.guards.ts:64-65`), (b) fila `system_admins.status='active'` leída vía `withSystemAdminContext` (`system-admin.guards.ts:70-84`), (c) email de la FILA (no del JWT) en `SYSTEM_ADMIN_EMAILS` (`system-admin.guards.ts:88-91`). Cualquier fallo de los 3 es indistinguible: páginas → `redirect('/login')` (`system-admin.guards.ts:110`), Server Actions → `{ ok:false, error:'No autorizado.' }` (`system-admin.guards.ts:122`).
 4. MFA TOTP: hay schema (`system_admins` tiene columnas TOTP según docs/tecnico/base-de-datos.md) pero el guard de arriba **no lo exige** — no hay `mfa`/`totp` en `resolveSystemAdmin()` (`system-admin.guards.ts:59-102`). Los HP de abajo NO dependen de MFA. Salvedad, no bug a arreglar acá.
-5. **GAP de fixture (bloqueante para HP-305/306/307/308/309/310)**: `scripts/seed-e2e.ts:80` hace `DELETE FROM tenant_subscriptions WHERE tenant_id = ${E2E.tenantId}` — el seed E2E **no inserta** una fila en `tenant_subscriptions` para el tenant Demo (`00000000-0000-4000-8000-000000000001`, nombre real `E2E Complejo Demo`, `scripts/seed-e2e.ts:24-25`). Todas las acciones de soporte que dependen de una suscripción (`loadSubForUpdate`/`loadSub`) tiran `SubscriptionNotFoundError` (`support.service.ts:148-156`, mapeado a "El complejo no tiene suscripción registrada." en `actions.ts:83-84`) o, en el caso de `forceTenantStatusAction`, el `UPDATE ... WHERE status='active' RETURNING id` no afecta filas y tira `InvalidTransitionError` (`lifecycle.service.ts:80-91`). **Fixture SQL previo requerido** (no lo genera ningún script del repo):
-   ```sql
-   INSERT INTO tenant_subscriptions (tenant_id, plan_id, billing_cycle, status, current_period_start, current_period_end)
-   SELECT '00000000-0000-4000-8000-000000000001', id, 'monthly', 'active', NOW(), NOW() + INTERVAL '30 days'
-   FROM plans WHERE slug = 'predio';
-   ```
-6. Login del super-admin: NO hay una pantalla de login diferenciada. `/login` (`src/app/(auth)/login/actions.ts:31-83`) es el mismo form de staff (email+password); `loginAction` llama `signInWithPassword` y luego `provisionAndRouteStaff(user)` (`login/actions.ts:81-82`) **sin chequear `is_system_admin`** (`auth.service.ts:191-224` no referencia ese claim). Con 0 tenants vinculados (caso normal del system admin recién seedeado), `provisionAndRouteStaff` redirige a `/onboarding` (`auth.service.ts:210-219`), no a `/super-admin`. Ver TG-HP-301 y `## GAPS`.
+5. **Fixture de suscripción.** El seed E2E inserta en `tenant_subscriptions` una fila del plan `complejo` para el tenant Demo (`seedSubscription`); los casos que necesitan otro estado la ajustan con `UPDATE`.
+6. Login del super-admin: es el mismo `/login` del staff; con el claim `is_system_admin`, `loginAction` lleva directo a `/super-admin` (`src/app/(auth)/login/actions.ts`).
 
 ---
 
@@ -1806,7 +1437,7 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 - **Flujo de navegación (UI steps):**
   1. Ir a `http://localhost:3000/login`.
   2. Completar `Email` y `Contraseña` (labels exactos, `src/app/(auth)/login/LoginCard.tsx:50,67`) con las credenciales del system admin. Click en botón `Ingresar` (`LoginCard.tsx:174`, cambia a `Ingresando…` en pending, `LoginCard.tsx:170`).
-  3. **Comportamiento real del post-login**: `loginAction` no distingue system_admin de staff — con 0 filas en `tenant_staff_members`, redirige a `/onboarding` (`src/modules/auth/auth.service.ts:210-219`), NO a `/super-admin`. Paso QA correcto: navegar manualmente a `http://localhost:3000/super-admin` (URL directa) después de loguear.
+  3. Aterriza en `http://localhost:3000/super-admin`.
   4. El triple guard del layout (`src/app/(super-admin)/super-admin/layout.tsx:72`, `requireSystemAdmin()`) valida y renderiza `SuperAdminLayoutShell` (`layout.tsx:80-87`) con el email (`userEmail`) y nombre (`adminName = firstName + lastName`, `layout.tsx:76-77`) del system admin en el header.
 - **Comportamiento de componentes:**
   - Loading: `SubmitButton` en `/login` deshabilita y muestra `Ingresando…` con spinner (`LoginCard.tsx:159-176`). Sin loading.tsx en `/super-admin/*` (Server Components, sin skeleton).
@@ -1814,7 +1445,7 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
   - Feedback: sin toast; error de credenciales inválidas se muestra inline con `role="alert"` y texto `Email o contraseña incorrectos.` (mensaje genérico, `login/actions.ts:14,41,60`, `LoginCard.tsx:98-102`).
 - **Validación de datos:**
   - DB: `system_admins.status='active'` (self-only vía `withSystemAdminContext`, `system-admin.guards.ts:70-84`). Side-effect: `recordLastLogin` actualiza `last_login_at`/`last_login_ip` con throttle de 15 min (`super-admin/layout.tsx:19-63`), dispara `system_admin.updated` en `audit_logs` vía trigger (comentario `layout.tsx:29-31`).
-  - API/Action: `loginAction` (`login/actions.ts:31`) → redirect (no hay 200/201 explícito, Server Action con `redirect()`). Guard de página: `requireSystemAdmin()` (`system-admin.guards.ts:108-112`).
+  - API/Action: `loginAction` (`login/actions.ts`) → `{status:'success', path:'/super-admin'}` y la card navega. Guard de página: `requireSystemAdmin()` (`system-admin.guards.ts:108-112`).
   - Externos: ninguno.
   - UI-sin-reload: no aplica (navegación con `redirect`/carga de página completa).
 - **Evidencia (path:línea):** `src/app/(auth)/login/actions.ts:31-83`, `src/app/(auth)/login/LoginCard.tsx:47-105`, `src/modules/auth/auth.service.ts:191-219`, `src/modules/auth/system-admin.guards.ts:59-130`, `src/app/(super-admin)/super-admin/layout.tsx:65-88`.
@@ -1822,52 +1453,29 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 ---
 
 ## TG-HP-302 — Dashboard global `/super-admin`
-- **Rol:** Super-admin (system_admin)
-- **Prerrequisitos:** Setup común 1-4. Sesión system_admin activa (ver TG-HP-301). No requiere tenant_subscriptions (MRR puede dar $0 sin datos).
+- **Rol:** Super-admin.
+- **Prerrequisitos:** sesión de super admin.
 - **Flujo de navegación (UI steps):**
-  1. Con sesión activa, ir a `http://localhost:3000/super-admin`.
-  2. Verificar `PageHeader` con título `Dashboard global` y subtítulo `Métricas cross-tenant de la plataforma` (`src/app/(super-admin)/super-admin/page.tsx:15-16`).
-  3. Verificar 4 tarjetas de KPI en `SaMetricCard`: `MRR` (`formatArs(data.mrrCents)`), `Tenants` (total + "`N` activos · `M` en trial"), `Trials por vencer` (vencen en ≤7 días), `Signups (7 días)` (`dashboard-view.tsx:74-97`).
-  4. Sección `Tenants por estado` con badges por cada uno de los 8 estados + conteo (`dashboard-view.tsx:101-107`, usa `TenantStatusBadge` de `_components/tenant-status-badge.tsx:30-47`).
-  5. Sección `Trials por vencer (≤7 días)` — tabla `Complejo`/`Slug`/`Días restantes`, o el hint `Ningún trial vence en los próximos 7 días.` si está vacía (`dashboard-view.tsx:111-136`).
-  6. Sección `Signups recientes (7 días)` — lista con nombre/slug/badge/fecha, o `Sin signups en los últimos 7 días.` (`dashboard-view.tsx:139-158`).
-  7. Sección `Colas de jobs (pg-boss)` — tabla `Cola`/`Pendientes`; si `getQueueDepths()` falla, degrada a `no disponible` en rojo por cola en vez de romper el render (`dashboard-view.tsx:161-184`, fallback en `dashboard.service.ts:169-179`).
-  8. Sección `Webhooks MP recientes` — lista `eventType`/`mpEventId`/fecha, o el hint con ícono `Inbox` + `Sin webhooks registrados todavía.` (`dashboard-view.tsx:187-212`).
-- **Comportamiento de componentes:**
-  - Loading: `export const dynamic = 'force-dynamic'` (`page.tsx:7`) — nunca sirve un snapshot cacheado; sin skeleton explícito.
-  - Confirmaciones destructivas: no aplica (vista read-only).
-  - Feedback: no hay toasts; es una vista de solo lectura.
-- **Validación de datos:**
-  - DB: `getDashboardData()` (`src/modules/super-admin/dashboard.service.ts:182-203`) agrega en paralelo: `getMrrCents()` vía `getWorkerDb()` sobre `tenant_subscriptions` JOIN `plans` WHERE `status='active'` (`dashboard.service.ts:73-84`, nota crítica: usa pool de servicio porque `tenant_subscriptions` tiene RLS+FORCE, `getDb()` daría siempre $0 — comentario `dashboard.service.ts:16-23`); `getTenantsByStatus()` sobre `tenants` (tabla global, `dashboard.service.ts:86-100`); `getExpiringTrials()` (`trial_ends_at` entre ahora y +7d, `status='trialing'`, `dashboard.service.ts:102-123`); `getRecentSignups()` (`createdAt >= now-7d`, máx 10, `dashboard.service.ts:125-149`); `getRecentWebhooks()` sobre `processed_webhooks`, últimos 10 (`dashboard.service.ts:151-163`).
-  - API/Action: ninguna Server Action; solo Server Component + fetch directo.
-  - UI-sin-reload: no aplica (SSR puro, sin cliente).
-- **Nota de inconsistencia de labels (no arreglar, solo documentar para QA):** el badge de estado `past_due` dice **"Moroso"** en el dashboard (`super-admin/_components/tenant-status-badge.tsx:22`) pero **"Pago vencido"** en el listado/detalle de tenants (`tenants/_components/status-badge.tsx:13`, `tenants/_components/tenants-filters.tsx:9`). Verificar el texto exacto según la página.
-- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/page.tsx:1-23`, `src/app/(super-admin)/super-admin/_components/dashboard-view.tsx:64-216`, `src/modules/super-admin/dashboard.service.ts:73-203`.
+  1. `/super-admin`: título "Pulso", "Cómo viene la plataforma hoy y esta semana.".
+  2. Secciones: actividad del período, "Pide atención", "Últimos 14 días", feed ("Reservas online", "Jugadores nuevos"), "Premios de referidos", "Plata", "Altas de la semana", el embudo del alta y la parte técnica (colas y "Últimos avisos de MercadoPago").
+  3. Si una lectura falla o tarda, esa sección lo dice y el resto se ve.
+- **Validación de datos:** solo lectura, salvo las acciones de premios de referidos.
+- **Evidencia:** `src/app/(super-admin)/super-admin/page.tsx`, `_components/`.
 
 ---
 
 ## TG-HP-303 — Listado tenants `/super-admin/tenants` + filtros + paginación
-- **Rol:** Super-admin (system_admin)
-- **Prerrequisitos:** Setup común 1-4. Al menos un tenant en DB (el seed E2E aporta 2: `E2E Complejo Demo` y el tenant de señas).
+- **Rol:** Super-admin.
+- **Prerrequisitos:** al menos un complejo.
 - **Flujo de navegación (UI steps):**
-  1. Ir a `http://localhost:3000/super-admin/tenants`.
-  2. `PageHeader` título `Tenants`, subtítulo `<N> complejo(s) — vista global de soporte` (`tenants/page.tsx:69-70`).
-  3. Filtro `Buscar` (input `q`, placeholder `Nombre, slug o email`, `tenants-filters.tsx:38-45`): escribir `E2E Complejo Demo` → click `Filtrar` (`tenants-filters.tsx:83-88`) → recarga vía GET con `?q=...`.
-  4. Filtro `Estado` (select `status`, opción `Todos` + 8 labels de `STATUS_LABELS`, ej. `Trial`, `Activo`, `Pago vencido`, `Suspendido`, `Bloqueado`, `Cancelado`, `Churned`, `Eliminado` — `tenants-filters.tsx:6-15,57-63`): elegir `Activo` → `Filtrar`.
-  5. Filtro `Plan` (select `plan`, opciones de `listActivePlans()`: `Predio`/`Complejo`/`Estadio`, `tenants-filters.tsx:69-81`).
-  6. Link `Limpiar` visible solo si hay algún filtro activo (`tenants-filters.tsx:89-96`), vuelve a `/super-admin/tenants` sin query params.
-  7. Tabla con columnas `Nombre` (+ email debajo), `Slug`, `Estado` (badge), `Plan`, `MRR` (der., `—` si no aplica), `Fin de trial`, `Creado` (`tenants-table.tsx:31-73`). Fila vacía: `No hay tenants que coincidan con los filtros.` (`tenants-table.tsx:41-46`).
-  8. Click en el nombre del tenant → navega a `/super-admin/tenants/{id}` (`tenants-table.tsx:51-56`).
-  9. Paginación (solo si `totalPages > 1`): `Página <p> de <N>`, links `Anterior`/`Siguiente` o versión deshabilitada (`aria-disabled`) en los bordes (`tenants-table.tsx:79-105`).
-- **Comportamiento de componentes:**
-  - Loading: `export const dynamic = 'force-dynamic'` (`tenants/page.tsx:12`); form GET nativo (`method="get"`, `tenants-filters.tsx:33`), sin JS de cliente — recarga completa de página.
-  - Confirmaciones destructivas: no aplica (vista read-only).
-  - Feedback: ninguno (navegación por URL).
-- **Validación de datos:**
-  - DB: `listTenants()` vía `getWorkerDb()` (cross-tenant, `tenants.service.ts:78-151`) sobre `tenants` LEFT JOIN `tenant_subscriptions` LEFT JOIN `plans`; filtros `ilike` en name/slug/email, `eq` en status/plan.slug; `PAGE_SIZE = 20` (`tenants/page.tsx:14`).
-  - API/Action: ninguna Server Action.
-  - UI-sin-reload: NO — la paginación/filtros son 100% `<Link>`/`<form method=get>`, cada cambio es una navegación GET completa.
-- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/page.tsx:44-93`, `.../tenants/_components/tenants-filters.tsx:1-99`, `.../tenants/_components/tenants-table.tsx:1-109`, `src/modules/super-admin/tenants.service.ts:78-151`.
+  1. `/super-admin/tenants`: título "Complejos", subtítulo "N complejos".
+  2. "Buscar" (placeholder "Nombre o email") → "Filtrar".
+  3. "Estado": `Todos`, `Prueba`, `Activo`, `Pago vencido`, `Suspendido`, `Bloqueado`, `Cancelado`, `Perdido`, `Eliminado`, `Plan no activo`, `Gratis (viejo)`, `Borrador`. No hay filtro de plan.
+  4. "Limpiar" aparece con algún filtro.
+  5. Columnas: Complejo, Estado, Última reserva, Reservas 7 días, Jugadores, Canchas facturadas, Ingreso mensual, Alta. Vacío: "No hay complejos que coincidan".
+  6. Click en el nombre → detalle. Paginación de 20.
+- **Validación de datos:** solo lectura (`listTenants`); navegación GET.
+- **Evidencia:** `src/app/(super-admin)/super-admin/tenants/`, `src/modules/super-admin/tenants.service.ts`.
 
 ---
 
@@ -1876,12 +1484,12 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 - **Prerrequisitos:** Setup común 1-4. Tenant Demo (`00000000-0000-4000-8000-000000000001`).
 - **Flujo de navegación (UI steps):**
   1. Desde `TG-HP-303`, click en el nombre del tenant, o ir directo a `/super-admin/tenants/00000000-0000-4000-8000-000000000001`.
-  2. Header: link `← Volver a tenants` (`tenants/[id]/page.tsx:92-97`), `h1` = nombre del tenant + `TenantStatusBadge`, subtítulo `slug · email` (`page.tsx:98-104`).
-  3. Nav de 4 tabs vía querystring `?tab=`: `Resumen` (default), `Suscripción`, `Actividad`, `Acciones` (`TAB_LABELS`, `page.tsx:43-48`, render condicional `page.tsx:125-130`).
-  4. Tab **Resumen**: `Card` `Soporte` (botón impersonar, ver HP-313), `Datos del complejo` (dirección, teléfono, email, creado, fin de trial, MercadoPago), `Settings` (seña, reserva online, medios de pago, anticipación, duración, auto-completar, política de cancelación, `Ausencia (no-show)` con texto fijo `Softban por reincidencia: 2ª ausencia en 90 días bloquea 14 días para reservar online`, onboarding), `Canchas (<N>)`, `Staff (<N>)` (`resumen-tab.tsx:22-157`).
-  5. Tab **Suscripción**: si `subscription===null`, `Card` `Suscripción` con texto `El complejo no tiene fila en tenant_subscriptions (todavía no inició la suscripción SaaS).` (`suscripcion-tab.tsx:14-21`); si existe, `Estado de la suscripción` (badge, plan+precio, ciclo, período, preapproval MP) + `Dunning y pagos` (`suscripcion-tab.tsx:26-82`).
-  6. Tab **Actividad**: `Card` `Audit trail (<N>)` — tabla `Fecha`/`Acción`/`Actor`/`Recurso`/`Metadata`, paginado 25/página (`ACTIVITY_PAGE_SIZE`, `page.tsx:50`, `actividad-tab.tsx:16-97`) + `Card` `Últimas 10 reservas` (`actividad-tab.tsx:99-137`).
-  7. Tab **Acciones**: panel de las 7 Server Actions de soporte (ver HP-305 a HP-312).
+  2. Header: link "Complejos" para volver, `h1` = nombre del complejo con su badge de estado y el email como subtítulo.
+  3. Nav de 4 tabs vía querystring `?tab=`: `Resumen` (default), `Suscripción`, `Historial` (`?tab=actividad`), `Acciones` (`TAB_LABELS`, `page.tsx:43-48`, render condicional `page.tsx:125-130`).
+  4. Tab **Resumen**: cards "Datos del complejo", "Actividad", "Soporte" (impersonar, TG-HP-313), "Ajustes de reservas", "Canchas (N)" y "Equipo (N)".
+  5. Tab **Suscripción**: "Suscripción" o "Estado de la suscripción" y "Cobros y reintentos".
+  6. Tab **Historial**: "Historial (N)" (25 por página) y "Últimas 10 reservas".
+  7. Tab **Acciones**: forzar estado, reactivar, extender la prueba, canchas facturadas, ajustes, reset de contraseña y cancelar suscripción.
 - **Comportamiento de componentes:**
   - Loading: `export const dynamic = 'force-dynamic'` (`page.tsx:36`); UUID inválido o tenant inexistente → `notFound()` (`page.tsx:71,73`).
   - Confirmaciones destructivas: no aplica en este caso (solo lectura de Resumen/Suscripción/Actividad).
@@ -1914,46 +1522,39 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
   - DB: `tenants.status` y `tenant_subscriptions.status` pasan a `'suspended'` (`lifecycle.service.ts:146-173`); `audit_logs` recibe DOS filas: `tenant.suspended` (`actorType='system'`, sin actor humano, `lifecycle.service.ts:166-172`) y `support.tenant.status_forced` con `actorId=<system_admin.id>`, `actorType='system'`, `before/after status` (`support.service.ts:273-276`).
   - API/Action: `forceTenantStatusAction` (`tenants/[id]/actions.ts:112-140`) → `{ success:true, message }`.
   - Externos: MP no se toca en esta transición (no cancela preapproval).
-  - UI-sin-reload: `router.refresh()` tras éxito (`support-actions-panel.tsx:66-68`) — re-renderiza el Server Component sin recargar toda la página; NO hay `revalidatePath` explícito en `forceTenantStatusAction`, sí lo hay: `revalidateTenantPaths(tenantId)` → `revalidatePath('/super-admin/tenants')` + `revalidatePath('/super-admin/tenants/{id}')` (`actions.ts:71-74,132`).
+  - UI-sin-reload: `router.refresh()` tras éxito (`support-actions-panel.tsx:66-68`) — re-renderiza el Server Component sin recargar toda la página; además la action llama a `revalidateTenantPaths(tenantId)` → `revalidatePath('/super-admin/tenants')` + `revalidatePath('/super-admin/tenants/{id}')` (`actions.ts:71-74,132`).
 - **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/actions.ts:112-140`, `.../_components/support-actions/ForceStatusSection.tsx:33-118`, `src/modules/super-admin/support.service.ts:91-100,224-280`, `src/modules/billing/lifecycle.service.ts:75-104,146-173`.
 
 ---
 
 ## TG-HP-306 — Forzar estado: BLOQUEAR (destructiva — exige escribir nombre exacto)
-- **Rol:** Super-admin (system_admin)
-- **Prerrequisitos:**
-  - Continuación de TG-HP-305 (tenant ya en `suspended` con `dunning_started_at` retroactivo).
-  - `transitionSuspendedToBlocked` exige `dunning_started_at <= NOW() - 14 días` (`lifecycle.service.ts:177-191`, `SUSPENDED_TO_BLOCKED_DAYS = 14`, `lifecycle.service.ts:22`). Con el fixture de HP-305 (`NOW() - 8 días`) el gate de 14 días TODAVÍA no se cumple — ajustar antes de este caso:
-    ```sql
-    UPDATE tenant_subscriptions SET dunning_started_at = NOW() - INTERVAL '15 days' WHERE tenant_id = '00000000-0000-4000-8000-000000000001';
-    ```
+`blocked` ya no es un destino forzable (nada nuevo cae ahí). El caso prueba la baja al plan no activo por mora vencida.
+
+- **Rol:** Super-admin.
+- **Prerrequisitos:** complejo `suspended` con `dunning_started_at` de 14 días o más:
+  ```sql
+  UPDATE tenant_subscriptions SET status='suspended', dunning_started_at = NOW() - INTERVAL '15 days' WHERE tenant_id = '00000000-0000-4000-8000-000000000001';
+  UPDATE tenants SET status='suspended' WHERE id = '00000000-0000-4000-8000-000000000001';
+  ```
 - **Flujo de navegación (UI steps):**
-  1. Tab `Acciones` → `Forzar transición de estado`. Select `Estado destino`: desde `suspended`, opciones `Activo`/`Bloqueado` (`FORCEABLE_TRANSITIONS.suspended = ['active','blocked']`, `support.service.ts:95`). Elegir `Bloqueado`.
-  2. `blocked` ∈ `DESTRUCTIVE_TARGET_STATUSES` → aparece el bloque de confirmación rojo (`ForceStatusSection.tsx:98-112`): label `Acción destructiva. Escribí el nombre exacto del complejo (<b>E2E Complejo Demo</b>) para confirmar:` + input `force-confirm`. Botón `Forzar estado` queda deshabilitado hasta que el texto tipeado coincide EXACTO con el nombre (`ForceStatusSection.tsx:81`, `confirmNameMatches`, `support.schema.ts:23-25`, solo tolera whitespace en los bordes).
-  3. Escribir `E2E Complejo Demo` → click `Forzar estado` (ahora en rojo, `destructiveBtn`, `support-actions/constants.ts:61-62`).
-- **Comportamiento de componentes:**
-  - Loading: mismo `pending` compartido.
-  - Confirmaciones destructivas: SÍ — nombre exacto del tenant, re-validado server-side (`forceTenantStatusAction`, `actions.ts:124-128`: si no coincide, `{ success:false, error: CONFIRM_MISMATCH }` con texto `El nombre ingresado no coincide con el nombre exacto del complejo. No se ejecutó la acción.`, `actions.ts:68-69`).
-  - Feedback: inline, verde `Estado forzado: 'suspended' → 'blocked'.` (patrón de `actions.ts:135`).
-- **Validación de datos:**
-  - DB: `tenants.status`/`tenant_subscriptions.status='blocked'` (`lifecycle.service.ts:177-204`, acción `tenant.blocked`, `metadata:{reason:'dunning_day_14'}`); `audit_logs` agrega `support.tenant.status_forced` (`support.service.ts:273-276`).
-  - API/Action: `forceTenantStatusAction` (`actions.ts:112-140`), rama `isDestructiveTargetStatus` (`actions.ts:124-128`).
-  - Externos: no cancela MP acá (a diferencia de HP-310).
-  - UI-sin-reload: `router.refresh()` + `revalidatePath` de lista y detalle (`actions.ts:71-74`).
-- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ForceStatusSection.tsx:43,81,98-112`, `.../actions.ts:68-69,112-140`, `src/modules/super-admin/support.schema.ts:13-25`, `src/modules/billing/lifecycle.service.ts:175-204`.
+  1. Tab `Acciones` → "Forzar transición de estado" ("Estado actual: Suspendido.").
+  2. Elegir "Plan no activo" (`trial_expired`). No pide escribir el nombre.
+  3. "Forzar estado" → "Estado forzado: 'suspended' → 'trial_expired'.".
+- **Validación de datos:** `tenants.status` y `tenant_subscriptions.status` en `trial_expired`, `dunning_started_at` NULL, sin `scheduled_deletion_at`.
+- **Evidencia:** `src/modules/super-admin/support.service.ts` (`FORCEABLE_TRANSITIONS`), `src/modules/billing/lifecycle.service.ts`, `tests/e2e/qa-happy-paths/super-admin/TG-HP-306.spec.ts`.
 
 ---
 
 ## TG-HP-307 — Reactivar tenant (`reactivateTenantAction`)
 - **Rol:** Super-admin (system_admin)
-- **Prerrequisitos:** Setup común 1-5. Tenant en un estado de `REACTIVATABLE_STATUSES = ['canceled','churned','blocked','past_due','suspended']` (`support.service.ts:103-109`) CON suscripción existente (`SubscriptionNotFoundError` si no, `support.service.ts:292`). Continuación natural de HP-306: tenant en `blocked`.
+- **Prerrequisitos:** Setup común 1-5. Tenant en un estado de `REACTIVATABLE_STATUSES = ['canceled','churned','blocked','past_due','suspended','trial_expired','free']` (`support.service.ts`) CON suscripción existente (`SubscriptionNotFoundError` si no, `support.service.ts:292`). Sirve como continuación de HP-306 (que deja `trial_expired`).
 - **Flujo de navegación (UI steps):**
-  1. Tab `Acciones`. La sección `Reactivar complejo` solo se renderiza si `canReactivate` (`subscription !== null && REACTIVATABLE_STATUSES.includes(tenant.status)`, `page.tsx:169-171`) — con el tenant en `blocked` y suscripción presente, es visible.
+  1. Tab `Acciones`. La sección `Reactivar complejo` solo se renderiza si `canReactivate` (`subscription !== null && REACTIVATABLE_STATUSES.includes(tenant.status)`, `page.tsx:169-171`) — con el tenant `trial_expired` o `suspended` y suscripción presente, es visible.
   2. Título `Reactivar complejo`, descripción `Vuelve el tenant a 'active' (transitionToActiveFromAny): limpia dunning, cancelación y fecha de eliminación programada.` (`ReactivateSection.tsx:20-23`). Click botón `Reactivar` (`ReactivateSection.tsx:25-32`).
 - **Comportamiento de componentes:**
   - Loading: botón deshabilitado durante `pending` compartido.
   - Confirmaciones destructivas: NO exige — es la acción "de rescate", sin confirmación de nombre.
-  - Feedback: inline, texto `Complejo reactivado (estaba 'blocked').` (patrón `actions.ts:154`).
+  - Feedback: inline, texto `Complejo reactivado (estaba 'suspended').` (patrón `actions.ts:154`).
 - **Validación de datos:**
   - DB: `tenants.status='active'`, `tenant_subscriptions.status='active'`, ventana de período nueva (`forcedPeriodWindow`: +30d mensual / +365d anual desde ahora, `support.service.ts:176-179`, `284-305`); `audit_logs`: `support.tenant.status_forced` con `metadata.reason='reactivated_by_support'` (`support.service.ts:297-301`) — mismo `action` que HP-305/306, se diferencia por `metadata.reason`.
   - API/Action: `reactivateTenantAction` (`tenants/[id]/actions.ts:144-158`).
@@ -1966,20 +1567,20 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 ## TG-HP-308 — Extender trial (`extendTrialAction`, 1–90 días)
 - **Rol:** Super-admin (system_admin)
 - **Prerrequisitos:**
-  - Setup común 1-4. **El tenant Demo del seed E2E NO sirve tal cual**: se crea con `status='active'` (`scripts/seed-e2e.ts:164`), y `extendTrial` exige `tenant.status==='trialing'` (`TrialNotActiveError`, `support.service.ts:198-200`). `'trialing'` tampoco es alcanzable como destino desde ningún estado vía `forceTenantStatusAction` (no aparece en ningún array de `FORCEABLE_TRANSITIONS`, `support.service.ts:91-100`) — no hay forma de llegar a `trialing` por UI. Fixture SQL directo requerido:
+  - Setup común 1-4. **El tenant Demo del seed E2E NO sirve tal cual**: se crea con `status='active'` (`scripts/seed-e2e.ts:164`), y la sección solo muestra el formulario con el complejo en `trialing` o `trial_expired`/`free` (en otro estado dice "Solo se puede extender con el complejo en trial o con la prueba vencida."). `'trialing'` tampoco es alcanzable como destino desde ningún estado vía `forceTenantStatusAction` (no aparece en ningún array de `FORCEABLE_TRANSITIONS`, `support.service.ts:91-100`) — no hay forma de llegar a `trialing` por UI. Fixture SQL directo requerido:
     ```sql
     UPDATE tenants SET status = 'trialing', trial_ends_at = NOW() + INTERVAL '3 days' WHERE id = '00000000-0000-4000-8000-000000000001';
     ```
 - **Flujo de navegación (UI steps):**
-  1. Tab `Acciones`, sección `Extender trial` (`ExtendTrialSection.tsx:22-24`). Con `isTrialing=true`, se ve el input `Días (1–90)` (default `7`, `ExtendTrialSection.tsx:18,33-44`).
-  2. Cambiar el valor si se desea (ej. `14`) y click `Extender trial` (`ExtendTrialSection.tsx:45-54`).
+  1. Tab `Acciones`, sección `Extender trial` (`ExtendTrialSection.tsx:22-24`). Con `canExtendTrial=true`, se ve el input `Días (1–90)` (default `7`, `ExtendTrialSection.tsx:18,33-44`).
+  2. Cambiar el valor si se desea (ej. `14`) y click `Extender trial` y confirmar con `Extender`.
 - **Comportamiento de componentes:**
   - Loading: botón deshabilitado durante `pending`.
   - Confirmaciones destructivas: no aplica.
   - Feedback: inline, éxito `` Trial extendido 14 días (vence AAAA-MM-DD). `` (`actions.ts:176`, fecha en formato `toISOString().slice(0,10)`).
 - **Validación de datos:**
   - DB: `tenants.trial_ends_at = max(now, fin_actual) + days` (`support.service.ts:190-220`); `audit_logs`: `support.tenant.trial_extended` con `{days, before:{trialEndsAt}, after:{trialEndsAt}}` (`support.service.ts:212-216`).
-  - API/Action: `extendTrialAction` (`tenants/[id]/actions.ts:162-181`); Zod `extendTrialInputSchema` = `{tenantId, days: int 1-90}` (`support.schema.ts:27-30`); fuera de rango → `{success:false, error:'Datos inválidos: días entre 1 y 90.'}` (`actions.ts:167-169`).
+  - API/Action: `extendTrialAction` (`tenants/[id]/actions.ts:162-181`); Zod `extendTrialInputSchema` = `{tenantId, days: int 1-90}` (`support.schema.ts:27-30`); fuera de rango → `{success:false, error}` con el mensaje del schema ("La extensión debe ser de al menos 1 día." o "La extensión no puede superar los 90 días.") (`actions.ts:167-169`).
   - Externos: ninguno.
   - UI-sin-reload: `router.refresh()` + `revalidatePath` (`actions.ts:173`).
 - **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ExtendTrialSection.tsx:17-61`, `.../actions.ts:162-181`, `src/modules/super-admin/support.schema.ts:27-30`, `src/modules/super-admin/support.service.ts:190-220`.
@@ -1987,27 +1588,13 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 ---
 
 ## TG-HP-309 — Cambiar plan (`changePlanAction`, valida límite de canchas)
-- **Rol:** Super-admin (system_admin)
-- **Prerrequisitos:** Setup común 1-5 (fila en `tenant_subscriptions`, ej. plan `predio`). Tenant con canchas `online` ≤ `max_courts` del plan destino (el tenant Demo tiene 1 cancha `online`, `scripts/seed-e2e.ts:169-171`, cabe en cualquiera de los 3 planes).
-- **Flujo de navegación (UI steps):**
-  1. Tab `Acciones`, sección `Cambiar plan sin cobro` (`ChangePlanSection.tsx:40-42`, visible solo si `hasSubscription`). Select `Plan destino` lista los planes activos EXCLUYENDO el actual, formato `<nombre> — <precio>/mes` ej. `Complejo — $85.000,00/mes` (`ChangePlanSection.tsx:60-67`, `formatArs`).
-  2. Elegir `Complejo` → click `Cambiar plan` (`ChangePlanSection.tsx:69-78`).
-- **Comportamiento de componentes:**
-  - Loading: botón deshabilitado durante `pending` o si no eligió plan (`targetPlanId===''`, `ChangePlanSection.tsx:71`).
-  - Confirmaciones destructivas: no aplica (no está en `DESTRUCTIVE_TARGET_STATUSES`, y esto no es un `forceStatus`).
-  - Feedback: inline, éxito `Plan cambiado sin cobro.` (`actions.ts:200`).
-- **Validación de datos:**
-  - DB: valida `plan.max_courts` vs `COUNT(*) FROM courts WHERE tenant_id=... AND status='online'` — si excede, `DowngradeBlockedError` → error `El complejo tiene <N> canchas online y el plan destino permite <M>. Desactivá canchas antes de bajar de plan.` (`support.service.ts:346-355`, `actions.ts:89-93`). `UPDATE tenant_subscriptions SET plan_id=..., pending_plan_change=NULL, pending_change_at=NULL` (`support.service.ts:358-365`); `audit_logs`: `support.tenant.plan_changed` con `{before:{planId}, after:{planId}, mpAmountUpdated}` (`support.service.ts:375-379`).
-  - API/Action: `changePlanAction` (`tenants/[id]/actions.ts:185-204`); si ya tiene ese plan → `PlanAlreadyAssignedError` → `El complejo ya tiene asignado ese plan.` (`actions.ts:104-106`, `support.service.ts:330`).
-  - Externos (MP): si `tenant_subscriptions.mp_subscription_id` no es null, llama `gateway.updatePreapprovalAmount(mpSubscriptionId, newAmount)` DENTRO de la misma tx — si MP falla, rollback completo (`support.service.ts:367-373`). El tenant Demo del seed no tiene `mp_subscription_id` seteado (columna nace `NULL`, sin INSERT explícito) → esta rama de MP NO se ejerce en el happy path por defecto.
-  - UI-sin-reload: `router.refresh()` + `revalidatePath` (`actions.ts:199`).
-- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/_components/support-actions/ChangePlanSection.tsx:27-85`, `.../actions.ts:185-204`, `src/modules/super-admin/support.schema.ts:49-52`, `src/modules/super-admin/support.service.ts:321-383`.
+**Retirado.** No hay "Cambiar plan" ni `changePlanAction`: hay un solo catálogo y el precio sale de las canchas facturadas. En su lugar, el tab `Acciones` tiene "Corregir canchas facturadas" y "Aplicar tarifa de lista" (`support-actions/BilledCourtsSection.tsx`, `changeBilledCourtsAction`, `applyCurrentCatalogPriceAction`). El spec `TG-HP-309.spec.ts` quedó de la versión anterior.
 
 ---
 
 ## TG-HP-310 — Cancelar suscripción (`cancelSubscriptionAction`, destructiva: nombre + motivo 3–500)
 - **Rol:** Super-admin (system_admin)
-- **Prerrequisitos:** Setup común 1-5. Tenant con suscripción activa (ej. tras HP-307/309, tenant `active` con `tenant_subscriptions` presente).
+- **Prerrequisitos:** Setup común 1-5. Tenant con suscripción activa (ej. tras HP-307, tenant `active` con `tenant_subscriptions` presente).
 - **Flujo de navegación (UI steps):**
   1. Tab `Acciones`, sección `Cancelar suscripción` (`CancelSection.tsx:27-29`, visible si `hasSubscription`).
   2. Completar textarea `Motivo (obligatorio)` (`CancelSection.tsx:38-47`), ej. `Solicitado por el dueño vía soporte telefónico.` (mín. 3 caracteres).
@@ -2015,8 +1602,8 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
   4. Botón `Cancelar suscripción` (rojo) se habilita recién con motivo ≥3 chars Y nombre exacto (`CancelSection.tsx:64-66`). Click.
 - **Comportamiento de componentes:**
   - Loading: mismo `pending` compartido.
-  - Confirmaciones destructivas: SÍ — nombre exacto (re-validado server-side: `confirmNameMatches`, `actions.ts:220-222` → `CONFIRM_MISMATCH`) + motivo 3-500 chars (`cancelSubscriptionInputSchema`, `support.schema.ts:54-58`, error `Datos inválidos: motivo de 3 a 500 caracteres.`, `actions.ts:213-215`).
-  - Feedback: inline, éxito `` Suscripción cancelada. Acceso hasta AAAA-MM-DD. `` (`actions.ts:234`).
+  - Confirmaciones destructivas: SÍ — nombre exacto (re-validado server-side: `confirmNameMatches`, `actions.ts:220-222` → `CONFIRM_MISMATCH`) + motivo 3-500 chars (`cancelSubscriptionInputSchema`, `support.schema.ts:54-58`, errores "Contá el motivo de la cancelación (mínimo 3 caracteres)." y "Máximo 500 caracteres", `actions.ts:213-215`).
+  - Feedback: inline, éxito `` Suscripción cancelada. Acceso hasta DD/MM/AAAA. `` (sin acceso por delante: `` Suscripción cancelada. El plan quedó no activo. ``) (`actions.ts:234`).
 - **Validación de datos:**
   - DB: `tenants.status`/`tenant_subscriptions.status='canceled'`, `canceled_at=NOW()`, `cancellation_reason` seteado, período pagado se conserva intacto (`lifecycle.service.ts:271-302`); `audit_logs`: `support.tenant.status_forced` con `{reason, before:{status}, after:{status:'canceled'}}` (`support.service.ts:400-404`).
   - API/Action: `cancelSubscriptionAction` (`tenants/[id]/actions.ts:208-239`).
@@ -2072,20 +1659,20 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 - **Prerrequisitos:** Setup común 1-4. Tenant con al menos un admin activo (proxy de FKs, `getFirstActiveAdminStaffUserId`) — el tenant Demo cumple (`E2E Admin`).
 - **Flujo de navegación (UI steps):**
   1. Tab `Resumen` → `Card` `Soporte`. Botón `Entrar como este complejo` (ícono `LogIn`, `impersonate-button.tsx:49-59`).
-  2. Click dispara `window.confirm` nativo (NO es un modal del design system) con texto: `` Vas a entrar al panel de "E2E Complejo Demo" como soporte. Todas tus acciones quedarán auditadas a tu nombre de super admin. ¿Continuar? `` (`impersonate-button.tsx:34-40`). Aceptar.
-  3. Botón cambia a `Entrando…` (pending, `impersonate-button.tsx:58`). Redirect a `http://localhost:3000/dashboard`.
-  4. En `/dashboard` aparece el banner rojo fijo (`role="alert"`): `` Impersonando E2E Complejo Demo — todas las acciones se auditan como super admin. `` con botón `Salir de impersonación` (`impersonation-banner.tsx:15-41`).
+  2. Se abre el diálogo `Entrar como "E2E Complejo Demo"` ("Vas a operar el panel del complejo como si fueras su staff.", "Todas tus acciones quedan auditadas a tu nombre de super admin.") → "Entrar".
+  3. Redirect a `http://localhost:3000/dashboard`.
+  4. En `/dashboard` aparece el banner rojo fijo (`role="alert"`): `` Impersonando a E2E Complejo Demo: todas las acciones se auditan como super admin. `` con botón `Salir de impersonación` (`impersonation-banner.tsx:15-41`).
   5. Click `Salir de impersonación` → `stopImpersonationAction` (form action, sin JS) → redirect a `/super-admin/tenants/{tenantId}` (`tenants/[id]/actions.ts:479`, vuelve al detalle del tenant que se estaba impersonando).
 - **Comportamiento de componentes:**
-  - Loading: solo el texto del botón cambia a `Entrando…`; sin spinner adicional.
-  - Confirmaciones destructivas: `window.confirm` nativo del browser (no es el patrón de nombre-exacto de las otras destructivas) — pre-chequeo client-side, la action NO re-valida esta confirmación server-side (no hay campo `confirm` en el payload de `startImpersonationAction`, solo `tenantId`, `tenants/[id]/actions.ts:384-392`).
+  - Loading: el propio del `ConfirmDialog`.
+  - Confirmaciones destructivas: `ConfirmDialog` sin frase (no es el patrón de nombre exacto); la action NO re-valida esta confirmación server-side (no hay campo `confirm` en el payload de `startImpersonationAction`, solo `tenantId`, `tenants/[id]/actions.ts:384-392`).
   - Feedback: solo en error (ej. sin admin activo) se muestra texto rojo bajo el botón (`impersonate-button.tsx:64`); en éxito no hay feedback visible porque `redirect()` interrumpe antes.
 - **Validación de datos:**
   - DB: `getFirstActiveAdminStaffUserId(id)` — si no hay admin activo, `{success:false, error:'El complejo no tiene un administrador activo: no se puede impersonar.'}` SIN emitir cookie (`actions.ts:397-406`). `audit_logs`: `support.impersonation.started` con `{impersonated_tenant_id, system_admin_email}` (`actions.ts:408-422`) ANTES de emitir la cookie. Al salir: `support.impersonation.ended` (`actions.ts:455-475`, best-effort — un fallo de audit no bloquea el borrado de cookie).
   - API/Action: `startImpersonationAction(tenantId)` (`actions.ts:384-444`) — SIEMPRE `redirect('/dashboard')` en éxito (nunca retorna `{success:true}`, `actions.ts:443`). `stopImpersonationAction()` (`actions.ts:455-480`) — retorna `void`, siempre redirige.
-  - Externos: cookie firmada `tg_sa_impersonate` (HMAC SHA-256, `httpOnly`, `sameSite:lax`, `maxAge = IMPERSONATION_TTL_MS/1000 = 3600s`, `actions.ts:427-440`, `impersonation.ts:24`). El layout admin (`src/app/(admin)/layout.tsx:21-47`) detecta la cookie y salta el hard-lock de billing (tenant suspendido/blocked igual entra impersonado, comentario `admin/layout.tsx:17-20`).
+  - Externos: cookie firmada `tg_sa_impersonate` (HMAC SHA-256, `httpOnly`, `sameSite:lax`, `maxAge = IMPERSONATION_TTL_MS/1000 = 3600s`, `actions.ts:427-440`, `impersonation-cookie.ts`). El layout admin (`src/app/(admin)/layout.tsx:21-47`) detecta la cookie y salta el hard-lock de billing (tenant suspendido/blocked igual entra impersonado, comentario `admin/layout.tsx:17-20`).
   - UI-sin-reload: NO — ambos pasos son `redirect()` de servidor (Server Action), navegación completa.
-- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/_components/impersonate-button.tsx:21-67`, `src/components/layout/impersonation-banner.tsx:15-41`, `src/app/(super-admin)/super-admin/tenants/[id]/actions.ts:384-480`, `src/app/(admin)/layout.tsx:16-47`, `src/modules/auth/impersonation.ts:21-24,62-73`.
+- **Evidencia (path:línea):** `src/app/(super-admin)/super-admin/tenants/[id]/_components/impersonate-button.tsx:21-67`, `src/components/layout/impersonation-banner.tsx:15-41`, `src/app/(super-admin)/super-admin/tenants/[id]/actions.ts:384-480`, `src/app/(admin)/layout.tsx:16-47`, `src/shared/security/impersonation-cookie.ts`.
 
 ---
 
@@ -2109,9 +1696,7 @@ Base: `http://localhost:3000`. Rol: Super-admin (`system_admin`). Exploración r
 
 ## GAPS
 
-1. **Login del super-admin no tiene ruteo propio.** `loginAction` (`src/app/(auth)/login/actions.ts:31-83`) llama `provisionAndRouteStaff(user)` (`auth.service.ts:191-224`) sin chequear `app_metadata.is_system_admin`. Con 0 tenants vinculados, `getOrCreateStaffUser` (`auth.service.ts:160-182`, invocada en `auth.service.ts:205`) crea/reutiliza una fila `staff_users` para ese email y `provisionAndRouteStaff` redirige a `/onboarding` (`auth.service.ts:210-219`) — NO existe un salto directo a `/super-admin` post-login. El acceso real depende de navegar manualmente a la URL. No hay evidencia de que esto sea intencional (el comentario de `scripts/seed-system-admin.ts:71-73` dice "El SuperAdmin sigue passwordless (magic link + MFA TOTP...)" pero `/login` es password-only y `MFA TOTP` no está enforced en ningún guard — ver punto 3 del Setup común). **Decisión de producto, no la resolví**: si el comportamiento esperado es un login dedicado o un redirect automático a `/super-admin`, no está implementado.
-2. **MFA TOTP referenciado en CLAUDE.md ("SuperAdmin: script + MFA TOTP") pero no hay enforcement en código.** `resolveSystemAdmin()` (`system-admin.guards.ts:59-102`) no verifica ningún campo TOTP. No encontré UI de configuración/verificación de TOTP en `src/app/(super-admin)/` ni en `src/app/(auth)/`. Confirmado como salvedad explícita del contrato, documentado en Setup común punto 4 — no lo traté como bug.
-3. **El seed E2E (único mecanismo de seeding del repo con datos realistas) no crea filas en `tenant_subscriptions`** (`scripts/seed-e2e.ts:80,95` solo hace `DELETE`). Esto bloquea de entrada HP-305/306/307/308/309/310 sin preparación manual de datos (documentado con SQL exacto en cada caso y en el Setup común punto 5). No es un bug del panel super-admin — es un gap del fixture de seeding para QA de este panel específicamente.
-4. **No existe creación de tenant desde el panel super-admin** (confirmado: no hay `createTenantAction` ni ruta `/super-admin/tenants/nuevo` en el árbol de archivos leído) — consistente con la restricción del contrato de no inventarlo.
-5. **Página `/reactivar`** referenciada en un comentario de `src/app/(admin)/layout.tsx:66` (banner de `past_due`) es de otro flujo (staff, no super-admin) — mencionada acá solo porque aparece adyacente al hard-lock de HP-313; fuera de alcance de este set de casos.
-6. **Auditoría del helper `AccionesTab`** (`tenants/[id]/page.tsx:147-180`): recibe `plans` completo pero no filtra por `is_active` en el selector de `ChangePlanSection` más allá de lo que ya filtra `listActivePlans()` — sin hallazgo, solo nota de que el filtro real vive en el service, no repetido en el componente (no es un GAP, aclaración de dónde vive la validación por si el QA la busca en el componente equivocado).
+1. **Login del super-admin: resuelto** (lleva a `/super-admin`).
+2. **MFA TOTP no se exige** en `resolveSystemAdmin()`; los casos no dependen de eso.
+3. **Fixture de suscripción: resuelto** (el seed inserta la fila).
+4. **Borradores de complejos:** existe `/super-admin/tenants/nuevo`; no tiene caso propio acá.

@@ -19,10 +19,10 @@ Esta carpeta es la **fuente de verdad** de TurnoGol: cómo funciona hoy, qué se
 | [cancelaciones-y-bans](producto/cancelaciones-y-bans.md) | Cancelaciones, cancelación tardía, ausencias y bloqueos |
 | [abonados](producto/abonados.md) | Turnos fijos, acuerdos mensuales y packs |
 | [caja-y-cantina](producto/caja-y-cantina.md) | Cobros, Cuentas, Productos, cantina y día operativo de caja |
-| [jugadores-y-portal](producto/jugadores-y-portal.md) | Cuenta del jugador, portal público, ficha y buscador |
+| [jugadores-y-portal](producto/jugadores-y-portal.md) | Clientes (`/jugadores`) del panel, portal público, ficha, buscador y cuenta del jugador |
 | [app-jugador](producto/app-jugador.md) | App oficial para iPhone y Android (en construcción) |
 | [jugador-del-dia](producto/jugador-del-dia.md) | Adiviná el jugador del día, el juego diario |
-| [rival](producto/rival.md) | RIVAL, el lado jugador de TurnoGol |
+| [rival](producto/rival.md) | RIVAL, el lado jugador de TurnoGol (plan y maquetas del Sprint 4 en [`rival-sprint4/`](producto/rival-sprint4/PLAN.md)) |
 | [bot-whatsapp](producto/bot-whatsapp.md) | Bot de WhatsApp del complejo y agente de TurnoGol |
 | [avisos](producto/avisos.md) | Avisos al complejo (mail y WhatsApp) y horario silencioso |
 | [alta-y-onboarding](producto/alta-y-onboarding.md) | Alta del complejo y wizard |
@@ -42,7 +42,7 @@ Esta carpeta es la **fuente de verdad** de TurnoGol: cómo funciona hoy, qué se
 | [multi-tenancy-y-rls](tecnico/multi-tenancy-y-rls.md) | Aislamiento entre complejos con RLS y contexto de tenant |
 | [base-de-datos](tecnico/base-de-datos.md) | Tablas, enums, convenciones y migraciones |
 | [jobs-y-workers](tecnico/jobs-y-workers.md) | pg-boss, colas y workers |
-| [integraciones](tecnico/integraciones.md) | MercadoPago, Kapso/WhatsApp, R2, Resend, mapas y otras |
+| [integraciones](tecnico/integraciones.md) | MercadoPago, Cloudflare R2, Upstash y ubicación (mapas) |
 | [seguridad](tecnico/seguridad.md) | Auth, guards, CSRF, rate limit, secretos |
 | [observabilidad](tecnico/observabilidad.md) | Sentry, logs, uptime y presupuestos de latencia |
 | [testing-y-ci](tecnico/testing-y-ci.md) | Tests, CI y los checks obligatorios de `main` |

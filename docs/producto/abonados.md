@@ -1,6 +1,6 @@
 ---
 tema: Abonados (turnos fijos)
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/modules/abonados
   - src/modules/settlements
@@ -8,6 +8,7 @@ codigo:
   - src/shared/db/schema/booking-settlements.ts
   - src/shared/jobs/workers/generate-abonado-slots.worker.ts
   - src/app/(admin)/abonados
+  - src/components/booking/create-modal
   - src/modules/relationships/player-tags.ts
 ---
 # Abonados (turnos fijos)
@@ -42,13 +43,14 @@ Un abonado es un turno fijo: alguien (un jugador con cuenta o un contacto sin cu
 - La grilla no es perpetua: se materializan reservas por adelantado (8 al alta, tope real alrededor de 8). El cupo del fijo es indefinido, pero la visibilidad pública depende de los días de anticipación del complejo.
 
 ### Editar, cancelar, reactivar
-- Editar existe (src/modules/abonados/abonado.update.ts): cancha, día, horario, contacto y precio, aplicado a todas las fechas futuras. También se edita el acuerdo (modo y monto).
+- Editar existe (src/modules/abonados/abonado.update.ts): cancha, día, horario, contacto y precio, aplicado a todas las fechas futuras. El precio no pisa una fecha a la que se le puso otro a mano ni una con más plata cobrada que el precio nuevo. También se edita el acuerdo (modo y monto).
 - Cancelar (desde una fecha elegida) borra las sesiones futuras en `confirmed` / `pending_payment` con `starts_at >= ahora` y `date >= fecha` (el corte es el instante físico, no el día operativo). Conserva las que tienen plata cargada (`cash_flows` / `payments`) o un saldado (`settlement_id`) y las devuelve en `keptDates`. Las pasadas quedan en el historial.
-- Reactivar existe y regenera 8 semanas desde hoy.
+- Un fijo cancelado no se reactiva. Reactivar solo aplica a las filas viejas en `paused` y regenera 8 semanas desde hoy.
 - No existe "Pausar": saltear una fecha se resuelve cancelando ese turno desde la Grilla. El enum conserva `paused` solo para filas viejas (filtro `?status=paused` y "Todos").
 - Audits: `abonado.created`, `abonado.updated`, `abonado.agreement_updated`, `abonado.reactivated`, `abonado.canceled`.
 - No hay emails al contacto del abonado (ni al crear, ni al cancelar, ni al reactivar).
-- No existen: varios horarios por abonado, portal del jugador para su abono, swap de turno, asistencia automática ni cobro automático por MercadoPago. El pago del abonado es manual (efectivo o transferencia).
+- No existen: varios horarios por abonado, portal del jugador para su abono, swap de turno, asistencia automática ni cobro automático por MercadoPago. El pago del abonado es manual: `abonados.payment_method` solo distingue efectivo y transferencia; el cobro de un mes o pack en Caja admite también los otros medios de Caja.
+- Al escribir a mano un precio que supera 3 veces el de la cancha (alta, edición, acuerdo o importación) se pregunta antes de guardar; no bloquea (detalle en [reservas-y-grilla](reservas-y-grilla.md)).
 
 ### Acuerdos mensuales y packs (migración 121; src/modules/settlements/settlement.service.ts)
 - Tabla `booking_settlements` (una fila por mes, pack o lote), `bookings.settlement_id` y `cash_flows.settlement_id`. Pensado para escuelitas y grupos que pagan por mes o pack.
@@ -68,10 +70,9 @@ Un abonado es un turno fijo: alguien (un jugador con cuenta o un contacto sin cu
 - 2026-10-22: el abonado no es un tipo de usuario, es un acuerdo del complejo.
 
 ## Lo que ya no es así
-- Saldo a favor por abonado ("Mantener saldo", aviso "Sin saldo, se requiere nuevo pago", US-ABO-005) y crédito con vencimiento de 7 días estilo ATC: revertido el 2026-07-10; solo historia.
-- "Pausar" con liberación de la grilla: retirado el 2026-09-15 (los docs que lo describen, como API contracts y el brand brain, están viejos).
+- Saldo a favor por abonado ("Mantener saldo", aviso "Sin saldo, se requiere nuevo pago", US-ABO-005) y crédito con vencimiento de 7 días: revertido el 2026-07-10; solo historia.
+- "Pausar" con liberación de la grilla: retirado el 2026-09-15.
 - Visión v2 de que Abonados deje de ser módulo y pase a ser una capa de la Grilla ("Hacer fijo" desde el slot): superada. `/abonados` sigue siendo módulo propio y además se crea Turno fijo o Evento desde la Grilla.
-- La frase "solo price_per_session" del veto de CLAUDE.md está superada por la migración 121 (corregir esa línea para que no prohíba lo que ya está en producción).
 - Proyección perpetua de instancias y "nunca más de ~12 futuras": falso, ver reposición.
 - Promesas de emails y del audit `abonado.instances_generated` en las user stories (US-ABO-001 a 004): no existen.
 

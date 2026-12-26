@@ -14,29 +14,19 @@ varias de estas decisiones parecen arbitrarias y no lo son.
 | Runner | `@storybook/addon-vitest` (browser mode, Playwright/chromium) | 10.6.5 |
 | a11y | `@storybook/addon-a11y` con `test: 'error'` | 10.6.5 |
 | Docs | `@storybook/addon-docs` | 10.6.5 |
-| Bundler | Vite (peer del framework) | ^8.3.5 |
-| Vitest | **^5.0.5** (misma versión para unit, integración y Storybook; la config de Storybook es aparte) | ^5.0.5 |
+| Bundler | Vite (peer del framework) | ^8.3.7 |
+| Vitest | misma versión para unit, integración y Storybook; la config de Storybook es aparte | 5.1.2 |
 
 ---
 
-## `@storybook/nextjs-vite` no es una preferencia: es load-bearing
+## `@storybook/nextjs-vite`: replica cómo compila Next
 
-```
-node_modules/react-dom@18.3.1   →  useFormState: undefined   useFormStatus: undefined
-next/dist/compiled/react-dom    →  useFormState: function    useFormStatus: function
-```
+`@storybook/nextjs-vite` incluye `vite-plugin-storybook-nextjs`, que replica el alias de
+`react-dom` a la copia que Next trae adentro (`next/dist/compiled/react-dom`), así las stories corren
+contra el mismo React DOM que la app. (El motivo original eran `useFormState` y `useFormStatus`, que
+React 18 no exportaba; hoy el repo está en React 19.3.1.)
 
-React 18.3.1 **no exporta** `useFormState` ni `useFormStatus`. Los únicos que existen viven en
-la copia vendorizada de React que Next trae adentro (una canary). El webpack de Next aliasea
-`react-dom` a esa copia, y por eso los ~15 componentes del repo que usan esos hooks funcionan
-en la app.
-
-`@storybook/nextjs-vite` incluye `vite-plugin-storybook-nextjs`, que **replica ese alias**
-(`react-dom$ → next/dist/compiled/react-dom`). Bajo cualquier otro setup React/Vite genérico,
-los 15 componentes tiran `useFormState is not a function` y el resto de la app renderiza
-perfecto — el clásico "la mitad funciona", que es el peor síntoma posible para debuggear.
-
-De regalo, el mismo plugin trae: `next/font`, `next/image`, `next/link`, los mocks de
+El mismo plugin trae: `next/font`, `next/image`, `next/link`, los mocks de
 `next/navigation` y `next/router`, un stub de `server-only`, `next/dynamic`, y los paths de
 `tsconfig` (`@/*`) vía `vite-tsconfig-paths`. Y usa **el SWC de Next** como transform de TS/JSX,
 por lo que **no hace falta `@vitejs/plugin-react`**.
@@ -50,7 +40,7 @@ specifier de `navigation.mock`.
 
 ## Vitest: por qué el upgrade era obligatorio (hoy Vitest 5)
 
-> Esta sección cuenta el salto histórico de Vitest 1 a 3. Hoy el repo está en Vitest ^5.0.5, donde `poolOptions` ya no existe: el equivalente de `singleThread` es `maxWorkers: 1` más `isolate: false` más `tests/setup.ts` (ver `vitest.config.ts`).
+> Esta sección cuenta el salto histórico de Vitest 1 a 3. Hoy el repo está en Vitest 5.1.2, donde `poolOptions` ya no existe: el equivalente de `singleThread` es `maxWorkers: 1` más `isolate: false` más `tests/setup.ts` (ver `vitest.config.ts`).
 
 (Histórico, versión 10.5) `@storybook/addon-vitest@10.5` declaraba `peerDependencies: { vitest: "^3 || ^4" }`. Con pnpm en
 modo estricto hay **un solo `vitest` top-level**: no existe forma de contener la versión por
@@ -127,9 +117,9 @@ El patrón, entonces, es **inyección de dependencia**:
 +   (prev: PolicyActionResult, fd: FormData) => Promise<PolicyActionResult>
 
 - export function ReservasPolicyForm({ s }: { s: TenantSettings }) {
--   const [state, formAction] = useFormState(updateReservasPolicyAction, INITIAL_STATE)
+-   const [state, formAction] = useActionState(updateReservasPolicyAction, INITIAL_STATE)
 + export function ReservasPolicyForm({ s, action }: { s: TenantSettings; action: UpdateReservasPolicy }) {
-+   const [state, formAction] = useFormState(action, INITIAL_STATE)
++   const [state, formAction] = useActionState(action, INITIAL_STATE)
 ```
 ```diff
   // page.tsx  (Server Component — ya tiene la action en scope)
@@ -154,7 +144,7 @@ en falla de lint**, no en convención: importar `postgres`, `drizzle-orm`, `@/sh
 `preview.tsx` aplica el tema por dos mecanismos simultáneos, y ninguno es redundante:
 
 1. **La clase `.dark`** (en `<html>` y en un wrapper). `globals.css` scopea ~300 líneas de recipes
-   bajo `.dark` (`.card-premium`, `.page-header-band`, `.player-hero-band`, `.reserva-*`,
+   bajo `.dark` (`.card-premium`, `.page-header-band`, `.reserva-*`,
    `.skeleton`). Son selectores **descendientes**, así que el wrapper alcanza — y es lo que permite
    que Docs mode muestre una story clara y una oscura en el mismo iframe.
 
@@ -171,20 +161,16 @@ en falla de lint**, no en convención: importar `postgres`, `drizzle-orm`, `@/sh
 runner sin salida, o con la red intermitente, el fetch falla, cae a `system-ui` en silencio, y toda
 la regresión visual se pone roja sin que nadie haya tocado un componente.
 
-El repo ya tiene los mismos woff2 commiteados en `.design-sync/fonts/` (Inter, Archivo, Sora), así
-que `main.ts` los sirve en `/sb-fonts` vía `staticDirs` y `preview-head.html` los carga con las tres
-CSS vars (`--font-inter` / `--font-archivo` / `--font-sora`) que consume el `fontFamily` de Tailwind.
+El repo ya tiene los woff2 commiteados en `.design-sync/fonts/`, así que `main.ts` los sirve en
+`/sb-fonts` vía `staticDirs` y `preview-head.html` los carga y define las CSS vars
+(`--font-inter` / `--font-archivo`), las dos fuentes que carga `src/app/layout.tsx`.
 Cero red, salida idéntica.
-
-> **Hueco de fidelidad conocido**: `layout.tsx` pide Sora en 600/700/**800**, y `.design-sync/fonts/`
-> solo trae Sora 400/600/700. El peso 800 renderiza como bold sintético de 700. Solo `<Logo>` usa
-> `font-logo`. Para cerrarlo: agregar 800 a `.design-sync/fetch-fonts.mjs` y re-correrlo.
 
 ---
 
 ## Red: por qué no hay MSW
 
-1. Las stories tocan **3 endpoints JSON same-origin**. Una tabla de rutas de 40 líneas sobre
+1. Las stories tocan endpoints JSON same-origin (`/api/public/*`, `/api/player/*`, `/api/admin/*`). Una tabla de rutas chica sobre
    `window.fetch` (`.storybook/decorators/with-fetch.tsx`) los cubre, soporta **secuencias** (un array
    en `json` se consume de a uno por llamada — así se scriptea un polling `pending → pending →
    confirmed`, que en MSW es más difícil, no más fácil), y cuesta cero dependencias.
@@ -217,7 +203,7 @@ de `vitest`**, no `sb.mock()` — que es un no-op (ver el recuadro más arriba).
 
 ### El runner corre con `reducedMotion: 'reduce'`, y no es cosmético
 
-`vitest.storybook.config.ts` le pasa `context: { reducedMotion: 'reduce' }` al browser de Playwright.
+`vitest.storybook.config.ts` le pasa `contextOptions: { reducedMotion: 'reduce' }` al browser de Playwright.
 **Es lo que hace determinista el scan de axe**, y sin eso la suite es irreproducible.
 
 El scan corre DESPUÉS del `play`, y Radix anima entradas **y salidas**. Un nodo pescado a mitad de
@@ -256,7 +242,6 @@ una línea de config:
 
 | | colocadas en `src/` | árbol `/stories` aparte |
 |---|---|---|
-| `content` de Tailwind | ya cubierto por `./src/**/*.{ts,tsx}` | hace falta un 4º glob, y las clases usadas solo ahí se purgan |
 | `pnpm lint` (`eslint src/`, **type-aware**) | **linteadas** | **no linteadas** |
 | `no-restricted-imports` (server code) | enforced | no enforced |
 | `pnpm format` (oxfmt) | formateadas | no |

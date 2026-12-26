@@ -1,6 +1,6 @@
 ---
 tema: Alta del complejo y onboarding
-verificado: 2026-12-15
+verificado: 2026-12-26
 codigo:
   - src/app/(auth)/register
   - src/app/(auth)/entrega
@@ -26,7 +26,7 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 ## Cómo funciona hoy
 
 ### Cuentas y acceso
-- El staff entra con mail y contraseña; el dueño también puede crear la cuenta con Google en el alta. El jugador entra sin contraseña (Magic Link o Google). El SuperAdmin entra por `pnpm seed:system-admin` más allowlist; el MFA TOTP todavía no se exige. (src/modules/auth/auth.service.ts)
+- El staff entra con mail y contraseña; el dueño también puede crear la cuenta con Google en el alta. El jugador entra sin contraseña (Magic Link o Google). El SuperAdmin entra por `pnpm seed:system-admin` más allowlist; el MFA TOTP todavía no se exige. Las cuentas de jugador quedan sin contraseña desde el primer ingreso, igual que cualquier cuenta sin ningún rol que entre por mail o Google. (src/modules/auth/auth.service.ts, src/modules/auth/unclaimed-account.ts)
 - El alta ofrece "Entrar con Google" y deja siempre el mail como opción: Google bloquea su login dentro del navegador de Instagram (`disallowed_useragent`), por donde llega el tráfico de la bio y los anuncios. Eso es una restricción del proveedor, no se puede comprobar desde el repo. (src/app/(auth)/register/actions.ts)
 - Si el complejo no se puede crear, se deshace la cuenta recién creada.
 
@@ -36,8 +36,9 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - **Llegó de Instagram** (`?o=ig`): suma una frase al mensaje ("Los vi en Instagram.") y va como `origen` en la medición. Da lo mismo en mayúsculas; cualquier otro valor se ignora. Queda en el borrador del navegador (aguanta recargar y "Empezar de nuevo") y viaja en el link de "Mandáselo al dueño". Es una sola marca a propósito: de qué video vino se sabe por la palabra que comentó en Instagram. (src/modules/leads/lead.schema.ts: `LEAD_ORIGIN`)
 - **Mandáselo al dueño**: para el encargado que no decide. Abre WhatsApp sin destinatario con un mensaje y un link a la misma experiencia que trae canchas, horario, el fijo y el origen en la dirección (nunca el nombre). El dueño que lo abre arranca en "Ya te dejaron el complejo armado" y sigue desde la reserva de Nico. (src/modules/leads/lead-message.ts: `sharedLeadSearch`, `parseSharedLead`)
 - Voz del personaje opcional: arranca en silencio y suena solo si el dueño la prende, desde el interruptor "Activar voz" de la primera pantalla o desde el parlante de arriba en las demás. Una frase por archivo en `public/audios/guia/`, con el mismo texto que el globo; un test chequea que estén todas.
+- En dos momentos (la reserva que entra y "tu casa") aparece el testimonio de un dueño, con audio y texto, sin su nombre ni el de su complejo. No arranca solo. (src/app/(experiencia)/para-complejos/armar/parts.tsx, public/audios/dueno/)
 - Cómo se ve ("Cancha de noche"): el turno perdido de las 21:30 y "Entró el turno" van de noche, con el círculo central de una cancha de fondo, y el resto va en claro. Tres reglas de color: lo oscuro habla (el globo del personaje), lo blanco se toca (teclas que se hunden al apretarlas) y lo verde es lo que avanza o lo ya elegido. Lo elegido queda marcado si el dueño vuelve atrás. En el celular va apilado, con lo que se toca abajo, al alcance del pulgar; en pantallas anchas (desde 960 px, o con el celular acostado) va a dos columnas: lo que se ve de un lado y lo que se toca del otro. (src/app/(experiencia)/para-complejos/armar/experiencia.css)
-- Medición (Vercel Analytics, nunca con el nombre del complejo): `experiencia_paso` por cada pantalla y parte de escena (muestra dónde se van), `experiencia_duda` con la duda que abren, `experiencia_mandar_dueno` y `experiencia_whatsapp`. Las cuatro llevan `origen` cuando llegó de Instagram. Hasta el 2026-12-24 el primer `experiencia_paso` de cada visita se perdía (salía antes de que montara la medición): los números de la primera pantalla anteriores a esa fecha no sirven para comparar.
+- Medición (Vercel Analytics, nunca con el nombre del complejo): `experiencia_paso` por cada pantalla y parte de escena (muestra dónde se van), `experiencia_duda` con la duda que abren, `experiencia_mandar_dueno` y `experiencia_whatsapp`. Las cuatro llevan `origen` cuando llegó de Instagram. Además, sin `origen`: `experiencia_voz` (prende o apaga la voz) y `experiencia_testimonio_play` (escucha el audio de un dueño). Hasta el 2026-12-24 el primer `experiencia_paso` de cada visita se perdía (salía antes de que montara la medición): los números de la primera pantalla anteriores a esa fecha no sirven para comparar.
 - Todos los botones "Probar 30 días gratis" del sitio para dueños (cabecera, pie, `/para-complejos` y `/precios`) llevan ahí. Crear la cuenta solo queda a un toque, en la primera y en la última pantalla, y `/login`, `/ingresar` y `/r/[code]` siguen yendo directo a `/register`.
 - El cierre dice el precio de las canchas que tocó, chico y después de la prueba gratis. Sale de `courtCountListPricesCents()` (`src/modules/billing/pricing.ts`), nunca escrito a mano; con más de 7 no muestra número.
 - Si el dueño llegó recomendado, el mensaje de WhatsApp lleva el código de referido para cargarlo en el alta asistida.
@@ -65,6 +66,7 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - Precios: un precio por formato (turno fijo de 60 min), con eco en vivo, y "¿a la noche cobrás distinto?" que arma dos franjas con corte por defecto a las 18 (`DEFAULT_CUT_HOUR`). No hay precio por duración.
 - No hay paso de primera reserva ni de seña/MercadoPago. No se piden fotos: se cargan después desde Ajustes.
 - Acciones (Server Actions en src/app/onboarding/actions.ts): `createTenantAction`, `updateWizardTenantAction`, `saveWizardCourtsAction`, `saveWizardScheduleAction`, `saveWizardPricesAction`, `saveWizardProfileAction`, `finishOnboardingAction`. Los pasos 2 a 5 usan `requireAdminStaffAction` (solo admin); cada una hace `revalidatePath('/onboarding')`.
+- El alta pública (mail o Google) crea de una vez el complejo, el horario, las canchas, los precios y el perfil, y termina en `/onboarding/listo`; a las pantallas del wizard cae quien quedó a medias o entra por el alta asistida (que arranca en Canchas). (src/modules/onboarding/signup.service.ts)
 - El progreso se guarda en la base (`settings.onboarding_step`); el servidor decide hasta qué paso se puede llegar (atrás siempre, adelante no). Con el onboarding cerrado, el wizard no escribe más.
 - El slug se genera sin repetirse (sufijo numérico) y no se recalcula al editar el nombre.
 - Al finalizar se marca `settings.onboarding_completed = true`; recién ahí el complejo se hace visible en la búsqueda pública. (src/modules/tenants/search.service.ts)
@@ -82,8 +84,8 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - Alta asistida desde el super-admin, y complejos en borrador (`draft`) armados por TurnoGol antes de la visita, que el dueño reclama por link de entrega (`/entrega/[token]`). El self-signup no es el único camino. (src/app/(auth)/entrega/[token]/page.tsx)
 
 ### Después del alta (Ajustes)
-- Ajustes es un índice agrupado: perfil, reservas, horarios, canchas, equipo, invitar, avisos, WhatsApp, datos y facturación (no son cinco pestañas). Solo hay dos roles: Administrador y Encargado. (src/app/(admin)/settings/SettingsIndex.tsx)
-- `/settings/perfil` (solo admin): logo y portada, contacto (nombre visible, teléfono), ubicación, perfil y avisos, y el mail de la cuenta.
+- Ajustes es un índice agrupado (no son pestañas): "Lo que ve el jugador" (reservas por internet, horarios, página pública y, solo si lo tiene, el asistente de WhatsApp), "Cobrarle al jugador" (seña y Mercado Pago), "Lo que pagás a TurnoGol", "Vos y tu equipo" (equipo, email para entrar, resumen semanal, invitar otro complejo) y "Tus datos". Canchas está aparte, en `/canchas`. Solo hay dos roles: Dueño y Encargado. (src/app/(admin)/settings/page.tsx)
+- `/settings/perfil` ("Página pública", solo admin): fotos, contacto y ubicación. El mail de la cuenta y el resumen semanal están en `/settings/equipo`; `/settings/avisos` redirige ahí.
 - La sesión del jugador (`/api/player/session`) devuelve `staffPanelPath`: solo una ruta propia de la app (sin correo, nombre ni ids) para mostrar "Ir a mi panel" a quien tiene sesión de complejo. Es botón y no redirección para que un dueño logueado pueda ver /precios o /para-complejos. (src/app/api/player/session/route.ts)
 
 ### Riesgos aceptados
@@ -94,7 +96,9 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 ## Por qué
 
 - **La experiencia hace vivir el turno perdido** (2026-12-18, guion del 2026-12-17): en las visitas a complejos el miedo era que cambiar de sistema haga perder turnos y que los clientes no se acostumbren. El recorrido le hace ver que hoy ya los pierde por no contestar a tiempo, que sus fijos se cargan una vez y que un cliente reserva solo en tres toques. Se sacaron el cobro dividido y las preguntas del inicio; el horario se quedó y el nombre pasó al final, opcional.
-- **Los botones de prueba llevan a la experiencia y no al formulario** (2026-11-30, aplicado 2026-12-15): el dueño no busca en Google ni completa altas; toca un anuncio, quiere ver algo suyo y prefiere hablar por WhatsApp.- **Alta por toques (2026-11-08):** antes pedía 13 campos obligatorios en 6 pantallas; ahora una pregunta por pantalla y cuenta al final.
+- **Los botones de prueba llevan a la experiencia y no al formulario** (2026-11-30, aplicado 2026-12-15): el dueño no busca en Google ni completa altas; toca un anuncio, quiere ver algo suyo y prefiere hablar por WhatsApp.
+- **Una sola marca de Instagram** (2026-12-24): reemplazó a la lista de una palabra por video, que obligaba a tocar código con cada video.
+- **Alta por toques (2026-11-08):** antes pedía 13 campos obligatorios en 6 pantallas; ahora una pregunta por pantalla y cuenta al final.
 - **Onboarding invertido (2026-08-07):** solo lo mínimo para ver la grilla y anotar un turno en menos de 10 minutos; MercadoPago, foto y portal son misiones posteriores en la checklist. Se vuelve a pedir MP en el wizard si, de los primeros 5 onboardings, la mayoría no lo conecta en 7 días. Ya está implementado: el alta no pide MP y `requires_deposit` arranca en false.
 - **Reglas del funnel (2026-11-12):** si un campo no ayuda a la primera reserva online, no va en el wizard; el progreso se guarda por paso; el mail de bienvenida lleva un solo CTA.
 - **Ubicación con GPS y dirección a mano (2026-12-10):** reemplazó la búsqueda con texto libre.
@@ -102,6 +106,8 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - **Fuera de alcance de v1 (2026-12-11):** importar datos de otro sistema, varios complejos en un wizard, verificar identidad del dueño, app nativa, onboarding guiado con video.
 
 ## Lo que ya no es así
+- `?o=` con una palabra por video ("Vi el video del asado."): desde 2026-12-24 solo existe `ig`.
+- El mensaje perdido llegaba a las 23:40: desde 2026-12-18 la experiencia arranca a las 21:30.
 - Experiencia con entrada "Armá tu complejo", pregunta de las 23:40, nombre del complejo antes de la noche, momento de "Cobrar" un turno dividido y preguntas frecuentes en el cierre: superada por el recorrido del 2026-12-18.
 - Wizards viejos de 4 u 8 pasos, con primera reserva, Pagos/MercadoPago y "Terminar sin seña": superados por el alta por toques (2026-11-08) y el refactor del 2026-08-16.
 - Registro con apellido/teléfono, confirmación obligatoria antes de la sesión, token de 15 minutos y "repetir contraseña": ya no; hoy el token dura 48 horas y no bloquea.
@@ -117,5 +123,5 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 
 ## No decidido
 - Métricas de éxito (registro en menos de 1 minuto, wizard en menos de 20, más del 70% completa, primera reserva online en menos de 24 horas, más del 50% en 7 días) y la secuencia ideal de los primeros 7 días: son objetivos sin medición ni automatización en el código.
-- Pendientes de la revisión del 2026-11-13 sin comprobar: que el borrador no venza, la carrera al finalizar dos veces y el alta con Google.
-- No se encontró en `settings/equipo/actions.ts` un chequeo de que invitar no vincule una cuenta con `email_verified_at` vacío; solo existe `requireVerifiedOwnerEmail` sobre quien invita.
+- El borrador del alta en el celular no tiene vencimiento.
+- Dos envíos simultáneos del alta de la misma cuenta pueden crear dos complejos (no hay lock; afecta solo a ese dueño). (src/modules/onboarding/signup.service.ts)

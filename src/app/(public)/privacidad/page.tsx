@@ -419,6 +419,23 @@ export default function PrivacidadPage() {
                 30 días del partido.
               </p>
               <p>
+                El complejo también puede publicar un aviso cuando a un turno le falta rival,
+                arquero o jugadores. Si se lo pediste vos, puede cargar tu WhatsApp para que te
+                escriban. Tu número no sale en la imagen ni en la página del aviso. Lo ven el
+                complejo y quienes se anotan con su cuenta, hasta 10 personas por aviso y hasta que
+                empiece el partido. Lo borramos dentro de los 7 días.
+              </p>
+              <p>
+                El complejo te puede mandar un link para cerrar el aviso o sacar tu número, sin
+                crear una cuenta. Quien ya se anotó pudo haberlo guardado. Si no diste permiso,
+                sacalo desde ese link o escribinos.
+              </p>
+              <p>
+                Si te anotás en un aviso del complejo, guardamos tu cuenta y en qué te anotaste. El
+                complejo y quien lo pidió ven cuántos se anotaron, no quiénes. Lo borramos dentro de
+                la semana en que se cumplen 30 días del partido.
+              </p>
+              <p>
                 Podés bloquear a otra persona: dejan de ver los avisos del otro y no se pueden
                 postular entre ustedes. No le avisamos. Si comparten un grupo o un club, siguen ahí.
                 Podés denunciar a alguien eligiendo un motivo: la revisa una persona de TurnoGol, no

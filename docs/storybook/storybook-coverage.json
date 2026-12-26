@@ -6764,6 +6764,79 @@
       "usesServerAction": false,
       "providers": [],
       "isolationNotes": ""
+    },
+    {
+      "path": "src/app/(admin)/grilla/_components/MatchCallDialog.tsx",
+      "name": "MatchCallDialog",
+      "domain": "booking-grid",
+      "rendering": "client",
+      "role": "modal-drawer",
+      "isolationDifficulty": "easy",
+      "classification": "DIRECT_STORY_REQUIRED",
+      "exclusionReason": "",
+      "relevantStates": [
+        "formulario",
+        "rechazo",
+        "publicado",
+        "no carga"
+      ],
+      "proposedStoryTitle": "Admin/Grilla/MatchCallDialog",
+      "usesNetwork": true,
+      "usesSession": false,
+      "usesRouter": false,
+      "usesServerAction": false,
+      "providers": [],
+      "isolationNotes": "Actions por prop; la imagen sale de /api/public/match-call-image (fetch de mentira)."
+    },
+    {
+      "path": "src/app/(public)/[slug]/se-busca/[id]/MatchCallView.tsx",
+      "name": "MatchCallView",
+      "domain": "rival",
+      "rendering": "server",
+      "role": "presentational",
+      "isolationDifficulty": "easy",
+      "classification": "DIRECT_STORY_REQUIRED",
+      "exclusionReason": "",
+      "relevantStates": [
+        "sin cuenta",
+        "con cuenta",
+        "anotado",
+        "sin WhatsApp",
+        "completo",
+        "turno propio",
+        "cerrado"
+      ],
+      "proposedStoryTitle": "Player/SeBusca/MatchCallView",
+      "usesNetwork": false,
+      "usesSession": false,
+      "usesRouter": false,
+      "usesServerAction": false,
+      "providers": [],
+      "isolationNotes": "Actions por prop y el ingreso por slot (gate)."
+    },
+    {
+      "path": "src/app/(public)/[slug]/se-busca/[id]/mio/[token]/RequesterView.tsx",
+      "name": "RequesterView",
+      "domain": "rival",
+      "rendering": "server",
+      "role": "presentational",
+      "isolationDifficulty": "easy",
+      "classification": "DIRECT_STORY_REQUIRED",
+      "exclusionReason": "",
+      "relevantStates": [
+        "abierto",
+        "sin número",
+        "error",
+        "cerrado",
+        "cerrado con número"
+      ],
+      "proposedStoryTitle": "Player/SeBusca/RequesterView",
+      "usesNetwork": false,
+      "usesSession": false,
+      "usesRouter": false,
+      "usesServerAction": false,
+      "providers": [],
+      "isolationNotes": "Actions por prop."
     }
   ]
 }

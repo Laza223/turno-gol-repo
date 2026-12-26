@@ -1,8 +1,9 @@
 'use client'
 
 import React from 'react'
-import { CheckIcon, PlusIcon } from '@phosphor-icons/react/ssr'
+import { CheckIcon, MegaphoneIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
+import { badgeLabel } from '@/lib/booking/match-call-badge'
 import { gridMoneyVisual } from '@/lib/booking/slot-visual'
 import { TONE_BORDER, TONE_TEXT, TONE_TINT } from '@/lib/status-tone'
 import { holdExpiresAtIso, holdRemainingLabel } from '@/lib/booking/hold'
@@ -261,6 +262,10 @@ function BookingCardComponent({
   // Tinte + borde de color solo en rojo/verde/ámbar; lo neutral usa la receta
   // fija de la hoja (DESIGN.md §Grilla de turnos).
   const colored = visual.tone !== 'neutral'
+  // "Busca rival": va en el lugar del monto y sin color (el color es de la plata). Si el turno ya
+  // tiene color, la plata se queda y se suma solo el ícono.
+  const seeking = booking.matchCall ? badgeLabel(booking.matchCall) : null
+  const seekingText = colored ? null : seeking
   const draggable = canDrag && !openCharge
   const canBatchPick =
     batchSelecting &&
@@ -384,43 +389,66 @@ function BookingCardComponent({
             colored ? TONE_TEXT[visual.tone] : 'text-muted-foreground',
           )}
         >
-          {/* Angosta: si hay plata, la plata (en su color) le gana el lugar al ícono. */}
-          {StateIcon && (
-            <StateIcon
-              aria-hidden
-              className={cn(
-                'h-3.5 w-3.5 shrink-0',
-                hasAmount && '@min-[3.75rem]:hidden @min-[7rem]:block',
-                // Angosta en el celular: con plata va solo el monto corto; sin
-                // plata, el ícono chico (nunca el renglón con un "$" grande).
-                density === 'tight' && (hasAmount ? 'max-lg:hidden!' : 'max-lg:size-3'),
-              )}
-            />
+          {seeking && (
+            <>
+              <MegaphoneIcon
+                aria-hidden
+                weight="bold"
+                className={cn(
+                  'h-3.5 w-3.5 shrink-0 text-foreground',
+                  density === 'tight' && 'max-lg:size-3',
+                )}
+              />
+              <span className="sr-only">{seeking.long}. </span>
+            </>
           )}
-          {hasAmount && (
-            <span className="sr-only">{visual.label ? `${visual.label}, ` : ''}falta cobrar </span>
-          )}
-          <span
-            className={cn(
-              'hidden truncate @min-[3.75rem]:inline @min-[7rem]:hidden',
-              density === 'tight' && 'max-lg:hidden!',
-            )}
-          >
-            {money.short}
-          </span>
-          <span
-            className={cn(
-              'hidden truncate @min-[7rem]:inline',
-              density === 'tight' && 'max-lg:hidden!',
-            )}
-          >
-            {money.long}
-          </span>
-          {density === 'tight' && hasAmount && (
-            <span className="truncate text-[11px] leading-none lg:hidden">
-              {formatArsCompact(visual.amountCents!)}
+          {seekingText && (
+            <span aria-hidden className="truncate text-foreground">
+              <span className="@min-[7rem]:hidden">{seekingText.short}</span>
+              <span className="hidden @min-[7rem]:inline">{seekingText.long}</span>
             </span>
           )}
+          <span className={seekingText ? 'sr-only' : 'contents'}>
+            {/* Angosta: si hay plata, la plata (en su color) le gana el lugar al ícono. */}
+            {StateIcon && (
+              <StateIcon
+                aria-hidden
+                className={cn(
+                  'h-3.5 w-3.5 shrink-0',
+                  hasAmount && '@min-[3.75rem]:hidden @min-[7rem]:block',
+                  // Angosta en el celular: con plata va solo el monto corto; sin
+                  // plata, el ícono chico (nunca el renglón con un "$" grande).
+                  density === 'tight' && (hasAmount ? 'max-lg:hidden!' : 'max-lg:size-3'),
+                )}
+              />
+            )}
+            {hasAmount && (
+              <span className="sr-only">
+                {visual.label ? `${visual.label}, ` : ''}falta cobrar{' '}
+              </span>
+            )}
+            <span
+              className={cn(
+                'hidden truncate @min-[3.75rem]:inline @min-[7rem]:hidden',
+                density === 'tight' && 'max-lg:hidden!',
+              )}
+            >
+              {money.short}
+            </span>
+            <span
+              className={cn(
+                'hidden truncate @min-[7rem]:inline',
+                density === 'tight' && 'max-lg:hidden!',
+              )}
+            >
+              {money.long}
+            </span>
+            {density === 'tight' && hasAmount && (
+              <span className="truncate text-[11px] leading-none lg:hidden">
+                {formatArsCompact(visual.amountCents!)}
+              </span>
+            )}
+          </span>
           {booking.status === 'pending_payment' && booking.createdAt && (
             <HoldCountdown createdAt={booking.createdAt} />
           )}

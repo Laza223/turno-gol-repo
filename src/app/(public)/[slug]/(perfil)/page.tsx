@@ -14,6 +14,8 @@ import {
 import { getAverageRating, getReviewsByTenant } from '@/modules/reviews/review.service'
 import { listPublicTournaments } from '@/modules/tournaments/tournament-public.service'
 import { isMatchdayPublic, isRivalEnabled } from '@/modules/rival/rival.flags'
+import { isMatchCallsEnabled } from '@/modules/match-calls/match-call.flags'
+import { listMatchCallFeed } from '@/modules/match-calls/match-call.service'
 import { listBoard } from '@/modules/rival/rival.service'
 import { listOpenSearches } from '@/modules/rival/search.service'
 import { buildMetadata, absoluteUrl } from '@/lib/seo/metadata'
@@ -61,7 +63,7 @@ export default async function PublicComplexPage(props: Props) {
 
   // Datos complementarios (rating, canchas, reseñas, torneos, partidos abiertos). Resilientes: si
   // fallan, la página igual renderiza con la reserva y la cabecera.
-  const [summary, courtCards, reviewsPage, tournaments, openMatches, openSearches] =
+  const [summary, courtCards, reviewsPage, tournaments, openMatches, openSearches, matchCalls] =
     await Promise.all([
       getAverageRating(tenant.id).catch(() => ({ average: 0, count: 0 })),
       getPublicCourtCards(tenant).catch(() => []),
@@ -80,6 +82,10 @@ export default async function PublicComplexPage(props: Props) {
         .then((on) =>
           on && isMatchdayPublic() ? listOpenSearches({ tenantId: tenant.id, limit: 4 }) : [],
         )
+        .catch(() => []),
+      // Los que publicó el complejo desde su panel (migr. 150).
+      isMatchCallsEnabled()
+        .then((on) => (on ? listMatchCallFeed(tenant.id, 4) : []))
         .catch(() => []),
     ])
 
@@ -140,6 +146,7 @@ export default async function PublicComplexPage(props: Props) {
             }}
             openMatches={openMatches}
             openSearches={openSearches}
+            matchCalls={matchCalls}
           />
         }
       />

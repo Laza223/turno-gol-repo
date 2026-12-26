@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { formatLabel } from '@/components/public/courtFacets'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { badgeLabel } from '@/lib/booking/match-call-badge'
+import type { MatchCallFeedItem } from '@/modules/match-calls/match-call.types'
 import { matchTypeLabel, whenLabel } from '@/modules/rival/rival-display'
 import type { RivalBoardItem } from '@/modules/rival/rival.types'
 import { searchTitle } from '@/modules/rival/search-display'
@@ -26,11 +28,16 @@ const TAG =
 export default function OpenMatches({
   items,
   searches = [],
+  calls = [],
+  slug,
   tenantId,
 }: {
   items: RivalBoardItem[]
   /** Los avisos "Se busca" de este complejo: la misma tarjeta, sin cupo. */
   searches?: OpenSearchItem[]
+  /** Los avisos que publicó el complejo desde su panel (migr. 150). No dependen del flag `rival`. */
+  calls?: MatchCallFeedItem[]
+  slug: string
   tenantId: string
 }) {
   const now = new Date()
@@ -53,6 +60,15 @@ export default function OpenMatches({
       seeksRival: item.rival,
       cupo: null,
     })),
+    ...calls.map((item) => ({
+      id: item.id,
+      startsAt: item.startsAt,
+      format: item.format,
+      href: `/${slug}/se-busca/${item.id}`,
+      label: badgeLabel(item).long,
+      seeksRival: item.kind === 'rival',
+      cupo: null,
+    })),
   ]
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
     .slice(0, MAX_CARDS)
@@ -64,12 +80,15 @@ export default function OpenMatches({
         <h2 id="partidos-abiertos" className="fr-h2">
           Partidos abiertos
         </h2>
-        <Link
-          href={`/rival?complejo=${tenantId}`}
-          className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))}
-        >
-          Ver partidos abiertos
-        </Link>
+        {/* Los avisos del panel solos no abren RIVAL: puede estar apagado. */}
+        {items.length + searches.length > 0 && (
+          <Link
+            href={`/rival?complejo=${tenantId}`}
+            className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))}
+          >
+            Ver partidos abiertos
+          </Link>
+        )}
       </div>
 
       <ul className="grid gap-2.5">

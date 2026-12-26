@@ -5,6 +5,8 @@
 export type Item = { onSelect?: () => void }
 
 export type HoyChargeMenuItems = {
+  /** Publicar que falta rival o jugadores, o ver el aviso ya publicado. */
+  matchCall?: Item
   writeOff?: Item
   markSettled?: Item
   undoSettled?: Item

@@ -47,6 +47,8 @@ export async function deletePlayerMatchdayData(
   await sql`DELETE FROM rival_search_applications WHERE player_id IN (${ids})`
   await sql`DELETE FROM rival_search_reports WHERE reporter_player_id IN (${ids})`
   await sql`DELETE FROM rival_searches WHERE published_by IN (${ids})`
+  // "Se busca" desde el panel (migr. 150): en qué se anotó.
+  await sql`DELETE FROM match_call_signups WHERE player_id IN (${ids})`
   // Mi Club (migr. 139): sus membresías, y los clubes que quedaron sin nadie.
   await sql`DELETE FROM rival_club_members WHERE player_id IN (${ids})`
   // Partido de club (migr. 140): sus partidos frenan el borrado del club (FK sin cascada).
@@ -124,6 +126,9 @@ export async function deleteFreshAdminTenants(
     // tiene con payments (004_isolated_tables.sql): hay que anularlo antes o el DELETE de
     // bookings viola payments_booking_id_fkey.
     await sql`UPDATE payments SET booking_id = NULL WHERE tenant_id = ${tid}`
+    await sql`DELETE FROM match_call_contacts WHERE tenant_id = ${tid}`
+    await sql`DELETE FROM match_call_signups WHERE tenant_id = ${tid}`
+    await sql`DELETE FROM match_calls WHERE tenant_id = ${tid}`
     await sql`DELETE FROM bookings WHERE tenant_id = ${tid}`
     await sql`DELETE FROM booking_settlements WHERE tenant_id = ${tid}`
     await sql`DELETE FROM payments WHERE tenant_id = ${tid}`

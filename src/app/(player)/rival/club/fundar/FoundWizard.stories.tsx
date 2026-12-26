@@ -81,3 +81,21 @@ export const VolverDespuesDeRecargar: Story = {
     await expect(c.getByLabelText('Nombre del club')).toHaveValue('Deportivo Potrero')
   },
 }
+
+/** Una entrada vieja del historial (de antes de recargar) no saltea el nombre. */
+export const AtrasNoSalteaElNombre: Story = {
+  beforeEach: () => {
+    const before = window.location.href
+    return () => window.history.replaceState(window.history.state, '', before)
+  },
+  play: async ({ canvasElement }) => {
+    const c = within(canvasElement)
+    await expect(c.getByLabelText('Paso 1 de 3')).toBeInTheDocument()
+    const url = new URL(window.location.href)
+    url.searchParams.set('paso', '2')
+    window.history.replaceState(window.history.state, '', url)
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
+    await new Promise((r) => setTimeout(r, 100))
+    await expect(c.getByLabelText('Paso 1 de 3')).toBeInTheDocument()
+  },
+}

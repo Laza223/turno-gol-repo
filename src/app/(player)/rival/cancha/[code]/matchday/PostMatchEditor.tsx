@@ -153,7 +153,7 @@ export function PostMatchEditor({
     Object.keys(state.goals).length > 0 || state.ownGoalsWhite > 0 || state.ownGoalsBib > 0
   // Con equipos armados, "Guardar solo el marcador" es un botón aparte (decisión del dueño,
   // 2026-12-14). Sin equipos no hace falta: guardar así ya guarda eso, salvo que se pierdan goles.
-  const scoreOnly = hadTeams && oneSide
+  const scoreOnly = oneSide && (hadTeams || hasGoals)
   const saveAsScore = !hadTeams && oneSide && !hasGoals
   const half = Math.ceil(played.length / 2)
 

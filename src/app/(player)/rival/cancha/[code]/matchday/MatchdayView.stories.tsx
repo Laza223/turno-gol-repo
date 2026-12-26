@@ -1350,6 +1350,30 @@ export const PostPartidoSinEquipos: Story = {
   },
 }
 
+/** Cargó goles y después sacó las pecheras: no queda trabado, puede guardar solo el marcador. */
+export const PostPartidoGolesSinPecheras: Story = {
+  args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Cargar resultado' }))
+    const d = within(await screen.findByRole('dialog', { name: 'Resultado' }))
+    const bibs = within(d.getByRole('region', { name: /Tocá los que jugaron con pechera/ }))
+    await userEvent.click(bibs.getByRole('button', { name: 'Fede' }))
+    await userEvent.click(d.getByRole('button', { name: /Sumar goleadores o Figura/ }))
+    await userEvent.click(d.getByRole('button', { name: 'Sumar uno: Goles de Mati' }))
+    await userEvent.click(bibs.getByRole('button', { name: 'Fede' }))
+    await userEvent.click(d.getByRole('button', { name: 'Guardar resultado' }))
+    await expect(await d.findByRole('alert')).toBeVisible()
+    await expect(args.saveResultAction).not.toHaveBeenCalled()
+    await userEvent.click(d.getByRole('button', { name: 'Guardar solo el marcador' }))
+    await waitFor(() =>
+      expect(args.saveResultAction).toHaveBeenCalledWith(
+        base.code,
+        expect.objectContaining({ split: false, whiteScore: 1, bibScore: 0, goals: [] }),
+      ),
+    )
+  },
+}
+
 /** Un toque no guarda 0 a 0: es con lo que abre la pantalla, así que pregunta. */
 export const PostPartidoCeroACero: Story = {
   args: { signedIn: true, entryGates: null, roster: starters8, match: playedManaging },

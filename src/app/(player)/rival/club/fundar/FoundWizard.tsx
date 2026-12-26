@@ -70,6 +70,8 @@ export function FoundWizard({
   // Al cambiar de paso, el foco va al título del paso nuevo (teclado y lector de pantalla).
   const titleRef = useRef<HTMLHeadingElement | null>(null)
   const firstStep = useRef(true)
+  // Hasta qué paso llegó desde que abrió: las entradas viejas del historial sobreviven a una recarga.
+  const reached = useRef(1)
   useEffect(() => {
     if (firstStep.current) {
       firstStep.current = false
@@ -89,7 +91,7 @@ export function FoundWizard({
     }
     const onPop = () => {
       const asked = Number(new URLSearchParams(window.location.search).get('paso') ?? '1')
-      setStep(asked === 2 || asked === 3 ? asked : 1)
+      setStep((asked === 2 || asked === 3) && asked <= reached.current ? asked : 1)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -124,6 +126,7 @@ export function FoundWizard({
       const url = new URL(window.location.href)
       url.searchParams.set('paso', String(step + 1))
       window.history.pushState(null, '', url)
+      reached.current = Math.max(reached.current, step + 1)
       setStep((s) => (s + 1) as Step)
       window.scrollTo({ top: 0 })
       return

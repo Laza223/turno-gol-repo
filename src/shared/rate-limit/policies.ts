@@ -1,4 +1,4 @@
-type KeyBy = 'email' | 'ip' | 'tenant' | 'player' | 'ip_tenant'
+type KeyBy = 'email' | 'ip' | 'tenant' | 'player' | 'ip_tenant' | 'service'
 
 export type Policy = {
   limit: number
@@ -126,6 +126,10 @@ export const POLICIES = {
   mobileCatalog: { limit: 300, window: '60 s', keyBy: 'ip', failMode: 'open' },
   // API de la app: mis reservas y favoritos. Fail open: es lectura propia y un favorito es inocuo.
   mobilePlayer: { limit: 120, window: '60 s', keyBy: 'player', failMode: 'open' },
+  // Puerta del setter: crear un borrador y su link de entrega. Un solo cliente con secreto propio,
+  // así que el balde es uno para todos. 60 por día cubre las correcciones de un día movido y acota
+  // el daño si el secreto se filtra. Fail closed: sin Upstash no se crea nada.
+  setterDraft: { limit: 60, window: '1 d', keyBy: 'service', failMode: 'closed' },
 } as const satisfies Record<string, Policy>
 
 export type PolicyName = keyof typeof POLICIES

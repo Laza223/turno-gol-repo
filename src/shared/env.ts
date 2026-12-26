@@ -66,6 +66,8 @@ function makeSchema(isProd: boolean) {
     // app al boot si el deploy le gana a la carga de las variables. Sin ellas,
     // el webhook rechaza (fail-closed) y el worker no contesta.
     KAPSO_API_KEY: z.string().min(1).optional(),
+    // Puerta del setter (/api/integrations/setter). Opcional: sin ella, la puerta rechaza todo.
+    SETTER_API_SECRET: minLen(32, 'SETTER_API_SECRET').optional(),
     KAPSO_WEBHOOK_SECRET: minLen(16, 'KAPSO_WEBHOOK_SECRET').optional(),
     OPENAI_API_KEY: z.string().min(1).optional(),
     OPENAI_BOT_REASONING_EFFORT: z.enum(['low', 'medium']).optional(),

@@ -7,6 +7,7 @@
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
 | 2026-12-26 | La banda de pago rechazado muestra el día real en que el panel pasa a solo lectura, y los links con secreto en la dirección (entrega, fichar, partido de RIVAL) no viajan enteros a Vercel ni a Sentry | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md), [tecnico/observabilidad.md](tecnico/observabilidad.md) |
+| 2026-12-26 | Un servicio nuestro (el setter) puede armar borradores y pedir su link de entrega por `/api/integrations/setter`, con secreto propio. Solo llega a los borradores que creó él | vigente | [producto/vendedores-y-referidos.md](producto/vendedores-y-referidos.md) |
 | 2026-12-25 | Al terminar el período de una baja, la ficha queda a la vista sin horarios desde ese momento, sin esperar al barrido diario | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-25 | Quien se da de baja en la prueba y vuelve antes de que termine retoma la prueba: el primer cobro sale al terminarla, no en el momento | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |
 | 2026-12-25 | La baja sin acceso por delante (prueba vencida o mora) pasa directo a plan no activo, con la ficha a la vista sin horarios | vigente | [producto/plan-y-suscripcion.md](producto/plan-y-suscripcion.md) |

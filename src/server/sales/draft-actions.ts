@@ -54,6 +54,13 @@ export type SalesGate = {
 
 const NOT_A_DRAFT = 'Este complejo ya no está en borrador.'
 
+/** Los errores que no son culpa de los datos: quien no es una persona necesita distinguirlos. */
+export const DRAFT_ERRORS = {
+  notDraft: NOT_A_DRAFT,
+  saveFailed: 'No se pudo guardar. Probá de nuevo.',
+  linkFailed: 'No se pudo armar el link. Probá de nuevo.',
+} as const
+
 type DraftContext =
   | { ok: true; tenant: TenantRow; settings: TenantSettings; actor: SalesActor }
   | { ok: false; error: string }
@@ -95,7 +102,7 @@ async function saving(
     return await fn()
   } catch (err) {
     captureException(err, { tags: { flow } })
-    return { success: false, error: 'No se pudo guardar. Probá de nuevo.' }
+    return { success: false, error: DRAFT_ERRORS.saveFailed }
   }
 }
 
@@ -292,7 +299,7 @@ export async function issueDraftHandoff(
     }
   } catch (err) {
     captureException(err, { tags: { flow: 'sales.handoff.issue' }, extra: { tenantId: id } })
-    return { status: 'error', message: 'No se pudo armar el link. Probá de nuevo.' }
+    return { status: 'error', message: DRAFT_ERRORS.linkFailed }
   }
 }
 

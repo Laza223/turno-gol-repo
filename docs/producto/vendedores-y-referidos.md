@@ -1,10 +1,12 @@
 ---
 tema: Vendedores y referidos
-verificado: 2026-12-15
+verificado: 2026-12-26
 codigo:
   - src/modules/sales
   - src/modules/sellers
   - src/server/sales
+  - src/server/integrations/setter.ts
+  - src/app/api/integrations/setter
   - src/app/_sales
   - src/app/(seller)
   - src/app/(super-admin)/super-admin/vendedores
@@ -54,6 +56,7 @@ Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda
 - Con el flag `sellers` apagado, el link lo emite el **super admin** (modo venta en `/super-admin/venta`).
 - **Panel del vendedor** (`/vendedor`, flag `sellers`, global `false`): arma sus borradores, los muestra y los entrega con el mismo flujo del super admin. Solo ve los suyos. `requireSeller` exige el flag, el claim y la fila activa en `sellers`, y cada página lo vuelve a pedir (src/modules/sellers/seller.guards.ts). El alta y la baja de vendedores están en `/super-admin/vendedores`.
 - Las pantallas viven una sola vez en `src/app/_sales/` y las acciones en `src/server/sales/draft-actions.ts`; `/super-admin/venta` y `/vendedor` son capas finas con su guard. `src/modules/sales/` recibe un `SalesActor` (super admin o vendedor) y filtra por `seller_id`.
+- **Puerta del setter** (`/api/integrations/setter/complejos`, src/server/integrations/setter.ts): un servicio nuestro arma el borrador entero en un pedido y recibe el link de entrega. Usa las mismas acciones y validaciones del modo venta, en nombre del super admin activo más antiguo de `SYSTEM_ADMIN_EMAILS`, y la auditoría lo marca con `via: setter`. El id del complejo sale de la `reference` que manda el servicio: repetir el pedido corrige el mismo borrador, cancela el link anterior y pisa lo que alguien haya tocado a mano en `/super-admin/venta`; no hay forma de nombrar un complejo que no creó él. La localidad tiene que existir con su nombre oficial en esa provincia; si no, rechaza. El punto del mapa queda como aproximado. El `GET` devuelve solo el estado y cantidades (mail confirmado, turnos fijos, reservas online). Sin `SETTER_API_SECRET` la puerta rechaza todo; tope de 60 pedidos por día.
 - Los links vencidos o cancelados sin consumir se borran a los 7 días (guardan un mail antes del consentimiento); los consumidos quedan como rastro (src/modules/sales/handoff-purge.ts, worker `data-retention-cleanup`).
 - Tablas `sellers` y `tenant_sellers` (migración 132): solo las toca el pool worker, con `seller_id` explícito en el WHERE, que es la única barrera. RLS + FORCE sin policies y cero permisos para `turnogol_app` (solo el pool worker). `sellers.status` tiene dos valores (`active`, `inactive`). `tenant_sellers` tiene `tenant_id` (PK), `seller_id`, `created_at`, `handed_off_at`; `tenant_handoffs.seller_id` agregado. Las tablas no llevan texto libre. La atribución vive aparte de `tenants` a propósito (`tenants` es global y sin RLS). `/entrega` no consulta el flag `sellers`.
 
@@ -64,6 +67,7 @@ Dos formas de que entren complejos nuevos. **Referidos**: un complejo recomienda
 - 2026-10-31: referidos permanentes, sin fecha de cierre. Las altas con código posteriores al corte que quedaron con `referred_by_tenant_id` NULL se corrigen con "Asignar referidor" en el super admin.
 - 2026-11-27: el premio es un mes (30 días de prueba extra o devolución del próximo cobro), no "un mes del plan Completo" (ese plan ya no existe; el precio es por cantidad exacta de canchas).
 - 2026-11-30: el vendedor es una identidad propia (tabla `sellers` con su `auth_user_id` y fila en `staff_users` con mail sintético), no un rol en `system_admins`, porque `resolveSystemAdmin` exige el mail en `SYSTEM_ADMIN_EMAILS`. El vendedor no cambia el precio del plan, la prueba de 30 días, los referidos entre complejos, el alta asistida ni la impersonación.
+- 2026-12-26: la puerta del setter va por Route Handler y no por Server Action porque el que llama es otro servicio, sin sesión. Lleva secreto propio para poder cortarla sin tocar nada más.
 - Borrador + entrega reemplaza al alta asistida como camino de alta en campo, por sus cuatro límites (ve todos los complejos, pide el mail del dueño de entrada, el complejo nace sin canchas ni precios, no queda registrado quién vendió). El alta asistida sigue existiendo (src/modules/tenants/assisted-signup.service.ts).
 
 ## Lo que ya no es así

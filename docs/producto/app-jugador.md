@@ -1,6 +1,6 @@
 ---
 tema: App oficial para iPhone y Android
-verificado: 2026-12-22
+verificado: 2026-12-26
 codigo:
   - mobile/
   - src/app/api/mobile
@@ -27,7 +27,7 @@ Una sola app, "TurnoGol", para App Store y Play Store. La primera versión es pa
 
 **Lectura y favoritos (servidor hecho, faltan las pantallas).** Sin cuenta: `GET /complexes` (mismo buscador que `/explorar`), `GET /cities`, la ficha `GET /complexes/[slug]` y sus horarios `/availability?date=`. Con sesión: `GET /bookings` (próximos e historial, con lo que pasa si cancela ahora), `GET /favorites` y `PUT`/`DELETE /favorites/[complexId]`, que se pueden repetir sin efecto. Reservar, pagar y cancelar desde la app todavía no están. Si el complejo oculta sus precios no viaja el precio del turno; la seña de una reserva propia sí, como en la web.
 
-## Alcance de la primera versión (decidido, sin construir)
+## Alcance de la primera versión (decidido, sin terminar)
 
 **Entra:** explorar, ficha con horarios, reservar con y sin seña, mis reservas, cancelar, cómo llegar, compartir con el grupo, favoritos, perfil y baja de cuenta. Ingreso con código por mail, Google y Apple.
 
@@ -67,7 +67,7 @@ Una sola app, "TurnoGol", para App Store y Play Store. La primera versión es pa
 
 ## No decidido / falta construir
 
-- Todo el alcance de la primera versión.
+- Las pantallas de todo el alcance. En el servidor faltan reservar, pagar, cancelar, editar el perfil, la baja de cuenta, el ingreso con Google y Apple y los avisos.
 - Si el turno en pantalla bloqueada se puede iniciar con la app cerrada, y qué equivalente lleva Android: se define al construir la segunda tanda.
 - Textos legales de la app (avisos, ingreso con Apple): los aprueba el dueño antes de publicar.
 - Para más adelante: RIVAL, grilla y aviso de reserva nueva para el complejo, reservar con un QR sin instalar y widget de próximo turno.

@@ -1,6 +1,6 @@
 # TurnoGol
 
-SaaS de gestión para complejos de fútbol en Argentina (solo fútbol). Es un monolito Next.js con dos caras sobre la misma base: el **panel del complejo** (grilla de canchas, cobros, cantina, caja) y el **portal del jugador** (reserva online y RIVAL, la parte para juntar partidos). El jugador usa la web; no hay app nativa.
+SaaS de gestión para complejos de fútbol en Argentina (solo fútbol). Es un monolito Next.js con dos caras sobre la misma base: el **panel del complejo** (grilla de canchas, cobros, cantina, caja) y el **portal del jugador** (reserva online y RIVAL, la parte para juntar partidos). Hoy el jugador usa la web. La app nativa para iPhone y Android está en construcción en `mobile/` (Expo, proyecto aparte con su propio lockfile) y todavía no está publicada: [`docs/producto/app-jugador.md`](docs/producto/app-jugador.md).
 
 Stack: Next.js 16 (App Router) + React 19 + TypeScript strict, Supabase (Postgres + Auth + Realtime), Drizzle ORM, MercadoPago (única pasarela), pg-boss para los jobs, Cloudflare R2 para imágenes, Resend para mail. Detalle del stack y de la arquitectura en `CLAUDE.md`.
 
@@ -26,7 +26,7 @@ Copiá `.env.example` a `.env.local` y completá los valores. Setup completo y t
 
 Es automático al mergear a `main`:
 
-1. **Abrís un PR** y corre el CI (lint + tipos, unit, stories, integración + aislamiento, e2e, regresión visual).
+1. **Abrís un PR** y corre el CI (lint + tipos, unit, stories, integración + aislamiento, e2e, regresión visual, control de docs y, si tocás `mobile/` o `src/shared/mobile-api/`, los chequeos de la app).
 2. **Mergeás a `main`**: Vercel (web) y Railway (worker de jobs) publican por su integración con Git, y `db-migrate.yml` aplica a producción las migraciones nuevas de `supabase/migrations/`.
 
 Ninguno de los tres espera al CI de `main`. El freno es el PR: `main` exige seis checks en verde para mergear (`CONTRIBUTING.md` §3). Hay complejos reales usando la app: lo que llega a producción se avisa al dueño y espera su OK.
@@ -78,5 +78,10 @@ El esquema real, validado con Zod, está en `src/shared/env.ts`; el listado de e
 | `RESEND_API_KEY` | Vercel (cifrada) | Mail transaccional |
 | `MP_CLIENT_ID` / `MP_CLIENT_SECRET` | Vercel (cifrada) | App de MercadoPago de Checkout Pro (OAuth por complejo, señas) |
 | `MP_WEBHOOK_SECRET` / `MP_WEBHOOK_SECRET_CHECKOUT` | Vercel (cifrada) | Firma de webhooks: MercadoPago genera una clave por aplicación (Suscripciones y Checkout Pro). La primera es obligatoria en producción |
+| `MP_TURNOGOL_ACCESS_TOKEN` | Vercel y Railway (cifrada) | Token de la app de Suscripciones (cobro del plan); lo exige `pnpm launch:check` |
+| `IMPERSONATION_COOKIE_SECRET` | Vercel (cifrada) + `.env.local` | Obligatoria; firma la cookie de impersonación del super admin |
+| `NEXT_PUBLIC_APP_URL`, `UPSTASH_REDIS_REST_*`, `R2_*` | Vercel | Obligatorias en producción (URL pública, rate limit e imágenes) |
+
+El worker de Railway necesita además varias de estas y no valida el entorno al arrancar: la lista completa está en [`docs/tecnico/deploy-y-operacion.md`](docs/tecnico/deploy-y-operacion.md).
 
 Reglas: `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `RESEND_API_KEY` y `SENTRY_AUTH_TOKEN` nunca llevan prefijo `NEXT_PUBLIC_`; `.env`, `.env.local` y `.env.production` están en `.gitignore`. Nunca se hardcodean credenciales, tokens ni URLs de producción. Qué variables están cargadas en cada panel externo depende de esas cuentas, no del repo.

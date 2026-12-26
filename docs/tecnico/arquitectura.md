@@ -1,6 +1,6 @@
 ---
 tema: Arquitectura técnica
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - package.json
   - pnpm-workspace.yaml
@@ -18,6 +18,8 @@ codigo:
   - src/shared/types/action-result.ts
   - src/shared/jobs/run-workers.ts
   - src/components/ui/submit-button.tsx
+  - src/shared/mobile-api
+  - mobile/
   - src/modules/tenants/tenant.utils.ts
 ---
 # Arquitectura técnica
@@ -35,21 +37,22 @@ TurnoGol es una sola aplicación web (un "monolito" ordenado en módulos) más u
 - Servicios de apoyo: MercadoPago (única pasarela), Resend (mail), Cloudflare R2 (imágenes), Upstash (rate limit y caché de 30 s de la búsqueda de disponibilidad), Sentry (errores). Base en Supabase Pro.
 - El cobro va detrás de una interfaz de gateway (src/modules/billing/billing.gateway.ts) con una única implementación, la de MercadoPago. Otra pasarela sería un segundo provider; hoy no existe.
 
-### Stack vigente (2026-12-13)
-- Next.js 16.4.6 (App Router, Turbopack), React 19.3.1, TypeScript strict.
+### Stack vigente (2026-12-26)
+- Next.js 16.5.3 (App Router, Turbopack), React 19.3.1, TypeScript strict.
 - PostgreSQL 17 vía Supabase (Auth + Realtime), Drizzle ORM 0.45, Zod 4.6, pg-boss 12, shadcn/ui + Tailwind CSS v4, Vitest + Playwright + Storybook (package.json, supabase/config.toml).
 - React y react-dom se fijan una sola vez por catálogo en `pnpm-workspace.yaml`; `package.json` y los overrides usan `catalog:`.
-- Dos TypeScript a propósito: `typescript` es un alias a TS 6.0.2 (la API programática que usan Next, typescript-eslint y knip) y `@typescript/native` es TS 7.0.2 (el `tsc` nativo de `pnpm typecheck`). Se unifican cuando Next, typescript-eslint y knip soporten la API de TS 7.1. TS 7.0 no trae API programática y `next build` hace su propia fase de tipos con TS 6.
+- Dos TypeScript a propósito: `typescript` es un alias a TS 6.0.2 (la API programática que usan Next, typescript-eslint y knip) y `@typescript/native` es TS 7.1.2 (el `tsc` nativo de `pnpm typecheck`). Se unifican cuando Next, typescript-eslint y knip soporten la API de TS 7. `next build` hace su propia fase de tipos con TS 6.
 - No hay Zustand ni store global de cliente: la UI se actualiza con Server Components, Server Actions, `revalidatePath`, `router.refresh`, updates optimistas y `useActionState`/`useFormStatus`.
 
 ### Organización del código
-- La lógica de negocio no vive en el App Router. `src/modules/*` son slices de dominio (hoy 31 carpetas) con `*.service.ts`, `*.schema.ts` (Zod), `*.types.ts` y `*.errors.ts`. No hay `.routes.ts`.
+- La lógica de negocio no vive en el App Router. `src/modules/*` son slices de dominio (hoy 33 carpetas) con `*.service.ts`, `*.schema.ts` (Zod), `*.types.ts` y `*.errors.ts`. No hay `.routes.ts`.
 - `src/app/*` es presentación y ruteo; las Server Actions van co-locadas en `actions.ts` con sufijo `Action` (guard, después service). Hay más de 200 funciones `*Action`.
 - `src/shared/` es infraestructura (db, jobs, time, security, observability, rate-limit); `src/lib/` son adapters de terceros; `src/server/` es el composition root del runtime web (`with-auth`, `with-player`, `with-role`, `with-tenant`) y puede importar dominio.
 - Reglas de importación: un módulo importa de `shared` o del `.service.ts` de otro módulo; ningún módulo importa de `app`; `@/shared` no puede importar `@/modules` (regla ESLint `turnogol/capas-shared`, con `src/shared/jobs` exento a propósito) (eslint.config.mjs).
-- Una única violación conocida: `src/shared/db/audit.ts` hace un import dinámico de `@/modules/auth/auth.middleware` (ESLint no lo ve, Oxlint sí; tapada con `oxlint-disable-next-line` y registrada en `docs/producto/plan-y-suscripcion.md`). Se resuelve moviendo `resolveImpersonationOverride` a `@/server`; sin urgencia.
+- Una única violación conocida: `src/shared/db/audit.ts` hace un import dinámico de `@/modules/auth/auth.middleware` (ESLint no lo ve, Oxlint sí; tapada con `oxlint-disable-next-line` y registrada acá; el comentario del código remite a `docs/tecnico/base-de-datos.md`). Se resuelve moviendo `resolveImpersonationOverride` a `@/server`; sin urgencia.
 - Constantes y listas puras que usa un componente de presentación no viven en un módulo que importe `drizzle-orm` o el cliente de DB: arrastra Postgres al browser ("Buffer is not defined"). Por eso `TENANT_STATUSES` está en `billing.types.ts`.
-- Route groups reales de `src/app`: `(admin)`, `(auth)`, `(business)`, `(experiencia)`, `(player)`, `(public)`, `(super-admin)`. No van en la URL: `/admin/...` da 404.
+- Route groups reales de `src/app`: `(admin)`, `(auth)`, `(business)`, `(experiencia)`, `(lanzamientos)`, `(player)`, `(public)`, `(seller)`, `(super-admin)`. No van en la URL: `/admin/...` da 404.
+- La app nativa del jugador (`mobile/`, Expo, en construcción) es un proyecto aparte con su propio lockfile; no se importa desde `src/`. Le habla a la web por `/api/mobile/v1` (ver `docs/producto/app-jugador.md`).
 
 ### Tenant y URLs
 - Un tenant es un complejo con su configuración, canchas, clientes y datos aislados. Su `slug` es único y forma la URL `turnogol.app/{slug}`. No hay subdominios: el portal público se sirve por `/[slug]` y el staff se identifica por el claim `tenant_id` del JWT.
@@ -58,9 +61,9 @@ TurnoGol es una sola aplicación web (un "monolito" ordenado en módulos) más u
 - La ficha pública `/[slug]` se renderiza en el servidor para SEO. Todo es Server Component por defecto; `'use client'` solo en lo interactivo.
 
 ### Server Actions y Route Handlers
-- Las mutaciones de UI son Server Actions; las queries a DB van desde Server Components o Server Actions.
-- Los Route Handlers (38 `route.ts` bajo `src/app/api`) cubren webhooks (MercadoPago y WhatsApp), `/api/public/*`, callbacks de auth y también unos pocos endpoints de lectura o integración: `GET /api/bookings`, `/api/billing/*`, `/api/reports/revenue`, `/api/mp/oauth-start` y callback, `/api/player/*`, `/api/admin/*`, `/api/whatsapp/connect/callback`, `/api/health` y `/api/status`. El `middleware.ts` de la raíz hace anti-CSRF, rate-limit y request-id.
-- Contrato de los Route Handlers: JSON, montos en centavos, snake_case. Errores como `{ error: { code, message, details? }, meta: { request_id } }` con `VALIDATION_ERROR` 400, `UNAUTHORIZED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `BUSINESS_RULE_VIOLATION` 422, `SERVICE_UNAVAILABLE` 503, `INTERNAL_ERROR` 500; `RATE_LIMITED` 429 sale del rate-limit (src/shared/api-error.ts). `PLAN_LIMIT_EXCEEDED` y `SLOT_UNAVAILABLE` los emiten los endpoints con code propio sobre 403/409. El éxito no lleva `meta.request_id`. La lista paginada de `GET /api/bookings` devuelve `{ data, pagination: { cursor, has_more, total_count } }` sin `meta`, con cursor en base64.
+- Las mutaciones de UI son Server Actions; las queries a DB van desde Server Components, Server Actions o los Route Handlers de abajo, bajo contexto de tenant o de jugador (las excepciones usan el pool de servicio, sin RLS: por ejemplo los webhooks y `/api/status`).
+- Los Route Handlers (54 `route.ts` bajo `src/app/api`) cubren webhooks (MercadoPago y WhatsApp), `/api/public/*`, callbacks de auth, la API con token de la app (`/api/mobile/v1/*`, guards en `src/server/middleware/with-player-app.ts` y `with-public-app.ts`; identidad por `Authorization: Bearer`, sin cookies; es la única excepción a "las mutaciones son Server Actions") y unos pocos endpoints de lectura o integración: `GET /api/bookings`, `/api/billing/*`, `/api/reports/revenue`, `/api/mp/oauth-start` y callback, `/api/player/*`, `/api/admin/*`, `/api/whatsapp/connect/callback`, `/api/health`, `/api/status`, `/api/csp-report` y `/api/e2e/create-booking` (solo tests). El `middleware.ts` de la raíz hace anti-CSRF, rate-limit y request-id.
+- Contrato de los Route Handlers: JSON, montos en centavos, snake_case. Errores como `{ error: { code, message, details? }, meta: { request_id } }` con `VALIDATION_ERROR` 400, `UNAUTHORIZED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `CONFLICT` 409, `BUSINESS_RULE_VIOLATION` 422, `SERVICE_UNAVAILABLE` 503, `INTERNAL_ERROR` 500; `RATE_LIMITED` 429 sale del rate-limit (src/shared/api-error.ts). El éxito no lleva `meta.request_id`. La lista paginada de `GET /api/bookings` devuelve `{ data, pagination: { cursor, has_more, total_count } }` sin `meta`, con cursor en base64.
 - Las Server Actions devuelven `ActionResult<TExtra>` (`({ success: true } & TExtra) | { success: false; error: string }`), de `@/shared/types/action-result`; no `{ success: boolean; error?: string }`.
 - Una Server Action llega a un componente cliente como prop tipada (`import type`), nunca por import de valor: importar un módulo `'use server'` arrastra drizzle y `node:async_hooks` al bundle del browser y rompe Storybook. No hay wrapper `ActionForm`: el patrón es `useActionState` + action por prop + `SubmitButton` (src/components/ui/submit-button.tsx; deshabilita y pone `aria-busy` contra el doble submit).
 - Nunca se exportan helpers de servidor desde un archivo `'use client'`: vitest pasa igual y revienta solo en runtime real.
@@ -78,11 +81,11 @@ TurnoGol es una sola aplicación web (un "monolito" ordenado en módulos) más u
 
 ### Cachés
 - No hay caché in-memory a nivel de aplicación: plan, horarios y flags se leen por request.
-- Dos cachés acotados y a propósito: `unstable_cache` de 5 min para ciudades y búsqueda por defecto de `/explorar`, y un caché Upstash de 30 s para la búsqueda de disponibilidad cross-tenant (fail-open) (src/shared/cache/slots-cache.ts). Nunca se cachea disponibilidad por cancha, datos financieros ni auth.
+- Cachés acotados y a propósito: `unstable_cache` de 5 min para ciudades, formatos y búsqueda por defecto de `/explorar`; la ficha pública y las páginas de torneos con `revalidate = 300` (ISR); un caché Upstash de 30 s para la búsqueda de disponibilidad cross-tenant (fail-open) (src/shared/cache/slots-cache.ts); y `Cache-Control` `s-maxage` en el borde para varios endpoints de `/api/public/*` y de lectura pública de la app (la disponibilidad pública, 30 s). Ni datos financieros ni auth se cachean.
 - Para invalidar el listado público se usa `updateTag` (expira en el acto, solo desde Server Actions), no `revalidateTag`. Desde un Route Handler o worker se usa `revalidateTag(tag, 'max')` (src/shared/cache/public-listings.ts).
 
 ### Objetivos de performance (no garantías)
-- FCP < 1,5 s, LCP < 2,5 s, TTI < 3,5 s, CLS < 0,1, bundle < 300 KB gzipped (panel admin < 250 KB), grilla < 500 ms, reserva < 2 s; imágenes WebP con lazy loading; el formulario de reserva guarda estado en localStorage. Lighthouse CI mide una parte (lighthouserc.json, lighthouserc.public.json); no hay medición automática de latencias p95/p99.
+- FCP < 1,5 s, LCP < 2,5 s, TTI < 3,5 s, CLS < 0,1, bundle < 300 KB gzipped (panel admin < 250 KB), grilla < 500 ms, reserva < 2 s; imágenes WebP con lazy loading. Lighthouse CI mide una parte (lighthouserc.json, lighthouserc.public.json); no hay medición automática de latencias p95/p99.
 - Principio de degradación (objetivo de diseño, no verificado rama por rama): ningún servicio externo debe detener el flujo core de reserva y cobro (el mail se encola, webhooks con backoff).
 
 ## Por qué
@@ -102,9 +105,10 @@ TurnoGol es una sola aplicación web (un "monolito" ordenado en módulos) más u
 - El stack del Plan de Sistema v1.0 (Next 14+, Prisma, NextAuth.js, Neon, Pusher, Cloudinary, Vercel Cron o QStash), el "Next.js 14" del README y el doc14 Tech Stack están superados desde 2026-11-27: el vigente es el de este doc (Next 16, Drizzle, Supabase Auth, R2, pg-boss, PostgreSQL 17 y no 15).
 - La estrategia de caché Redis del Plan de Sistema (grilla 30 s, disponibilidad pública 60 s, datos del complejo 5 min, precios 10 min, penalización 5 min) nunca se implementó así: el único caché Redis es el de 30 s de búsqueda de disponibilidad.
 - La app del jugador como PWA (doc5): el push web (PWA, service worker) se eliminó entero el 2026-12-01; el push queda solo para la app nativa.
+- "Ningún Route Handler nuevo para mutaciones de UI" sin excepciones: desde el 2026-12-15 existe `/api/mobile/v1` para la app nativa.
 - Los tres N+1 de la auditoría del 2026-08-29 (`chargeSplitPayment`, envío push por dispositivo, `getFirstBookingSlots` del onboarding) se dejaron sin arreglar por costo/beneficio; el del push desapareció con el push web.
 - El contrato de API de doc15 (~69 endpoints; 147 reales al 2026-08-27) es histórico: manda `src/app/api`.
-- Los conteos viejos de módulos (23 en doc11, 27 en CLAUDE.md) están desactualizados: hoy son 31.
+- Los conteos viejos de módulos (23 en doc11, 27 en CLAUDE.md) están desactualizados: hoy son 33.
 - Las cuatro series de trabajo con etiquetas repetidas (B0-B16 de agosto, B0-B11/F0-F14 de mayo, D1-D8 de julio y D1-D8 de agosto) son historia de planificación sin contraparte en el código; identificar la serie antes de buscar un informe.
 
 ## No decidido

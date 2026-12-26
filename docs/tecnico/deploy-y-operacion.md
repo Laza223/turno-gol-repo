@@ -1,10 +1,13 @@
 ---
 tema: Deploy y operación (cómo sale a producción, entornos, variables, infraestructura)
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - .github/workflows/ci.yml
   - .github/workflows/db-migrate.yml
   - .github/workflows/security.yml
+  - .github/workflows/indexnow.yml
+  - .github/workflows/mobile.yml
+  - scripts/launch-check.helpers.ts
   - railway.toml
   - Dockerfile.worker
   - vercel.json
@@ -36,8 +39,8 @@ TurnoGol son tres piezas que se publican juntas al mergear a `main`: la web (Ver
 
 ### Cómo sale un cambio
 1. PR contra `main` con seis checks obligatorios, por nombre de job: *Lint & Types*, *Unit Tests*, *Integration & Isolation (BLOCKING)*, *Stories (BLOCKING)*, *E2E Tests* y *Regresión visual* (.github/workflows/ci.yml). El ruleset "main: CI en verde" (desde 2026-12-03) se configura a mano en GitHub: no pide approvals ni rama al día, y el rol admin puede saltearlo solo desde un PR. Esa configuración vive en GitHub y no se comprueba desde el repo.
-2. `gitleaks` y `pnpm-audit` (.github/workflows/security.yml) corren pero no son obligatorios.
-3. Al mergear, **sale todo solo**: Vercel publica la web y Railway el worker por integración Git, y `db-migrate.yml` aplica las migraciones. Ninguno espera al CI de `main` y no existe un workflow `deploy-production.yml`. El único freno es el PR.
+2. También corren, sin ser obligatorios: `gitleaks`, `pnpm-audit` y el control de que ningún workflow apruebe PRs (.github/workflows/security.yml), y el job *Docs* de `ci.yml` (falla si un doc cita archivos que no existen). La app de celular tiene su propio workflow (.github/workflows/mobile.yml), que solo corre en los PRs que tocan `mobile/`, `src/shared/mobile-api/` o ese workflow (o a mano).
+3. Al mergear, **sale todo solo**: Vercel publica la web y Railway el worker por integración Git, y `db-migrate.yml` aplica las migraciones. Ninguno espera al CI de `main` y no existe un workflow `deploy-production.yml`. El único freno es el PR. Cuando Vercel termina un deploy de producción, `indexnow.yml` le avisa a Bing qué páginas cambiaron (si falla, no rompe nada).
 4. **Regla del dueño: nunca `--admin` ni saltear checks sin su OK.**
 
 ### Migraciones en el deploy
@@ -52,8 +55,9 @@ Detalle en `docs/guias/migraciones.md`. Resumen: `db-migrate.yml` se dispara con
 ### Variables de entorno
 Se cargan en los dashboards de Vercel y Railway, nunca en archivos del repo. Los secrets del workflow de migraciones viven en GitHub Actions (`SUPABASE_PROJECT_ID`, `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`).
 - **Web**: `validateServerEnv` (src/shared/env.ts) corre al arrancar el server vía `instrumentation.ts`: si falta una obligatoria, loguea, reporta a Sentry y tira error. Obligatorias en producción: `DATABASE_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `IMPERSONATION_COOKIE_SECRET`, `ENCRYPTION_KEY` (exactamente 64 hex), `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_WEBHOOK_SECRET`, `RESEND_API_KEY`, `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN`, y las cinco de R2 (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`).
+- **Web, fuera de ese chequeo de arranque pero necesarias** (las exige `pnpm launch:check`, scripts/launch-check.helpers.ts): `WORKER_DATABASE_URL` (sin ella las lecturas entre complejos devuelven cero filas y `/api/status` da 503), `MP_TURNOGOL_ACCESS_TOKEN` (sin ella no se puede pagar el plan), `APP_URL` (arma las URLs de retorno y de aviso de la suscripción; sin ella apuntan a `localhost`), `SENTRY_DSN` y `NEXT_PUBLIC_SENTRY_DSN`.
 - **Opcionales a propósito** (si fueran obligatorias, un deploy que le gane a la carga de la variable tiraría la app entera): `MP_WEBHOOK_SECRET_CHECKOUT`, las del bot (`KAPSO_*`, `OPENAI_*`, `GROQ_API_KEY`, `WHATSAPP_*`), `SYSTEM_ADMIN_EMAILS` (sin ella nadie entra a super-admin) y `RIVAL_V2_ALLOWLIST`. `pnpm launch:check` sí exige `MP_WEBHOOK_SECRET_CHECKOUT`: que no frene el arranque no significa que se pueda omitir, porque sin ella los avisos de la app Checkout Pro se rechazan.
-- **Worker (Railway)**: `DATABASE_URL`, `NODE_ENV=production`, `RESEND_API_KEY`, la clave de cifrado de tokens de MP, las claves de MercadoPago, `SUPABASE_*`, `SENTRY_DSN` y `WORKER_DATABASE_URL` (rol `turnogol_worker`). **El proceso de workers no valida el entorno al arrancar** (src/shared/jobs/run-workers.ts): con variables incompletas arranca igual y falla después. Las claves VAPID ya no hacen falta (push web eliminado el 2026-12-01).
+- **Worker (Railway)**: `NODE_ENV=production`, `DATABASE_URL`, `WORKER_DATABASE_URL` (rol `turnogol_worker`), `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL`, `APP_URL`, `ENCRYPTION_KEY`, `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_TURNOGOL_ACCESS_TOKEN`, `RESEND_API_KEY` y `SENTRY_DSN`. El turno del bot también corre acá, así que necesita las variables del bot (`KAPSO_*`, `OPENAI_*`, `GROQ_API_KEY`, `WHATSAPP_*`), y la limpieza semanal solo borra fotos si están las de R2. `LAUNCH_CHECK_RUNTIME=worker` hace que `launch:check` no exija las que son solo de la web. **El proceso de workers no valida el entorno al arrancar** (src/shared/jobs/run-workers.ts): con variables incompletas arranca igual y falla después. Las claves VAPID ya no hacen falta (push web eliminado el 2026-12-01).
 - `STATUS_TOKEN` habilita el detalle de `/api/status` en producción (ver `docs/guias/runbook.md`).
 - `NEXT_PUBLIC_SERVICE_DEGRADED='true'` muestra un banner de incidente a los admins (src/components/layout/status-banner.tsx). Al ser `NEXT_PUBLIC` se incrusta en el build: cambiarla exige un redeploy de la web, no es instantáneo.
 - `DATABASE_POOL_MAX` ajusta el pool (default 3).
@@ -92,7 +96,7 @@ Son números de planes de terceros, sin verificar desde el repo: Vercel Pro ~US$
 - DNS de turnogol.app en Cloudflare: apex y `www` hacia Vercel sin proxy; registros SPF, DKIM y DMARC de Resend sobre Amazon SES sa-east-1. Se movió a Cloudflare para usar `media.turnogol.app` como dominio público de R2. Para verificar un host proxeado usar `nslookup -type=A` o `curl -I`, nunca `-type=CNAME`.
 - Correo entrante por Cloudflare Email Routing. Casillas confirmadas: `hola@` (src/lib/contact.ts) y `privacidad@`; el catch-all está apagado a propósito. Si se publica otra dirección, crear antes su regla en Cloudflare. Las casillas `soporte@`, `equipo@` y `legal@` que nombran docs viejos no figuran entre las confirmadas.
 - Soporte dentro del sistema: `turnogol@gmail.com` y WhatsApp +54 9 2323 34-6976 (src/shared/constants.ts y src/lib/contact.ts), enlazados en los banners de suspensión y en las páginas de reactivación y ayuda.
-- Las plantillas de mail de Supabase Auth (magic link) en producción se cargan a mano en el panel de Supabase; lo que hay en `supabase/templates/` sería solo la plantilla local (no se pudo confirmar).
+- Las plantillas de mail de Supabase Auth (`supabase/templates/`, enlazadas en `supabase/config.toml`) valen solo en local: en producción se cargan a mano, con el mismo asunto y texto, en el panel de Supabase. Cambiar el archivo del repo no cambia el mail de producción.
 - Las páginas legales están en `/privacidad` y `/terminos` (`/privacy` y `/terms` redirigen con 308); `/suspended` existe.
 
 ## Por qué
@@ -105,7 +109,7 @@ Son números de planes de terceros, sin verificar desde el repo: Vercel Pro ~US$
 ## Lo que ya no es así
 - Push web y claves VAPID: eliminados el 2026-12-01; ya no hay variables ni service worker.
 - Previews de Vercel por PR con base de Supabase propia: apagados desde 2026-08-26.
-- "Backup PITR de 7 días": nunca estuvo contratado (CONTRIBUTING.md y LAUNCH.md viejos lo dicen mal).
+- "Backup PITR de 7 días": nunca estuvo contratado.
 - Worker con conexión directa `:5432` y pooler "pendiente": ya va por el pooler.
 - "Worker pendiente de decidir entre Railway, Fly.io o VPS": decidido y desplegado en Railway.
 - Reembolso automático por la API de MercadoPago: no existe; la devolución la hace el complejo.
@@ -118,4 +122,3 @@ Son números de planes de terceros, sin verificar desde el repo: Vercel Pro ~US$
 - **Limpiar las variables de producción del entorno Preview de Vercel**: paso manual pendiente, no comprobable desde el repo.
 - **Deuda de pagos**: ningún circuito de pagos tuvo una pasada completa en el sandbox de MercadoPago (cobro diferido al fin de la prueba, recurrente por webhook, mora y recuperación, cambio de monto, seña por Checkout Pro). El dueño la difirió hasta que el primer complejo vaya a pagar el plan (~1 jornada).
 - **Deuda técnica**: los cambios del débito del plan (cambio de canchas al cerrar el período, alta y baja de Plus, acreditación de Plus anual, suscribir, reactivar, cancelar y los ajustes de soporte) todavía llaman a MercadoPago con la transacción abierta y la fila de la suscripción tomada, contra la convención. Sacarlo pide marcar el cambio en curso (columna nueva) y deshacer si MercadoPago falla.
-- **Pendiente de corregir en otros docs**: `CONTRIBUTING.md` y este doc dicen PITR.

@@ -1,6 +1,6 @@
 ---
 tema: Migraciones de base de datos (guía)
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/shared/db/migrations/
   - supabase/migrations/
@@ -12,7 +12,7 @@ codigo:
 ---
 # Migraciones de base de datos
 
-> Guía de cómo se cambia la estructura de la base. Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR. Reemplaza a este doc.
+> Guía de cómo se cambia la estructura de la base. Si el código hace otra cosa, manda el código: corregí este doc en el mismo PR.
 
 ## En una línea
 Cada cambio de la base es un archivo SQL escrito a mano, copiado idéntico en un segundo árbol, y **al mergear a `main` se aplica solo a producción**. Hay complejos reales usando la app: pensá cada migración como si ya estuviera en producción.
@@ -20,7 +20,7 @@ Cada cambio de la base es un archivo SQL escrito a mano, copiado idéntico en un
 ## Los dos árboles
 | Árbol | Para qué | Nombre del archivo |
 |---|---|---|
-| `src/shared/db/migrations/` | Fuente de verdad. La usa el CI con `psql` sobre un Postgres efímero | `NNN_nombre.sql` (hoy llega a la 132) |
+| `src/shared/db/migrations/` | Fuente de verdad. La usa el CI con `psql` sobre un Postgres efímero | `NNN_nombre.sql` (hoy llega a la 149) |
 | `supabase/migrations/` | Espejo. Lo usan `pnpm supabase:reset` (local) y `supabase db push` (producción) | `20260424<NNN en 6 dígitos>_nombre.sql` |
 
 - Las migraciones son SQL a mano: incluyen RLS, triggers y grants que drizzle-kit no genera.

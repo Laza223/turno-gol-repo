@@ -47,7 +47,7 @@ Cómo leer el resultado de un cambio:
 
 ### Capa 3 — juicio (skill `/test-audit`)
 
-> El archivo `.claude/workflows/test-audit.js` que citaba este doc no está en el repo: el skill `/test-audit` vive en el entorno del dueño, no en `.claude/` del repositorio. Lo de abajo describe cómo está diseñado.
+> El archivo `.claude/workflows/test-audit.js` no está versionado (`.claude/` está en `.gitignore`): `/test-audit` existe en el entorno del dueño, no en un clon del repositorio. Lo de abajo describe cómo está diseñado.
 
 1. **Auditar** — un agente por lote lee el fuente, sus tests y cada cambio no detectado, y lo clasifica: hueco real, cubierto en otra capa, equivalente (no cambia nada observable) o ruido. Además revisa los tests en sí.
 2. **Refutar** — un agente de **otro modelo** recibe cada hallazgo (la afirmación y la cita, no el razonamiento) con la consigna de tirarlo abajo. Si no lo puede verificar leyendo el código, el hallazgo cae. También revisa lo que el auditor descartó.
@@ -87,7 +87,7 @@ Precios de la documentación de Anthropic al 2026-11-03. Lo que **no** está med
 
 | Fecha | Reporte | Resultado |
 |---|---|---|
-| 2026-11-29 | [`2026-11-29-test-audit.md`](../audit/reports/2026-11-29-test-audit.md) | Primera corrida. 19 archivos, 805 cambios probados. 20 hallazgos confirmados (0 altos, 7 medios, 13 bajos), 1 refutado |
+| 2026-11-29 | `2026-11-29-test-audit.md` (borrado; queda en el historial de git) | Primera corrida. 19 archivos, 805 cambios probados. 20 hallazgos confirmados (0 altos, 7 medios, 13 bajos), 1 refutado |
 | 2026-11-30 | (cierre, sin reporte nuevo) | Los 7 medios cerrados con tests. `paid-period.guard.ts` pasó de 0% a 66,7%; ningún test nuevo encontró un bug |
 
 ## Reglas

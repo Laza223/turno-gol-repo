@@ -30,7 +30,7 @@ type Props = {
   forceableTargets: TenantStatus[]
   destructiveTargets: TenantStatus[]
   canReactivate: boolean
-  isTrialing: boolean
+  canExtendTrial: boolean
   hasSubscription: boolean
   /** Canchas facturadas hoy. `null` = sin fila en tenant_subscriptions. */
   billedCourts: number | null
@@ -60,7 +60,7 @@ export function SupportActionsPanel({
   forceableTargets,
   destructiveTargets,
   canReactivate,
-  isTrialing,
+  canExtendTrial,
   hasSubscription,
   billedCourts,
   billingCycle,
@@ -113,7 +113,7 @@ export function SupportActionsPanel({
 
       <ExtendTrialSection
         tenantId={tenantId}
-        isTrialing={isTrialing}
+        canExtendTrial={canExtendTrial}
         pending={pending}
         run={run}
         action={actions.extendTrial}

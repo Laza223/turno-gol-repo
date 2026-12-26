@@ -22,7 +22,7 @@ Los patrones salen de `playwright.config.ts`; si cambian, manda el config.
 
 ## Flujos críticos taggeados `@critical`
 
-El gate de PR corre solo los tests cuyo nombre termina en ` @critical`. Hoy hay unas 28 apariciones del tag en 13 archivos (el número se mueve: para el inventario real usá el comando de listado de abajo). Es también el subconjunto que ejecuta `pnpm test:e2e:flake-detect` (10 repeticiones, `retries=0`).
+El gate de PR corre solo los tests cuyo nombre termina en ` @critical`. Hoy hay 18 tests con el tag en 12 archivos (el número se mueve: para el inventario real usá el comando de listado de abajo). Es también el subconjunto que ejecuta `pnpm test:e2e:flake-detect` (10 repeticiones, `retries=0`).
 
 Naming convention: agregar ` @critical` al **final del string del test name**:
 

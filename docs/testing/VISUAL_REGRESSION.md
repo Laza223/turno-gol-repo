@@ -45,7 +45,7 @@ y de agregaciones — el seed fijo cuesta más de lo que aportan) y `/dashboard`
 (checklist de onboarding con estado mutante).
 
 `tests/e2e/capture-screenshots.spec.ts` **no** es esto: es un capturador manual
-para auditoría UX que escribe a `docs/README.md`. No compara nada y no
+para auditoría UX que escribe las capturas en `audit/screenshots/`, dentro de `docs/`. No compara nada y no
 se toca.
 
 El project `visual` lista **8** tests y no 7: el octavo es
@@ -59,9 +59,11 @@ El project `visual` lista **8** tests y no 7: el octavo es
 | La línea roja de "ahora" se mueve | Sale gratis: `useNowLine` devuelve `null` cuando `artNow.date !== date` (`src/hooks/use-now-line.ts:28`). Con la fecha pinneada a una distinta de hoy, no se dibuja |
 | `useArtNow` lee `Date.now()` en el cliente | `page.clock.setFixedTime(FROZEN_NOW)`. Misma constante que Storybook |
 | Los seeds funcionales usan fechas relativas | Seed propio (`tests/e2e/visual/_seed.ts`) con UUIDs, horarios y fecha **absolutos**, idempotente |
+| "El jugador ve turnos hasta el …" en Ajustes depende de hoy | Se enmascara en `admin-settings-reservas.png` |
+| La home del celular depende de la zona del visitante y del tema | Se intercepta `/api/public/zona` (sin zona), se emula el tema oscuro y se fotografía solo la portada |
 | Animaciones | `reducedMotion: 'reduce'` engancha el `@media` que ya existe en `globals.css`. Cero CSS nuevo, y de paso se fotografía el camino accesible |
-| Overlay de devtools de Next | `stylePath` → `tests/e2e/visual/screenshot.css` lo hace `display: none` al momento de la foto. `devIndicators: false` (`next.config.ts`) se mantiene, pero **no alcanza solo**: apaga el indicador, no el portal — ver abajo |
-| Disponibilidad y horario del perfil público | **No se estabilizan** (dependen de "ahora"): la reserva se clampea a `[hoy, hoy+anticipación]` en cliente Y servidor. Se enmascaran el bloque de reserva (por su `aria-label`), el estado de apertura ("Abierto · hasta…") y, en mobile, también los horarios (`opening-hours`) |
+| Overlay de devtools de Next | `stylePath` → `tests/e2e/visual/screenshot.css` lo hace `display: none` al momento de la foto. `devIndicators: false` (`next.config.ts`, solo con `NEXT_PUBLIC_E2E=1`) se mantiene, pero **no alcanza solo**: apaga el indicador, no el portal — ver abajo |
+| Disponibilidad y horario del perfil público | **No se estabilizan** (dependen de "ahora"): la reserva se clampea a `[hoy, hoy+anticipación]` en cliente Y servidor. Se enmascaran el bloque de reserva (por su `aria-label`), el estado de apertura ("Abierto · hasta…") y los horarios (`opening-hours`, que resalta la fila de hoy) |
 
 Los projects declaran `viewport`, `deviceScaleFactor`, `colorScheme`, `locale` y
 `timezoneId` **explícitos** en vez de heredarlos de `devices[]`: un bump de
@@ -184,8 +186,8 @@ seguirían "pasando" con los defaults de Playwright. Por eso el `stylePath` va e
 `expect` de arriba y no en los projects.
 
 **Descartado: correr las fotos contra `next build` + `next start`.** Es el fix de
-raíz (no hay overlay en producción), pero el `webServer` es **uno** para las 10
-suites de e2e y el mock de MercadoPago se apaga con `NODE_ENV=production`
+raíz (no hay overlay en producción), pero el `webServer` es **uno** para todos los projects
+de e2e y el mock de MercadoPago se apaga con `NODE_ENV=production`
 (`computeMpMockEnabled` en `mock-mp.ts`) — ver el comentario del step de e2e en
 `ci.yml`. Cambiarlo por estas 11 fotos rompería los flujos de checkout de todos los
 demás specs.

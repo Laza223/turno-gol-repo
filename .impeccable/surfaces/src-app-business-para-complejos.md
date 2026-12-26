@@ -15,12 +15,12 @@ Mundo del resto de la sección: portal de vidrio (DESIGN.md, Colors › Portal d
 
 ## Decisiones del dueño
 
-**2026-09-27 (posicionamiento, vigente):** el red team §11.2: tu complejo con página propia; contra la reserva de palabra. Nunca "te traemos jugadores" ni "siempre lleno". Decision doc: `docs/README.md`. Menos brillo, más producto: el peso en fragmentos reales del producto. Claims solo verificados (seña a la cuenta MP del complejo, 6 minutos para pagar la seña, `NO_SHOW_CONSEQUENCES`, avisos nocturnos a las 8, soporte del founder por WhatsApp); los textos de venta pasan por la skill `turnogol-copy`, que prohíbe "sin tarjeta" en el copy.
+**2026-09-27 (posicionamiento, vigente):** el red team §11.2: tu complejo con página propia; contra la reserva de palabra. Nunca "te traemos jugadores" ni "siempre lleno". Decision doc: `docs/README.md`. Menos brillo, más producto: el peso en fragmentos reales del producto. Claims solo verificados (seña a la cuenta MP del complejo, 6 minutos para pagar la seña, `NO_SHOW_CONSEQUENCES`, soporte del founder por WhatsApp; los avisos nocturnos a las 8 al staff no están construidos, así que no se afirman); los textos de venta pasan por la skill `turnogol-copy`, que prohíbe "sin tarjeta" en el copy.
 
 **2026-11-16 (F8, decisiones de Lazar):**
 - (Superada en `/para-complejos` el 2026-12-17: el hero es el área de la cancha, sin `HeroBackdrop`.) El hero es el del mockup: `HeroBackdrop` y texto centrado. Se borraron el celular animado (`NochePhone`) y la grilla real (`GridFragment`).
 - "Así se ve tu noche" pasa a ser la agenda dibujada del mockup, con el título **"Así se ve la noche de tu complejo."** (la dirección §4.5 lo decía de otra forma: se corrigió).
-- La cabecera de complejos es la píldora de vidrio de `PortalHeader` (`.portal-top*`) con sus mismos links más el botón de tema. En el celu, el tema va adentro del menú.
+- La cabecera de complejos es la píldora de vidrio (`.portal-top*`) con los links del dueño (Funciones, Precios, TurnoGol Cam, Blog), "Ingresar" (o "Ir a mi panel") y "Probar 30 días gratis" ("30 días gratis" en el celu). En el celu, el tema va adentro del menú (`BusinessHeader`).
 
 **2026-12-17 (la cancha pintada):**
 - Una sola idea: la página es la cancha. Cada bloque ocupa una parte (área, mitad apagada, mitad prendida, círculo central, pizarra) y la pelota sale del punto del penal y termina adentro del arco.
@@ -37,7 +37,7 @@ Los textos se reescribieron el 2026-12-17 para vender: son la referencia de cóm
 3. **Un dueño que pensaba lo mismo** (`PensabaLoMismo`): el titular es la prueba, sin tarjeta alrededor, y nueve palitos de cal, uno por reserva.
 4. **"Sí, los fijos se cargan."** (`Fijos`): cuatro martes de ejemplo, uno por canchita, y "Mandar la foto" del cuaderno por WhatsApp.
 5. **"Tu WhatsApp sigue igual."** (`WhatsappIgual`): tres jugadas dibujadas con cal que llegan al turno, la última con la etiqueta "Extra".
-6. **RIVAL** (`RivalParaComplejos`): el círculo central con los jugadores y el décimo que entra, sin link a los partidos abiertos.
+6. **RIVAL** (`RivalParaComplejos`): la pizarra con las chapitas, el décimo que entra y la cronología del ejemplo, sin link a los partidos abiertos.
 7. **TurnoGol Cam** (`Cam`): la foto del partido de borde a borde, siempre con "Próximamente".
 8. **"Tu equipo labura. Vos mirás desde tu casa."** (`Noche`, `#features`): la agenda dibujada (`AgendaFragment`) y las pastillas.
 9. **Precio** (`Precio`): números pintados, de 1 a 4 canchas, siempre desde `courtCountListPricesCents()`.
@@ -73,7 +73,7 @@ FINISH: sin revisión ni documentación no está terminado; todo raster que se p
 
 ## Planes (`/precios`) y artículos
 
-`/precios` conserva el selector de canchas, la calculadora, los 12 incluidos, los pasos, las 8 preguntas y el cierre; los precios salen de `src/modules/billing/pricing.ts`, nunca escritos a mano. En el blog el h1 sigue siendo "Blog", la bajada es la descripción de la metadata y las tarjetas van sin foto. El 404 (`NotFoundView`) conserva su texto y una sola salida; hay un `not-found.tsx` en `(public)` y otro en `(business)` que montan solo `NotFoundView`, para que el cromo no salga dos veces. Referidos, reactivar, `/suspended` y la pausa del complejo no tienen mockup: van con `PortalResult`, `.bz-*` y `glass-painted`.
+`/precios` (rediseñada el 2026-12-16, con paleta propia en `precios.css`) tiene el selector de canchas (`PlanSelector`; si no hay precio o el catálogo pide cotización, "Consultá el precio para tu complejo"), seis beneficios incluidos, siete preguntas (la de ausencias con la calculadora) y el cierre. Los precios salen del catálogo activo (`plans` + `catalogPricing`, `src/modules/billing/pricing.ts`), nunca escritos a mano. En el blog el h1 sigue siendo "Blog", la bajada es la descripción de la metadata y las tarjetas van sin foto. El 404 (`NotFoundView`) conserva su texto y una sola salida; hay un `not-found.tsx` en `(public)` y otro en `(business)` que montan solo `NotFoundView`, para que el cromo no salga dos veces. Referidos, reactivar, `/suspended` y la pausa del complejo no tienen mockup: van con `PortalResult`, `.bz-*` y `glass-painted`.
 
 ## Fuera
 

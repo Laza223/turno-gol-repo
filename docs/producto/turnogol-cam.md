@@ -1,6 +1,6 @@
 ---
 tema: TurnoGol Cam y TurnoGol Replay
-verificado: 2026-12-16
+verificado: 2026-12-26
 codigo:
   - src/app/(lanzamientos)
   - public/cam
@@ -30,7 +30,7 @@ Las tres dicen "Próximamente", son estáticas y siempre oscuras, y no guardan n
 | `/replay` | Jugador | "Pedilo en tu complejo", abre su WhatsApp con el mensaje escrito y sin destinatario | `noindex` |
 | `/organizadores` | Organizador de torneos | "Contanos qué torneo armás", al WhatsApp de TurnoGol | `noindex` |
 
-- **Entradas**: "TurnoGol Cam" en el menú y el pie de las páginas para complejos y una franja en `/para-complejos`. `/organizadores` va en el pie para complejos y en el de `/cam`. `/replay` se enlaza solo desde `/cam`: ponerlo a la vista del jugador antes de que haya un complejo grabando genera pedidos que nadie puede cumplir.
+- **Entradas**: "TurnoGol Cam" en el menú y el pie de las páginas para complejos, una franja en `/para-complejos` y una línea "Próximamente" al final de la experiencia `/para-complejos/armar`. `/organizadores` va en el pie para complejos y en el de `/cam`. `/replay` se enlaza solo desde `/cam`: ponerlo a la vista del jugador antes de que haya un complejo grabando genera pedidos que nadie puede cumplir.
 - `/replay` deja lista la dirección de los futuros links de partido (`/replay/<código>`). Las tres direcciones están en `RESERVED_SLUGS`.
 - `/organizadores` es solo el anuncio: no nombra funciones. No tiene que ver con el módulo Torneos del panel, que sigue apagado ([torneos](torneos.md)).
 
@@ -41,7 +41,7 @@ Las tres dicen "Próximamente", son estáticas y siempre oscuras, y no guardan n
 `public/cam/partido.mp4` es un video de archivo de Pexels (38236634, autor "just a hobby", licencia gratuita para uso comercial y sin atribución obligatoria), estabilizado para que se vea como una cámara fija, recortado y sin sonido. Las fotos `partido.webp`, `jugada.webp` y `jugada-vertical.webp` salen del mismo video. La página avisa "Imágenes de ejemplo". La cámara de `/cam` es un modelo 3D propio y sin marca. Se reemplaza por una filmación propia cuando la haya.
 
 ### Qué promete la página
-Solo lo que entra en la primera versión: ver el partido con el link sin crear cuenta, cortar jugadas de hasta un minuto con sonido, entrar con Google una sola vez para descargar o compartir, el partido disponible 7 días, "No grabar este turno" (las escuelitas vienen así), borrar un video, pedir que lo bajen, cartel en la cancha, mandar el link por WhatsApp desde el turno, ver en el panel si una cámara se desconectó, cámara colgada en una esquina y conectada al wifi (una por cancha de 5; una de 7 puede necesitar dos), instalación por un electricista que cobra aparte (con un contacto si hace falta) y 2 Mbps de subida por cámara como mínimo (4 recomendado).
+Solo lo que entra en la primera versión: ver el partido con el link sin crear cuenta, cortar jugadas de hasta un minuto con sonido, entrar con Google una sola vez para descargar o compartir, el partido disponible 7 días, "No grabar este turno" (las escuelitas vienen así), borrar un video, pedir que lo bajen, cartel en la cancha, mandar el link por WhatsApp desde el turno, ver en el panel si una cámara se desconectó, cámara colgada en una esquina y conectada al wifi (una por cancha de 5; una de 7 puede necesitar dos), instalación por un electricista que cobra aparte (con un contacto si hace falta) y 2 Mbps de subida por cámara como mínimo (4 recomendado). También aclara los límites: si se corta internet ese rato no queda grabado, y el partido entero no se descarga (solo jugadas).
 
 Nada de eso está construido: es el alcance decidido el 2026-12-14. Si la primera versión sale con menos, la página se corrige antes.
 

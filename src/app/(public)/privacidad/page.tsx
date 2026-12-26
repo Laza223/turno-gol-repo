@@ -14,7 +14,7 @@ export default function PrivacidadPage() {
         <div className="ar-col">
           <header>
             <h1 className="ar-h1">Política de Privacidad</h1>
-            <p className="ar-sub">Última actualización: 24 de diciembre de 2026.</p>
+            <p className="ar-sub">Última actualización: 26 de diciembre de 2026.</p>
           </header>
           <div className="ar-prose glass-painted">
             <section className="grid gap-4">
@@ -43,7 +43,10 @@ export default function PrivacidadPage() {
               </p>
               <ul>
                 <li>Nombre y apellido (obligatorio para identificarte en las reservas).</li>
-                <li>Email (obligatorio para autenticación vía magic link).</li>
+                <li>
+                  Email (obligatorio para autenticación vía magic link). Si entrás con Google, nos
+                  pasa tu nombre y tu email.
+                </li>
                 <li>
                   Teléfono celular (opcional, lo usa el complejo para contactarte por la reserva).
                 </li>
@@ -83,10 +86,12 @@ export default function PrivacidadPage() {
                 reserva.
               </p>
               <p>
-                <strong>Nunca recolectamos</strong> números de tarjeta de crédito, CVV ni
-                contraseñas. El procesamiento de pagos lo realiza íntegramente Mercado Pago bajo
-                estándares PCI DSS. Tampoco procesamos datos sensibles (salud, religión,
-                orientación, biometría) según el artículo 2 de la Ley 25.326.
+                Los jugadores entran sin contraseña. Los dueños y el staff pueden entrar con una: la
+                guarda cifrada Supabase, nuestro proveedor de autenticación.{' '}
+                <strong>Nunca recolectamos</strong> números de tarjeta de crédito ni CVV. El
+                procesamiento de pagos lo realiza íntegramente Mercado Pago bajo estándares PCI DSS.
+                Tampoco procesamos datos sensibles (salud, religión, orientación, biometría) según
+                el artículo 2 de la Ley 25.326.
               </p>
             </section>
 
@@ -149,6 +154,18 @@ export default function PrivacidadPage() {
                   visitas descrita en el punto 7.
                 </li>
                 <li>
+                  <strong>Railway</strong> (Estados Unidos): servidor de las tareas automáticas,
+                  como enviar emails, confirmar pagos y contestar con el asistente de WhatsApp.
+                </li>
+                <li>
+                  <strong>Cloudflare</strong> (Estados Unidos): guarda las fotos que suben los
+                  complejos y la foto de perfil de RIVAL.
+                </li>
+                <li>
+                  <strong>Google</strong> (Estados Unidos): el ingreso con tu cuenta de Google, si
+                  elegís usarlo.
+                </li>
+                <li>
                   <strong>Upstash</strong> (Estados Unidos): rate limiting para prevenir abuso de
                   endpoints.
                 </li>
@@ -209,8 +226,9 @@ export default function PrivacidadPage() {
                   eliminás, queda sin tus datos personales.
                 </li>
                 <li>
-                  <strong>Datos financieros</strong> (pagos, facturas): 5 años. Es una obligación
-                  contable del Código de Comercio argentino y normativa ARCA (ex AFIP).
+                  <strong>Datos financieros</strong> (pagos y movimientos de caja): mientras el
+                  complejo tenga su cuenta en TurnoGol. Si eliminás tu cuenta de jugador, quedan sin
+                  tus datos personales. Si se eliminan los datos del complejo, se borran con ellos.
                 </li>
                 <li>
                   <strong>Audit logs</strong>: 24 meses, luego se purgan automáticamente.
@@ -224,8 +242,9 @@ export default function PrivacidadPage() {
                   luego se anonimizan o eliminan.
                 </li>
                 <li>
-                  <strong>Registro de consentimientos</strong> (ej. aceptación de TyC, +18):
-                  indefinida, es prueba legal de que el consentimiento existió.
+                  <strong>Registro de consentimientos</strong> (aceptación de términos y mayoría de
+                  edad): en tu cuenta, mientras esté activa. El registro de cada aceptación se borra
+                  a los 24 meses, junto con los audit logs.
                 </li>
               </ul>
             </section>
@@ -241,19 +260,20 @@ export default function PrivacidadPage() {
                 <li>
                   <strong>Acceso</strong>: podés solicitar copia de todos los datos que tenemos
                   sobre vos. Plazo de respuesta: 10 días corridos. Gratuito una vez cada 6 meses.
-                  Endpoint disponible: <code>/api/player/data-export</code> (autenticado) o por mail
-                  a privacidad@turnogol.app.
+                  Desde Mi cuenta, con &quot;Descargar mis datos&quot;, bajás los principales. Si
+                  querés la copia completa, pedila a privacidad@turnogol.app.
                 </li>
                 <li>
-                  <strong>Rectificación</strong>: podés corregir nombre, email y teléfono desde tu
-                  perfil (self-service). Para correcciones sobre datos históricos, contactanos.
-                  Plazo: 5 días hábiles.
+                  <strong>Rectificación</strong>: podés corregir tu nombre y tu teléfono desde Mi
+                  cuenta. Para cambiar el email o corregir datos históricos, escribinos a
+                  privacidad@turnogol.app. Plazo: 5 días hábiles.
                 </li>
                 <li>
-                  <strong>Cancelación</strong> (eliminación): podés solicitar el borrado de tu
-                  cuenta enviando un mail a privacidad@turnogol.app. Anonimizamos tus datos
-                  personales (no podemos eliminar registros financieros por obligación contable de 5
-                  años). Plazo: 5 días hábiles.
+                  <strong>Cancelación</strong> (eliminación): podés eliminar tu cuenta vos mismo en{' '}
+                  <Link href="/eliminar-cuenta">turnogol.app/eliminar-cuenta</Link> o pedirlo por
+                  mail a privacidad@turnogol.app. Anonimizamos tus datos personales. Los registros
+                  de pagos del complejo quedan, sin tus datos. Plazo: 5 días hábiles si lo pedís por
+                  mail.
                 </li>
                 <li>
                   <strong>Oposición</strong>: podés oponerte al tratamiento con fines de marketing
@@ -278,9 +298,11 @@ export default function PrivacidadPage() {
               que describe un mecanismo inexistente es un problema en sí mismo
               (🟡 QA 2026-08-14). */}
                 TurnoGol usa <strong>únicamente cookies esenciales</strong> para el funcionamiento
-                del servicio: la sesión de autenticación gestionada por Supabase Auth y, en las
-                sesiones del equipo de soporte, una cookie firmada de acceso temporal al panel de un
-                complejo. No utilizamos cookies de tracking publicitario (Google Ads, Facebook
+                del servicio: la sesión de autenticación gestionada por Supabase Auth, cookies de
+                corta duración para retomar lo que estabas haciendo cuando entrás a tu cuenta, otras
+                que recuerdan detalles de la pantalla (por ejemplo, si ya viste una animación) y, en
+                las sesiones del equipo de soporte, una cookie firmada de acceso temporal al panel
+                de un complejo. No utilizamos cookies de tracking publicitario (Google Ads, Facebook
                 Pixel, etc.).
               </p>
               <p>

@@ -1,8 +1,10 @@
 ---
 tema: Cancelaciones, ausencias y bloqueos de jugadores
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/modules/bookings/booking.cancellation.ts
+  - src/modules/bookings/booking.player-cancel.ts
+  - src/modules/bookings/cancellation-preview.ts
   - src/modules/bookings/refund-policy.ts
   - src/modules/bookings/late-cancel.ts
   - src/modules/bookings/guest-late-cancel.ts
@@ -48,7 +50,7 @@ Cuando un jugador cancela o no se presenta, el complejo decide qué pasa con la 
 - Lista **cerrada**, de un toque, obligatoria para el jugador y para el staff, sin texto libre (Ley 25.326): enum `cancel_reason` (src/shared/cancel-reasons.ts, migración 109).
 - Son 8 motivos: Llueve, No juntamos gente, El otro equipo no viene, Cambiamos de día u horario, Lesión o imprevisto, Cancha no disponible, Evento del complejo, Otro motivo.
 - El jugador ve 6 (los primeros 5 más Otro motivo). "Cancha no disponible" y "Evento del complejo" son solo del staff.
-- `bookings.canceled_reason_code` guarda el código; `canceled_reason` guarda el rótulo legible (para staff con prefijo "Cancelado por el complejo: …" o "Cancelado a pedido del jugador: …"). El dueño ve el porqué de los turnos caídos en Métricas.
+- `bookings.canceled_reason_code` guarda el código; `canceled_reason` guarda el rótulo legible (para staff con prefijo "Cancelado por el complejo: …" o "Cancelado a pedido del jugador: …"). El dueño ve el porqué de los turnos caídos en Reportes (`/analiticas`).
 
 ### Cancelación por el staff
 - El staff elige "¿Quién cancela?" (complejo o jugador) y el servidor decide la devolución (`decideAdminRefund`): un turno ya terminado nunca devuelve; "complejo" devuelve siempre; "jugador" aplica la política horaria.
@@ -69,7 +71,7 @@ Cuando un jugador cancela o no se presenta, el complejo decide qué pasa con la 
 - Invitados del bot de WhatsApp (sin `player_id`): la escalera también se aplica, derivada de las reservas `canceled_late` cruzadas por los últimos 8 dígitos del teléfono (`phone_hint8`; src/modules/bookings/guest-late-cancel.ts). Como no hay fila de ban, el dueño no puede levantarla desde el panel: si quiere atender a ese invitado, le reserva a mano.
 
 ### Ausencias (no-show)
-- Solo el staff marca "No se presentó" (admin y encargado: `requireOperatorStaff`), y solo con el turno ya **terminado** (`ends_at` pasado; si no, `NoShowNotYetEndedError`).
+- Solo el staff marca "Marcar ausente" (admin y encargado: `requireOperatorStaff`), y solo con el turno ya **terminado** (`ends_at` pasado; si no, `NoShowNotYetEndedError`).
 - Corrección: `completed → no_show` se puede dentro de las 24 h desde `bookings.updated_at`; pasadas las 24 h ambos estados quedan terminales. No escribe en `cash_flows`: la categoría "Corrección por ausencia" existe en Caja, pero la carga el staff a mano.
 - Si nadie marca asistencia, el cron `auto-complete-bookings` (cada 30 min) pasa a `completed` las reservas `confirmed` (no de torneo) cuyo `ends_at` es anterior a ahora menos 30 minutos. Nunca marca `no_show` solo.
 - Al marcar ausente: la seña pagada pasa a `captured` y se registra la ausencia en `player_tenant_relationships` (`noshow_count`, `last_no_show_at`). La lógica está en `handleNoShow` (src/modules/bookings/booking.cancellation.ts) → `markNoShow` (booking.service.ts) → `applyNoShowStrike` (src/modules/relationships/ptr.service.ts).

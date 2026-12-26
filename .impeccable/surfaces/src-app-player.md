@@ -19,12 +19,12 @@ Mundo: portal de vidrio (DESIGN.md, Colors › Portal de vidrio), F6 de la decis
 
 ## Mis reservas (`/mis-reservas`)
 
-- **La próxima, primero.** En Próximos, el orden va de la más cercana a la más lejana. La primera tarjeta es la próxima y se lee sola: "Hoy", "Mañana" o el día, la hora, la cancha con su formato, el complejo y la dirección. Historial sigue de la más nueva a la más vieja.
-- **Cada tarjeta se puede abrir.** Lleva a `/reserva/{id}/exito` si está confirmada; ahí ya están "Avisarle al grupo", "Cómo llegar" y el calendario. En la tarjeta de la próxima, "Avisarle al grupo" va también a un toque. Cancelar sigue en la tarjeta, sin cambiar sus textos fijados.
-- **La seña se ve.** Con seña pagada dice que está señada. Sin seña, "Pagás en el complejo". "Esperando seña" explica que falta la seña y que, si no se paga a tiempo, el turno se libera. Con precios ocultos no aparece ningún monto, salvo la seña propia y la devolución.
+- **La próxima, primero.** En Próximos, el orden va de la más cercana a la más lejana. La próxima (la primera confirmada que no terminó) se lee sola: "Hoy", "Mañana" o el día, la hora, la cancha con su formato, el complejo y la dirección. Historial sigue de la más nueva a la más vieja.
+- **Cada tarjeta confirmada se puede abrir.** Lleva a `/reserva/{id}/exito`, donde están "Avisarle al grupo" y "Cómo llegar". En la tarjeta de la próxima, los dos van también a un toque, y con el flag `rival` se suma "Armar el partido" (si la fecha está en la ventana de RIVAL), aparte y con una línea que dice qué hace. Una confirmada, una esperando seña o un ausente suman "Escribir al complejo" (o "Llamar al complejo") si hay con qué. Cancelar sigue en la tarjeta, sin cambiar sus textos fijados.
+- **La seña se ve.** Con seña pagada dice "Seña pagada $ X" y lo que falta. Sin seña, "Se paga en el complejo". "Esperando seña" explica que falta la seña y que, si no se paga a tiempo, el turno se libera, y ofrece "Pagar la seña" mientras se pueda. Con precios ocultos no aparece ningún monto, salvo la seña propia y la devolución.
 - **Estados que dicen qué pasó.** Una reserva cancelada dice quién la canceló. Un ausente dice qué significa, sin alarma. Una vencida dice que no se pagó a tiempo. "Reservar de nuevo" vuelve a la página del complejo en ese día y formato, en las jugadas, las canceladas, las vencidas y las ausentes. Los tonos salen de `status-visual.ts`, no del mockup: "Jugada" en verde y "Cancelada" apagada ("al jugador no se le grita"); ninguna etiqueta lleva ámbar.
 - **Un turno que ya terminó** no ofrece "Cancelar" y va al final de Próximos; uno en juego después de medianoche sigue en Próximos. "Hoy" y "Mañana" salen del día del calendario, no del operativo.
-- **El turno se lee "vie 13 mar, 18:00 a 19:00"**, igual que en `/exito`.
+- **El turno se lee "vie 13 mar · 18:00 a 19:00".** La hora va "18:00 a 19:00", como en `/exito`.
 - **Próximos e Historial son links** (`<nav aria-label="Tus reservas">` de dos links con `aria-current`, `.pa-seg`): viven en la URL (`?tab=historial&pagina=N`), no es el `SegmentedControl` de radios. La píldora se desliza con `--i`.
 - **Cargando y error propios.** Un `loading.tsx` con esqueletos de vidrio (`Skeleton variant="glass"`) del mismo ritmo que la lista. El error dice qué pantalla no cargó: el `error.tsx` del grupo no puede decir "reservas" en Cuenta.
 - **Cancelar** es una hoja (`GlassConfirmSheet`, con `CancelReasonPicker look="glass"` y los motivos reales). El diálogo de la grilla y el detalle de la reserva del panel conservan el `look="panel"`.
@@ -55,13 +55,13 @@ El tema (Claro u Oscuro) va en el botón de arriba a la derecha, no en la lista.
 
 ## Fuera de alcance
 
-Foto de perfil, posición, nivel y todo el perfil de RIVAL. Cambios de schema. El export en JSON (su formato es de ARCO): solo cambia su texto. Borrar el usuario de Supabase Auth al eliminar la cuenta y que los softbans sobrevivan a la baja van como REQUIERE INPUT aparte. La lógica de cancelar, reseñas, seña y MercadoPago.
+Posición, nivel y el perfil de RIVAL (acá solo se carga "Foto de Rival"). Cambios de schema. El export en JSON (su formato es de ARCO): solo cambia su texto. La lógica de cancelar, reseñas, seña y MercadoPago. Al eliminar la cuenta ya se borra también el usuario de Supabase Auth; los bloqueos de complejos (`tenant_player_bans`) se borran con la baja.
 
 ## Spec visual
 
 Lo que comparte todo el portal (vidrio, tokens, piezas, movimiento) está en DESIGN.md › Portal de vidrio.
 
-- **Estructura común:** columna angosta sobre `portal-ambient` (`rv-col`, 480 px), titular `rv-h1` (Archivo 700, `font-stretch: 104%`), secciones `rv-h2`, tarjetas `glass-painted` que entran con `rv-rise` y esqueletos de vidrio. Las tarjetas y paneles son pintados, no desenfocados: se repiten en una lista.
-- **Mis reservas:** `.pa-bk` por reserva; la próxima confirmada se destaca y es la única con "Avisarle al grupo" y "Cómo llegar". Acciones secundarias en píldora de 44 px sin relleno de acción ("Cancelar", "Dejar reseña", "Reservar de nuevo": The Quiet Ghost Rule). Vacío con `.rv-empty`; paginador compartido (`Pager`). Al cancelar, la tarjeta debería cerrarse sobre su alto y bajar un aviso de vidrio; hoy la revalidación desmonta la fila antes de poder animarla (pendiente de F9).
+- **Estructura común (Mis reservas y Eliminar la cuenta):** columna angosta sobre `portal-ambient` (`.pa-col`), titular `rv-h1` (Archivo 700, `font-stretch: 104%`), secciones `rv-h2`, tarjetas `glass-painted` que entran con `rv-rise` y esqueletos de vidrio. Las tarjetas y paneles son pintados, no desenfocados: se repiten en una lista.
+- **Mis reservas:** `.pa-bk` por reserva; la próxima confirmada se destaca y es la única con "Avisarle al grupo" y "Cómo llegar". Acciones secundarias en píldora de 44 px sin relleno de acción ("Dejar reseña", "Reservar de nuevo": The Quiet Ghost Rule); "Cancelar" con contorno rojo e ícono. Vacío con `.rv-empty`; paginador compartido (`Pager`). Al cancelar, la tarjeta se cierra y las de abajo suben (`ViewTransition` `portal-cerrar` / `portal-mover`).
 - **Mi cuenta:** portada, pestañas y filas (estilos en `configuracion/account.css`); la edición va en `GlassSheetContent`.
 - **Errores (`(player)/error.tsx`, `mis-reservas/error.tsx`):** `PortalResult` rojo con "Reintentar" y la salida del grupo; con `digest`, el código de referencia. Reportan a Sentry.

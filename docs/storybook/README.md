@@ -5,7 +5,7 @@ deterministas, tests de interacción y un chequeo de accesibilidad que **hace fa
 
 - **Arquitectura y decisiones** (por qué cada pieza es como es): [`STORYBOOK_ARCHITECTURE.md`](./STORYBOOK_ARCHITECTURE.md)
 - **Inventario y cobertura** (todos los `.tsx` de `src/`, con motivo de cada exclusión): [`STORYBOOK_COVERAGE.md`](./STORYBOOK_COVERAGE.md) · [`storybook-coverage.json`](./storybook-coverage.json)
-- **QA visual** (bugs encontrados y corregidos): [`STORYBOOK_QA_REPORT.md`](./STORYBOOK_QA_REPORT.md)
+- **QA visual** (reporte histórico, no refleja el estado actual): [`STORYBOOK_QA_REPORT.md`](./STORYBOOK_QA_REPORT.md)
 
 ---
 
@@ -51,25 +51,31 @@ Colocada junto al componente, como `<Componente>.stories.tsx`:
 ```tsx
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { bookingRow } from '@/test/fixtures/booking'
+import { booking, toGridBooking } from '@/test/fixtures/booking'
 import { BookingCard } from './BookingCard'
 
 const meta = {
-  title: 'Booking/BookingCard',        // título explícito, siempre
+  title: 'Booking/Grid/BookingCard',   // título explícito, siempre
   component: BookingCard,
   parameters: { layout: 'padded' },
-  args: { onSelect: fn() },
+  args: {
+    booking: null,
+    timeStart: '16:00',
+    isPast: false,
+    col: 0,
+    row: 0,
+    courtName: 'Cancha 1',
+    onSlotClick: fn(),
+  },
 } satisfies Meta<typeof BookingCard>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const Confirmada: Story = {
-  args: { booking: bookingRow({ status: 'confirmed', depositStatus: 'paid' }) },
-}
+export const Libre: Story = {}
 
-export const Ausente: Story = {
-  args: { booking: bookingRow({ status: 'no_show', depositStatus: 'captured' }) },
+export const Reservado: Story = {
+  args: { booking: toGridBooking(booking()) },
 }
 ```
 
@@ -164,8 +170,7 @@ story y con un comentario que explique por qué.
 > **Contraste — el error recurrente del repo.** `text-emerald-400` sobre `bg-emerald-500/10` da
 > **1.75:1** en una superficie clara: ilegible. El idiom correcto es
 > `text-emerald-700 dark:text-emerald-400` (4.99 light / 8.31 dark, ambos pasan AA).
-> **Pero** en superficies **siempre oscuras** (`(business)/para-complejos` tiene `#020617`
-> hardcodeado, `.player-hero-band`) `emerald-400` es **correcto**.
+> **Pero** en superficies **siempre oscuras** `emerald-400` es **correcto**.
 > Medí antes de cambiar; nada de sweeps ciegos.
 
 ---

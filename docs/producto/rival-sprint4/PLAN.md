@@ -2,6 +2,8 @@
 
 **Estado:** pantallas y decisiones aprobadas por el dueño el 2026-12-22. Las reglas finas y el plan técnico son propuesta de la sesión de diseño, corregida con una revisión adversarial (al final). Los textos legales los aprueba el dueño en cada PR. Lo que se construye pasa a `docs/producto/rival.md` en cada entrega, y la última saca esta carpeta del árbol. **Decide:** el dueño. Parte del Blueprint 7 (`RIVAL-BLUEPRINTS-FASE1.md`, en el commit `30861d346`) y de `docs/producto/rival.md`. Verificado contra `main` en `78a4ca1ee` (última migración: 143).
 
+**Avance al 2026-12-26:** están construidas las entregas 1 (migraciones 144 y 147) y 2 (145) y, de la 3, suspender (146). Faltan sacar a alguien de un partido y cambiar el link de un partido. Cómo quedó lo construido lo dice `docs/producto/rival.md`, que manda sobre este plan.
+
 Láminas: `tanda-1.png` (Tu Carta, 1A a 1G y las dos imágenes para compartir) y `tanda-2.png` (moderación, 2A a 2I). Personas, clubes y complejos inventados.
 
 ## Qué se construye

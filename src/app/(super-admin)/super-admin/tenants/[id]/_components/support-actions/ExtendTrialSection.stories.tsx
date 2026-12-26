@@ -33,7 +33,7 @@ const meta = {
   parameters: { layout: 'padded' },
   args: {
     tenantId: '00000000-0000-4000-8000-000000000001',
-    isTrialing: true,
+    canExtendTrial: true,
     pending: false,
     run: fakeRun(),
     action: okAction('Trial extendido 7 días (vence 2026-03-21).'),
@@ -45,7 +45,7 @@ type Story = StoryObj<typeof meta>
 
 /** Tenant fuera de trial: no aplica. */
 export const NoEstaEnTrial: Story = {
-  args: { isTrialing: false },
+  args: { canExtendTrial: false },
 }
 
 /** Confirma en el ConfirmDialog (§6.2) antes de extender — no ejecuta al primer click. */

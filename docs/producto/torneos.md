@@ -1,6 +1,6 @@
 ---
 tema: Torneos
-verificado: 2026-12-13
+verificado: 2026-12-26
 codigo:
   - src/modules/tournaments
   - src/app/(admin)/torneos
@@ -55,6 +55,7 @@ Módulo para que el complejo arme torneos (liga, eliminación o grupos con playo
 ### Portal público
 - `/[slug]/torneos` y `/[slug]/torneos/[torneoSlug]`, sin login, ISR de 300 s (src/app/(public)/[slug]/torneos/page.tsx, src/modules/tournaments/tournament-public.service.ts).
 - Un torneo se ve solo si el complejo prendió el flag, lo marcó público y no es borrador; si no, 404. `is_public` es un filtro de producto encima de RLS. No publica DNI, contacto, `player_id` ni notas: solo id, nombre y zona del plantel.
+- Si el super admin ocultó el complejo del buscador, estas páginas salen con `noindex`.
 - Es de solo lectura y **no cobra la inscripción online**: el equipo se anota hablando con el complejo y paga en el mostrador.
 
 ### Revertir

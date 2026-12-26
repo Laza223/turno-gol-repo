@@ -220,6 +220,30 @@ describe('extendTrial', () => {
     expect(audits[0]!.metadata).toMatchObject({ days: 7 })
   })
 
+  it('con la prueba vencida vuelve a trialing y vuelve a mandar los avisos de fin de prueba', async () => {
+    const sql = getSql()
+    const tenantId = await seedTenantWithStaff(sql)
+    await sql`
+      UPDATE tenants
+      SET status = 'trial_expired', trial_ends_at = NOW() - INTERVAL '3 days',
+          trial_warning_days_sent = 1
+      WHERE id = ${tenantId}
+    `
+
+    const result = await extendTrial(tenantId, 14, systemAdminId)
+
+    const expected = Date.now() + 14 * 24 * 60 * 60 * 1000
+    expect(Math.abs(result.trialEndsAt.getTime() - expected)).toBeLessThan(60_000)
+
+    const [stored] = await sql<{ status: string; trial_warning_days_sent: number | null }[]>`
+      SELECT status, trial_warning_days_sent FROM tenants WHERE id = ${tenantId}
+    `
+    expect(stored).toEqual({ status: 'trialing', trial_warning_days_sent: null })
+
+    const audits = await fetchSupportAudits(sql, tenantId)
+    expect(audits[0]!.metadata).toMatchObject({ days: 14, rearmedFromExpired: true })
+  })
+
   it('extiende trial cuando trial_ends_at es NULL usando NOW como base', async () => {
     const sql = getSql()
     const tenantId = await seedTenantWithStaff(sql)

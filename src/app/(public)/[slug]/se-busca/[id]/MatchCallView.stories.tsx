@@ -35,6 +35,13 @@ const meta = {
     joinAction: fn(async () => ({ success: true as const })),
     leaveAction: fn(async () => ({ success: true as const })),
   },
+  decorators: [
+    (Story) => (
+      <div data-portal-glass className="portal-ambient min-h-dvh text-portal-ink">
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Meta<typeof MatchCallView>
 
 export default meta

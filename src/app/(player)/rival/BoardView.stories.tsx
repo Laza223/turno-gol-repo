@@ -1,51 +1,72 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { GateState } from '@/app/(public)/[slug]/reservar/actions'
-import type { RivalBoardItem } from '@/modules/rival/rival.types'
+import type { UnifiedBoardItem } from '@/modules/rival/board-unified'
 import type { RivalFormResult } from './actions'
 import { BoardView } from './BoardView'
 
-// Reloj congelado de las stories: sábado 2026-03-14, 15:30 ART.
+// Reloj congelado: sábado 2026-03-14, 15:30 ART.
 const NOW = new Date('2026-03-14T18:30:00Z')
 
-const item = (o: Partial<RivalBoardItem> & { id: string }): RivalBoardItem => ({
-  tenantId: 't1',
-  tenantName: 'El Galpón',
-  tenantSlug: 'el-galpon',
-  startsAt: new Date('2026-03-14T23:00:00Z'), // hoy 20:00
-  format: 5,
-  capacity: 10,
-  level: 'parejo',
-  seeking: 'players',
-  seekingPosition: 'any',
-  confirmedCount: 7,
-  hasStamp: true,
-  ...o,
-})
-
-const items: RivalBoardItem[] = [
-  item({ id: 'a' }),
-  item({ id: 'b', confirmedCount: 9, startsAt: new Date('2026-03-14T22:00:00Z'), hasStamp: false }),
-  item({
-    id: 'c',
+const items: UnifiedBoardItem[] = [
+  {
+    id: 'search-s1',
+    source: 'player',
+    href: '/rival/aviso/s1',
+    tenantId: 't1',
+    tenantName: 'El Galpón',
+    startsAt: new Date('2026-03-14T22:00:00Z'), // hoy 19:00
+    format: 5,
+    badge: 'Faltan 2 jugadores',
+    isRival: false,
+    needsPlayer: true,
+    needsGoalkeeper: false,
+    ctaLabel: 'Quiero sumarme',
+  },
+  {
+    id: 'call-c1',
+    source: 'complex',
+    href: '/open-door/se-busca/c1',
     tenantId: 't2',
     tenantName: 'Open Door',
-    seekingPosition: 'goalkeeper',
-    startsAt: new Date('2026-03-15T22:00:00Z'),
-    level: 'picante',
-  }),
-  item({
-    id: 'd',
-    seeking: 'rival',
-    seekingPosition: null,
-    capacity: 5,
-    confirmedCount: 5,
-    startsAt: new Date('2026-03-18T22:30:00Z'),
-    level: 'tranqui',
-  }),
+    startsAt: new Date('2026-03-14T23:00:00Z'), // hoy 20:00
+    format: 5,
+    badge: 'Falta arquero',
+    isRival: false,
+    needsPlayer: false,
+    needsGoalkeeper: true,
+    ctaLabel: 'Quiero sumarme',
+  },
+  {
+    id: 'call-c2',
+    source: 'complex',
+    href: '/el-galpon/se-busca/c2',
+    tenantId: 't1',
+    tenantName: 'El Galpón',
+    startsAt: new Date('2026-03-15T22:00:00Z'), // mañana 19:00
+    format: 7,
+    badge: 'Buscan rival',
+    isRival: true,
+    needsPlayer: false,
+    needsGoalkeeper: false,
+    ctaLabel: 'Jugarles',
+  },
+  {
+    id: 'search-s2',
+    source: 'player',
+    href: '/rival/aviso/s2',
+    tenantId: 't2',
+    tenantName: 'Open Door',
+    startsAt: new Date('2026-03-18T22:30:00Z'), // miércoles 18 · 19:30
+    format: 5,
+    badge: 'Falta 1 jugador',
+    isRival: false,
+    needsPlayer: true,
+    needsGoalkeeper: false,
+    ctaLabel: 'Quiero sumarme',
+  },
 ]
 
-/** Las actions del ingreso entran por prop: `login-actions` es `'use server'` (ver RivalEntryGate). */
 const idle = async (): Promise<GateState> => ({ status: 'idle' })
 
 const tenants = [
@@ -64,7 +85,7 @@ const meta = {
     items,
     tenants,
     selectedTenantId: null,
-    nextHref: null,
+    selectedRole: 'all',
     now: NOW,
     alert: {
       alertTenants: tenants,
@@ -87,92 +108,39 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Los avisos "Se busca" van mezclados por hora con los partidos. */
-export const ConAvisos: Story = {
-  args: {
-    searches: [
-      {
-        id: 's1',
-        tenantId: 't1',
-        href: '/rival/aviso/s1',
-        tenantName: 'Complejo de prueba',
-        startsAt: new Date('2026-03-14T22:30:00Z'),
-        format: 5,
-        clubName: null,
-        rival: false,
-        needPlayers: 2,
-        needGoalkeeper: true,
-      },
-      {
-        id: 's2',
-        tenantId: 't1',
-        href: '/rival/aviso/s2',
-        tenantName: 'Complejo de prueba',
-        startsAt: new Date('2026-03-18T23:00:00Z'),
-        format: 7,
-        clubName: null,
-        rival: true,
-        needPlayers: 0,
-        needGoalkeeper: false,
-      },
-    ],
-  },
-}
-
+/** Feed único mezclando avisos de jugadores y `match_calls` con badge "Publicado por el complejo". */
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
+    await expect(canvas.getByRole('heading', { level: 1, name: 'Rival' })).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { name: 'Hoy' })).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { name: 'Mañana' })).toBeInTheDocument()
     await expect(canvas.getByRole('heading', { name: 'Próximos días' })).toBeInTheDocument()
-    await expect(canvas.getByRole('heading', { level: 1, name: 'Partidos' })).toBeInTheDocument()
-    await expect(canvas.getByText('Faltan 3')).toBeInTheDocument()
-    await expect(canvas.getByText('Falta 1')).toBeInTheDocument()
-    await expect(canvas.getByText('Se busca arquero')).toBeInTheDocument()
-    await expect(canvas.getByText('Buscan rival')).toBeInTheDocument()
-    // Cada tarjeta es un link al partido por id, con nombre accesible claro; sin "Ver más".
-    await expect(canvas.getByRole('link', { name: /Faltan 3.*El Galpón/ })).toHaveAttribute(
-      'href',
-      '/rival/partido/a',
-    )
-    await expect(canvas.getByRole('link', { name: /Buscan rival.*El Galpón/ })).toBeInTheDocument()
-    await expect(canvas.queryByRole('link', { name: 'Ver más partidos' })).toBeNull()
-    // La hora manda y el día no se repite bajo "Hoy"/"Mañana"; bajo "Próximos días" sí sale.
-    await expect(canvas.getAllByText(/^20:00$/)).toHaveLength(1)
-    await expect(canvas.queryByText('Hoy 20:00', { ignore: '.sr-only' })).toBeNull()
-    await expect(canvas.getByText(/Miércoles 18 · /, { ignore: '.sr-only' })).toBeInTheDocument()
-    // El cupo se dice una vez: "Faltan 3" ya trae el número (la barra es decorativa) y "ya son X
-    // de Y" queda solo donde la etiqueta no lo trae.
-    await expect(canvas.queryByRole('link', { name: /Faltan 3.*ya son/ })).toBeNull()
+    await expect(canvas.getAllByText('Publicado por el complejo')).toHaveLength(2)
     await expect(
-      canvas.getByRole('link', { name: /Se busca arquero.*ya son \d+ de \d+/ }),
-    ).toBeInTheDocument()
-    await expect(canvas.queryByRole('link', { name: /Buscan rival.*ya son/ })).toBeNull()
+      canvas.getByRole('link', { name: /Faltan 2 jugadores.*El Galpón/ }),
+    ).toHaveAttribute('href', '/rival/aviso/s1')
+    await expect(canvas.getByRole('link', { name: /Falta arquero.*Open Door/ })).toHaveAttribute(
+      'href',
+      '/open-door/se-busca/c1',
+    )
+    await expect(canvas.getByRole('link', { name: 'Arquero' })).toHaveAttribute(
+      'href',
+      '/rival?rol=arquero',
+    )
   },
 }
 
-/** Sin sesión, "Armar partido" abre el ingreso de RIVAL (no manda a /ingresar). */
+/** Sin sesión, "+ Armar" abre el modal de ingreso de RIVAL. */
 export const SinSesion: Story = {
   args: { alert: { ...meta.args.alert, signedIn: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.queryByRole('link', { name: 'Armar partido' })).toBeNull()
-    await userEvent.click(canvas.getByRole('button', { name: 'Armar partido' }))
+    await userEvent.click(canvas.getByRole('button', { name: '+ Armar' }))
     const dialog = await screen.findByRole('dialog')
     await expect(dialog.querySelector('input[name="next"]')).toHaveValue('/rival/armar')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  },
-}
-
-export const ConVerMas: Story = {
-  args: { nextHref: '/rival?despues=2026-03-18T22%3A30%3A00.000Z_d' },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByRole('link', { name: 'Ver más partidos' })).toHaveAttribute(
-      'href',
-      '/rival?despues=2026-03-18T22%3A30%3A00.000Z_d',
-    )
   },
 }
 
@@ -184,7 +152,7 @@ export const FiltradoPorComplejo: Story = {
       'aria-current',
       'page',
     )
-    await expect(canvas.queryByText('Faltan 3')).toBeNull()
+    await expect(canvas.queryByText('Faltan 2 jugadores')).toBeNull()
   },
 }
 
@@ -193,32 +161,24 @@ export const Vacio: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(
-      canvas.getByRole('heading', { name: 'Todavía no hay partidos publicados.' }),
+      canvas.getByRole('heading', { name: 'Todavía no hay partidos abiertos.' }),
     ).toBeInTheDocument()
-    await expect(canvas.getByText(/Mientras tanto, armá el tuyo/)).toBeInTheDocument()
-    // Un solo camino para armar: el botón de arriba. La intención se elige adentro.
-    await expect(canvas.getAllByRole('link', { name: 'Armar partido' })).toHaveLength(1)
-    await expect(canvas.queryByRole('link', { name: 'Busco rival' })).toBeNull()
+    await expect(canvas.getByRole('link', { name: 'Avisame cuando haya' })).toHaveAttribute(
+      'href',
+      '#avisame',
+    )
+    await expect(canvas.getByRole('link', { name: 'Armar partido' })).toHaveAttribute(
+      'href',
+      '/rival/armar',
+    )
   },
 }
 
-export const VacioConAviso: Story = {
-  args: { items: [], tenants: [] },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await expect(canvas.getByLabelText('Avisame de partidos en')).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Avisarme por mail' })).toBeEnabled()
-  },
-}
-
-/** Complejo elegido sin partidos: en vez de un callejón, el aviso con ese complejo ya elegido. */
 export const FiltradoSinPartidos: Story = {
   args: { items: [], selectedTenantId: 't2' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(
-      canvas.getByText('Este complejo no tiene partidos publicados por ahora.'),
-    ).toBeInTheDocument()
+    await expect(canvas.getByText('No hay avisos con ese filtro por ahora.')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Avisame de partidos en' })).toHaveTextContent(
       'Open Door',
     )

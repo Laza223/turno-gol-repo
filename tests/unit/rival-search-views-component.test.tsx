@@ -43,7 +43,6 @@ function view(over: Partial<SearchPublic>, whatsappHref: string | null = null) {
       now={NOW}
       whatsappHref={whatsappHref}
       nickname="Nico"
-      canBrowse
       gates={null}
       actions={{
         applyAction: action,
@@ -56,11 +55,13 @@ function view(over: Partial<SearchPublic>, whatsappHref: string | null = null) {
 }
 
 describe('el aviso según quién lo mira', () => {
-  it('abierto: los dos puestos y la denuncia', () => {
+  it('abierto: los dos puestos en dock y denuncia en menú de opciones (sin competir con el dock)', () => {
     view({})
     expect(screen.getByRole('heading', { name: 'Faltan 1 jugador y 1 arquero' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Ir de jugador' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'Ir de arquero' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Denunciar aviso' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
     expect(screen.getByRole('button', { name: 'Denunciar aviso' })).toBeVisible()
   })
 

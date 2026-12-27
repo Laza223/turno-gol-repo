@@ -25,11 +25,7 @@ export function rivalScreenMode(pathname: string): 'full' | 'bare' | null {
   ) {
     return 'bare'
   }
-  if (
-    ['/rival/avisos', '/rival/equipos', '/rival/club', '/rival/perfil'].some((p) =>
-      under(pathname, p),
-    )
-  ) {
+  if (['/rival/equipos', '/rival/club', '/rival/perfil'].some((p) => under(pathname, p))) {
     return 'full'
   }
   return null

@@ -24,7 +24,6 @@ function view(selectedTenantId: string) {
       items={[]}
       tenants={tenants}
       selectedTenantId={selectedTenantId}
-      nextHref={null}
       now={new Date('2026-03-14T18:30:00Z')}
       alert={{
         alertTenants: tenants,

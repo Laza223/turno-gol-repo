@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { absoluteUrl } from '@/lib/seo/metadata'
+import { captureException } from '@/lib/sentry'
 import { buildWhatsappUrl, toWhatsappDigits } from '@/lib/whatsapp'
 import { insertAuditLog } from '@/shared/db/audit'
 import { getDb, withPlayerContext, withTenantContext, type DbTx } from '@/shared/db/client'
@@ -9,6 +10,7 @@ import { requesterMessage } from './match-call-display'
 import { mapMatchCallDbError, MatchCallError } from './match-call.errors'
 import type { PublishMatchCallInput } from './match-call.schema'
 import type {
+  GlobalMatchCallFeedItem,
   MatchCallDetail,
   MatchCallFeedItem,
   MatchCallKind,
@@ -262,6 +264,54 @@ export async function listMatchCallFeed(
     startsAt: toDate(r.starts_at),
     format: Number(r.format),
   }))
+}
+
+/**
+ * Feed global de avisos publicados por complejos activos para el tablón único `/rival`
+ * (IA-RIVAL.md §3.3). Usa `match_call_feed` dentro del contexto del jugador cuando hay sesión,
+ * respetando `rival_blocked_pair`, ocultando turnos propios y deduplicando contra `rival_matchdays`.
+ */
+export async function listGlobalMatchCallFeed({
+  tenantIds,
+  playerId = null,
+  limit = 60,
+}: {
+  tenantIds: readonly string[]
+  playerId?: string | null
+  limit?: number
+}): Promise<GlobalMatchCallFeedItem[]> {
+  const ids = [...new Set(tenantIds.filter((id) => isUuid(id)))]
+  if (ids.length === 0) return []
+  const list = sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  )
+  try {
+    const rows = await asViewer(playerId, (tx) =>
+      rowsOf(
+        tx,
+        sql`SELECT t.id::text AS tenant_id, t.name AS tenant_name, t.slug AS tenant_slug,
+                   f.id, f.starts_at, f.format, f.kind, f.players_wanted
+            FROM tenants t
+            CROSS JOIN LATERAL match_call_feed(t.id, 15) f
+            WHERE t.id = ANY(ARRAY[${list}]::uuid[])
+            ORDER BY f.starts_at ASC, f.id ASC
+            LIMIT ${limit}::int`,
+      ),
+    )
+    return rows.map((r) => ({
+      id: String(r.id),
+      tenantId: String(r.tenant_id),
+      tenantName: String(r.tenant_name),
+      tenantSlug: String(r.tenant_slug),
+      ...needOf(r),
+      startsAt: toDate(r.starts_at),
+      format: Number(r.format),
+    }))
+  } catch (err) {
+    captureException(err, { tags: { module: 'match-calls', step: 'global-feed' } })
+    return []
+  }
 }
 
 export async function joinMatchCall(playerId: string, callId: string): Promise<void> {

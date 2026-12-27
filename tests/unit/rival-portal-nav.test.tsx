@@ -26,8 +26,14 @@ const PLAYER = {
   email: 'tomas@test.com',
 }
 
-/** El marco completo del portal (encabezado, contenido y barra). `rivalV2: undefined` = como antes. */
-function portal(pathname: string, rivalV2?: boolean, session: typeof PLAYER | null = PLAYER) {
+/** El marco completo del portal (encabezado, contenido y barra). */
+function portal(
+  pathname: string,
+  {
+    rivalEnabled = true,
+    session = PLAYER,
+  }: { rivalEnabled?: boolean; session?: typeof PLAYER | null } = {},
+) {
   nav.pathname = pathname
   return render(
     <PortalSessionProvider
@@ -35,8 +41,7 @@ function portal(pathname: string, rivalV2?: boolean, session: typeof PLAYER | nu
         session,
         favoriteTenantIds: new Set(),
         staffPanelPath: null,
-        rivalEnabled: true,
-        ...(rivalV2 === undefined ? {} : { rivalV2 }),
+        rivalEnabled,
       }}
     >
       <PortalFrame
@@ -54,120 +59,92 @@ const links = (el: HTMLElement) => [...el.querySelectorAll('a')].map((a) => a.te
 const active = (el: HTMLElement) =>
   [...el.querySelectorAll('a[aria-current="page"]')].map((a) => a.textContent)
 
-describe('fuera de la lista de RIVAL el portal no cambia', () => {
-  it.each(['/', '/explorar', '/mis-reservas', '/rival/fijos/x', '/rival/perfil'])(
-    '%s: sin selector, sin estilo nuevo y con las pestañas de siempre',
-    (pathname) => {
-      const { container } = portal(pathname, false)
-      expect(container.querySelector('[data-rival-screen], [data-rival]')).toBeNull()
-      expect(screen.queryByRole('navigation', { name: 'Canchas' })).toBeNull()
-      expect(links(bar()!)).toEqual(['Canchas', 'Rival', 'Reservas', 'Cuenta'])
-      expect(screen.queryByRole('link', { name: 'Hoy' })).toBeNull()
-      expect(screen.queryByRole('link', { name: 'Equipos' })).toBeNull()
-    },
-  )
-
-  it.each(['/rival/armar', '/rival/p/ABCDEFGHJKMN', '/rival/aviso/x'])(
-    '%s: tiene su propio pie, así que tampoco lleva la barra',
-    (pathname) => {
-      const { container } = portal(pathname, false)
-      expect(bar()).toBeNull()
-      expect(container.querySelector('[data-rival-screen="bare"]')).not.toBeNull()
-    },
-  )
-
-  it('el HTML es el mismo que sin el campo (lo que ve cualquiera antes de hidratar)', () => {
-    // `data-just-activated` es la animación de la pestaña recién tocada: depende del render anterior.
-    const html = (rivalV2?: boolean) => {
-      const out = portal('/explorar', rivalV2).container.innerHTML
-      cleanup()
-      return out.replaceAll(' data-just-activated=""', '')
-    }
-    expect(html(false)).toBe(html())
-  })
-})
-
-describe('en la lista de RIVAL', () => {
+describe('navegación única de 4 pestañas (IA-RIVAL Fase 1)', () => {
   it.each([
+    ['/hoy', 'Hoy'],
     ['/rival/hoy', 'Hoy'],
-    ['/rival', 'Hoy'],
-    ['/rival/tablon', 'Hoy'],
+    ['/mis-reservas', 'Hoy'],
+    ['/reserva/abc/exito', 'Hoy'],
     ['/explorar', 'Canchas'],
     ['/', 'Canchas'],
-    ['/mis-reservas', 'Canchas'],
-    ['/rival/equipos', 'Equipos'],
-    ['/rival/fijos/abc', 'Equipos'],
+    ['/rival', 'Rival'],
+    ['/rival/reglas', 'Rival'],
+    ['/rival/tablon', 'Rival'],
     ['/configuracion', 'Perfil'],
+    ['/perfil', 'Perfil'],
     ['/rival/perfil', 'Perfil'],
-  ])('%s deja activa %s', (pathname, tab) => {
-    portal(pathname, true)
-    expect(links(bar()!)).toEqual(['Hoy', 'Canchas', 'Equipos', 'Perfil'])
+  ])('%s deja activa %s sin CanchasSwitch ni Equipos', (pathname, tab) => {
+    portal(pathname)
+    expect(screen.queryByRole('navigation', { name: 'Canchas' })).toBeNull()
+    expect(links(bar()!)).toEqual(['Hoy', 'Canchas', 'Rival', 'Perfil'])
     expect(active(bar()!)).toEqual([tab])
   })
 
-  it('Canchas suma el selector, en las dos pantallas y solo ahí', () => {
-    portal('/mis-reservas', true)
-    const sw = screen.getByRole('navigation', { name: 'Canchas' })
-    expect(links(sw)).toEqual(['Reservar cancha', 'Mis reservas'])
-    expect(active(sw)).toEqual(['Mis reservas'])
-    cleanup()
-    portal('/configuracion', true)
-    expect(screen.queryByRole('navigation', { name: 'Canchas' })).toBeNull()
+  it('con el flag rival apagado se oculta solo Rival y quedan Hoy, Canchas y Perfil', () => {
+    portal('/explorar', { rivalEnabled: false })
+    expect(links(bar()!)).toEqual(['Hoy', 'Canchas', 'Perfil'])
+    expect(active(bar()!)).toEqual(['Canchas'])
   })
 
-  it.each(['/rival/p/ABCDEFGHJKMN', '/rival/armar'])('en %s no hay barra ni relleno', (p) => {
-    const { container } = portal(p, true)
+  it.each([
+    '/rival/p/ABCDEFGHJKMN',
+    '/rival/armar',
+    '/rival/aviso/x',
+    '/rival/fijos/abc',
+    '/ingresar',
+    '/verify',
+    '/aceptar-terminos',
+    '/eliminar-cuenta',
+    '/club-norte/se-busca/abc',
+  ])('en %s (pantalla enfocada) no hay barra ni relleno', (p) => {
+    const { container } = portal(p)
     expect(bar()).toBeNull()
     const frame = container.firstElementChild as HTMLElement
-    expect(frame.getAttribute('data-rival-screen')).toBe('bare')
     expect(frame.className).not.toContain('pb-(--portal-tabbar-space)')
   })
 
-  it('el encabezado de la compu suma Hoy, Equipos y Perfil y marca solo uno', () => {
-    portal('/rival/hoy', true)
+  it('el encabezado de la compu muestra solo Hoy, Canchas y Rival y marca uno solo', () => {
+    portal('/hoy')
     const main = screen.getByRole('navigation', { name: 'Principal' })
-    expect(links(main)).toEqual([
-      'Hoy',
-      'Buscar canchas',
-      'Equipos',
-      'Rival',
-      'Mis reservas',
-      'Perfil',
-    ])
+    expect(links(main)).toEqual(['Hoy', 'Canchas', 'Rival'])
     expect(active(main)).toEqual(['Hoy'])
     cleanup()
-    portal('/rival/perfil', true)
-    expect(active(screen.getByRole('navigation', { name: 'Principal' }))).toEqual(['Perfil'])
+    portal('/rival')
+    expect(active(screen.getByRole('navigation', { name: 'Principal' }))).toEqual(['Rival'])
+    cleanup()
+    portal('/configuracion')
+    expect(active(screen.getByRole('navigation', { name: 'Principal' }))).toEqual([])
   })
 
-  it('las pantallas completas son las de RIVAL; el tablón (8 símbolos) no', () => {
+  it('clasifica pantallas completas, bare y portal de vidrio', () => {
+    expect(rivalScreenMode('/hoy')).toBe('full')
     expect(rivalScreenMode('/rival/hoy')).toBe('full')
-    expect(rivalScreenMode('/rival/equipos')).toBe('full')
     expect(rivalScreenMode('/rival/perfil')).toBe('full')
-    expect(rivalScreenMode('/rival/fijos/1')).toBe('full')
+    expect(rivalScreenMode('/rival/fijos/1')).toBe('bare')
     expect(rivalScreenMode('/rival/p/ABCDEFGHJKMN')).toBe('bare')
+    expect(rivalScreenMode('/rival/armar')).toBe('bare')
+    expect(rivalScreenMode('/rival/aviso/1')).toBe('bare')
     expect(rivalScreenMode('/rival/p/ABCDEFGH')).toBeNull()
-    expect(rivalScreenMode('/rival/tablon')).toBeNull()
+    expect(rivalScreenMode('/rival')).toBeNull()
     expect(rivalScreenMode('/explorar')).toBeNull()
   })
 })
 
-describe('el logo del celu en RIVAL, dentro o fuera de la lista', () => {
+describe('el logo del celu en RIVAL', () => {
   const head = (c: HTMLElement) => c.firstElementChild!.getAttribute('data-rival-head')
 
-  it.each([true, false])('un solo logo (rivalV2: %s)', (rivalV2) => {
-    // La pantalla trae el suyo: el encabezado del portal no va (globals.css).
-    for (const p of ['/rival/aviso/1', '/rival/hoy', '/rival/p/ABCDEFGHJKMN']) {
-      expect(head(portal(p, rivalV2).container)).toBe('own')
+  it('muestra un solo logo y el swap lleva siempre a /rival', () => {
+    for (const p of ['/rival/aviso/1', '/hoy', '/rival/p/ABCDEFGHJKMN', '/rival/fijos/1']) {
+      expect(head(portal(p).container)).toBe('own')
       cleanup()
     }
     for (const p of ['/rival', '/rival/reglas', '/rival/p/ABCDEFGH']) {
-      expect(head(portal(p, rivalV2).container)).toBe('swap')
+      expect(head(portal(p).container)).toBe('swap')
       const logo = screen.getByRole('link', { name: 'RIVAL, inicio' })
-      expect(logo.getAttribute('href')).toBe(rivalV2 ? '/rival/hoy' : '/rival')
+      expect(logo.getAttribute('href')).toBe('/rival')
       cleanup()
     }
-    expect(head(portal('/explorar', rivalV2).container)).toBeNull()
+    expect(head(portal('/explorar').container)).toBeNull()
     expect(screen.queryByRole('link', { name: 'RIVAL, inicio' })).toBeNull()
   })
 })

@@ -5,7 +5,11 @@ import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getMyClubOrNone } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getArmarOptions } from '@/modules/rival/matchday.service'
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import {
+  canCreateAnyMatchday,
+  isMatchdayEnabled,
+  isRivalClubEnabled,
+} from '@/modules/rival/rival.flags'
 import { rivalLastStartDay } from '@/modules/rival/rival-window'
 import { artNowParts } from '@/shared/dates/art'
 import { createClubMatchAction } from '../club-match-actions'
@@ -44,10 +48,11 @@ export default async function ArmarPage(props: { searchParams: Promise<ArmarSear
   await requireAcceptedTerms(user.playerId, back)
 
   const canCreateAny = canCreateAnyMatchday(user.email)
+  const clubOn = await isRivalClubEnabled()
   const [options, card, mine] = await Promise.all([
     getArmarOptions(user.playerId, canCreateAny, reserva ?? null),
     getRivalCard(user.playerId),
-    canCreateAny ? getMyClubOrNone(user.playerId) : Promise.resolve(null),
+    canCreateAny && clubOn ? getMyClubOrNone(user.playerId) : Promise.resolve(null),
   ])
   // Partido de Mi Club: lo arma el capitán o el subcapitán de un club oficial con 5 o más, y
   // solo quien está en la lista de emails. La base lo vuelve a controlar.

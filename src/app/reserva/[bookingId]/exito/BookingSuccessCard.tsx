@@ -120,7 +120,7 @@ export function BookingSuccessCard({
               {rivalEnabled && isInRivalStartWindow(booking.startsOn) && (
                 <>
                   <Link
-                    href={`/rival/nuevo?reserva=${bookingId}`}
+                    href={`/rival/armar?reserva=${bookingId}`}
                     aria-describedby="rival-hint"
                     className={RESULT_ALT}
                   >

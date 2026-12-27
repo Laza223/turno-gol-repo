@@ -18,35 +18,29 @@ export type PortalSessionContextValue = {
   rivalEnabled: boolean
   /** El jugador ya aceptó la bienvenida de RIVAL (versión vigente): el nav lo manda directo al tablón. */
   rivalWelcomed: boolean
-  /** Jugador en la lista de RIVAL: ve Hoy y la barra de 4 pestañas. `false` para todos los demás. */
-  rivalV2: boolean
-  /** De un club sin estar en la lista (con el modelo nuevo prendido): "Mi Club" en la barra. */
-  rivalClub: boolean
 }
 
 /** Semilla del provider (Storybook, tests, layout del jugador): los campos de RIVAL caen en `false`. */
 export type PortalSessionSeed = Omit<
   PortalSessionContextValue,
-  'rivalEnabled' | 'rivalWelcomed' | 'rivalV2' | 'rivalClub'
+  'rivalEnabled' | 'rivalWelcomed'
 > & {
   rivalEnabled?: boolean
   rivalWelcomed?: boolean
-  rivalV2?: boolean
-  rivalClub?: boolean
 }
 
 const EMPTY_FAVORITES: ReadonlySet<string> = new Set()
 
-// Default sin provider (p. ej. componentes fuera del portal): anónimo estable.
-const PortalSessionContext = createContext<PortalSessionContextValue>({
+const ANON_VALUE: PortalSessionContextValue = {
   session: null,
   favoriteTenantIds: EMPTY_FAVORITES,
   staffPanelPath: null,
   rivalEnabled: false,
   rivalWelcomed: false,
-  rivalV2: false,
-  rivalClub: false,
-})
+}
+
+// Default sin provider (p. ej. componentes fuera del portal): anónimo estable.
+const PortalSessionContext = createContext<PortalSessionContextValue>(ANON_VALUE)
 
 type SessionPayload = {
   data?: {
@@ -55,8 +49,6 @@ type SessionPayload = {
     staffPanelPath?: string | null
     rivalEnabled?: boolean
     rivalWelcomed?: boolean
-    rivalV2?: boolean
-    rivalClub?: boolean
   }
 }
 
@@ -83,26 +75,16 @@ export function PortalSessionProvider({
         ...initialValue,
         rivalEnabled: initialValue.rivalEnabled ?? false,
         rivalWelcomed: initialValue.rivalWelcomed ?? false,
-        rivalV2: initialValue.rivalV2 ?? false,
-        rivalClub: initialValue.rivalClub ?? false,
       }) ??
-      cachedSessionValue ?? {
-        session: null,
-        favoriteTenantIds: EMPTY_FAVORITES,
-        staffPanelPath: null,
-        rivalEnabled: false,
-        rivalWelcomed: false,
-        rivalV2: false,
-        rivalClub: false,
-      }
+      cachedSessionValue ??
+      ANON_VALUE
     )
   })
 
   useEffect(() => {
     if (initialValue) {
-      // Quien está en la lista pasa de sus pantallas a las públicas sin que la barra parpadee a la
-      // de siempre mientras vuelve el fetch. Para el resto no cambia nada.
-      if (initialValue.rivalV2 || initialValue.rivalClub) cachedSessionValue = value
+      // Quien navega de rutas de jugador a públicas mantiene la barra sin parpadeo mientras hidrata.
+      if (initialValue.session) cachedSessionValue = value
       return
     }
     let active = true
@@ -110,31 +92,20 @@ export function PortalSessionProvider({
       .then(async (res) => {
         if (!res.ok) {
           if (active) {
-            const fallback = {
-              session: null,
-              favoriteTenantIds: EMPTY_FAVORITES,
-              staffPanelPath: null,
-              rivalEnabled: false,
-              rivalWelcomed: false,
-              rivalV2: false,
-              rivalClub: false,
-            }
-            cachedSessionValue = fallback
-            setValue(fallback)
+            cachedSessionValue = ANON_VALUE
+            setValue(ANON_VALUE)
           }
           return
         }
         const json = (await res.json()) as SessionPayload
         if (!active) return
 
-        const newValue = {
+        const newValue: PortalSessionContextValue = {
           session: json.data?.session ?? null,
           favoriteTenantIds: new Set(json.data?.favoriteTenantIds ?? []),
           staffPanelPath: json.data?.staffPanelPath ?? null,
           rivalEnabled: json.data?.rivalEnabled === true,
           rivalWelcomed: json.data?.rivalWelcomed === true,
-          rivalV2: json.data?.rivalV2 === true,
-          rivalClub: json.data?.rivalClub === true,
         }
         cachedSessionValue = newValue
         setValue(newValue)
@@ -142,17 +113,8 @@ export function PortalSessionProvider({
       .catch(() => {
         // Anónimo por defecto: el portal funciona igual sin sesión.
         if (active) {
-          const fallback = {
-            session: null,
-            favoriteTenantIds: EMPTY_FAVORITES,
-            staffPanelPath: null,
-            rivalEnabled: false,
-            rivalWelcomed: false,
-            rivalV2: false,
-            rivalClub: false,
-          }
-          cachedSessionValue = fallback
-          setValue(fallback)
+          cachedSessionValue = ANON_VALUE
+          setValue(ANON_VALUE)
         }
       })
     return () => {

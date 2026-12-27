@@ -83,13 +83,12 @@ vi.mock('@/modules/tenants/public.service', () => ({
 
 import ConfiguracionPage from '@/app/(player)/configuracion/page'
 import { updateProfileAction } from '@/app/(player)/configuracion/actions'
+import HoyPage from '@/app/(player)/hoy/page'
 import MisReservasPage from '@/app/(player)/mis-reservas/page'
 import { joinMatchAction } from '@/app/(player)/rival/actions'
 import ArmarPage from '@/app/(player)/rival/armar/page'
 import CanchaPage from '@/app/(player)/rival/cancha/[code]/page'
 import { joinMatchdayAction } from '@/app/(player)/rival/matchday-actions'
-import MisPartidosPage from '@/app/(player)/rival/mis-partidos/page'
-import NuevoPartidoPage from '@/app/(player)/rival/nuevo/page'
 import RivalMatchPage from '@/app/(player)/rival/p/[code]/page'
 import RivalPage from '@/app/(player)/rival/page'
 import RivalBoardMatchPage from '@/app/(player)/rival/partido/[id]/page'
@@ -130,10 +129,9 @@ beforeEach(() => {
 describe('páginas de jugador sin términos aceptados', () => {
   it.each([
     ['/configuracion', () => ConfiguracionPage()],
+    ['/hoy', () => HoyPage()],
     ['/rival', () => RivalPage({ searchParams: Promise.resolve({}) })],
     ['/rival/armar', () => ArmarPage({ searchParams: Promise.resolve({}) })],
-    ['/rival/nuevo', () => NuevoPartidoPage({ searchParams: Promise.resolve({}) })],
-    ['/rival/mis-partidos', () => MisPartidosPage()],
     [
       '/rival/p/ABCDEFGHJK',
       () =>

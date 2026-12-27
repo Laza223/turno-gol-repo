@@ -34,7 +34,6 @@ import type {
 import { ProfileSheet } from '../cancha/[code]/matchday/ProfileSheet'
 import { SearchRows } from '../search/SearchRows'
 import { NicknameSheet } from '../stadium/NicknameSheet'
-import { ProfileAvatar } from '../stadium/ProfileAvatar'
 import { RivalLogo } from '../stadium/RivalLogo'
 import { VenueRequestSheet } from './VenueRequestSheet'
 
@@ -77,7 +76,14 @@ export function HoyView(props: Props) {
     <main className="rs-screen">
       <header className="rs-top">
         <RivalLogo />
-        <ProfileAvatar name={props.myName} />
+        <div className="flex items-center gap-2">
+          <Link href="/mis-reservas" className="rs-ghost">
+            Reservas
+          </Link>
+          <Link href="/rival/armar" className="rs-ghost rs-ghost--green">
+            + Armar
+          </Link>
+        </div>
       </header>
       <h1 className="sr-only">Hoy</h1>
 

@@ -69,7 +69,7 @@ export function ArmarHeader({
   return (
     <header className="ra-head">
       <div className="ra-head-left">
-        <BackLink {...(booking ? { href: '/mis-reservas' } : {})} />
+        <BackLink {...(booking ? { href: '/hoy' } : {})} />
         <h1 className="ra-title">Armar partido</h1>
       </div>
       {showList ? (

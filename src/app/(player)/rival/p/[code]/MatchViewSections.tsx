@@ -189,20 +189,18 @@ export function EndedLinks({
   ended,
   signedIn,
   isOrganizer,
-  matchId,
   repeatDay,
 }: {
   ended: boolean
   signedIn: boolean
   isOrganizer: boolean
-  matchId: string
   repeatDay: string
 }) {
   if (!ended) return null
   return (
     <>
       {signedIn && isOrganizer && (
-        <Link href={`/rival/nuevo?desde=${matchId}`} className={RIVAL_ACTION}>
+        <Link href="/rival/armar" className={RIVAL_ACTION}>
           <PlusIcon className="size-4" aria-hidden />
           Armar el del {repeatDay} que viene
         </Link>

@@ -159,7 +159,7 @@ export const SinSesion: Story = {
     await expect(canvas.queryByRole('link', { name: 'Armar partido' })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: 'Armar partido' }))
     const dialog = await screen.findByRole('dialog')
-    await expect(dialog.querySelector('input[name="next"]')).toHaveValue('/rival/nuevo')
+    await expect(dialog.querySelector('input[name="next"]')).toHaveValue('/rival/armar')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   },

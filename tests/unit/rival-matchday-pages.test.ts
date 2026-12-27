@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   isRivalEnabled: vi.fn(async () => true),
   isMatchdayEnabled: vi.fn(async () => true),
+  isRivalClubEnabled: vi.fn(async () => false),
   canCreateAnyMatchday: vi.fn((_email: string | null) => false),
   extractAuthUser: vi.fn(async (): Promise<unknown> => null),
   getArmarOptions: vi.fn(),
@@ -26,6 +27,9 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
     throw new Error('NOT_FOUND')
   }),
+  permanentRedirect: vi.fn((url: string) => {
+    throw new Error(`REDIRECT:${url}`)
+  }),
   redirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`)
   }),
@@ -38,6 +42,7 @@ vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: mocks.extrac
 vi.mock('@/modules/rival/rival.flags', () => ({
   isRivalEnabled: mocks.isRivalEnabled,
   isMatchdayEnabled: mocks.isMatchdayEnabled,
+  isRivalClubEnabled: mocks.isRivalClubEnabled,
   canCreateAnyMatchday: mocks.canCreateAnyMatchday,
 }))
 vi.mock('@/modules/rival/fijo.service', () => ({ getRivalCard: vi.fn(async () => null) }))
@@ -156,47 +161,15 @@ describe('/rival/nuevo', () => {
   const nuevo = (q: Record<string, string>) =>
     NuevoPartidoPage({ searchParams: Promise.resolve(q) })
 
-  it('quien puede armar va a /rival/armar, con la reserva', async () => {
-    mocks.canCreateAnyMatchday.mockReturnValue(true)
+  it('redirige siempre a /rival/armar conservando ?reserva= y descartando params v1', async () => {
+    await expect(nuevo({})).rejects.toThrow('REDIRECT:/rival/armar')
     await expect(nuevo({ reserva: 'r-1' })).rejects.toThrow('REDIRECT:/rival/armar?reserva=r-1')
+    await expect(nuevo({ desde: 'm-1' })).rejects.toThrow('REDIRECT:/rival/armar')
   })
 
-  it('miembro de un Fijo fuera de la lista se queda en v1 (con el link a su Fijo)', async () => {
-    mocks.listMyFijos.mockResolvedValue([{ id: 'f-1' }])
-    // `getRivalWelcomeState` null → notFound: llegó a v1 sin redirigir.
+  it('con el flag global apagado devuelve 404', async () => {
+    mocks.isRivalEnabled.mockResolvedValue(false)
     await expect(nuevo({})).rejects.toThrow('NOT_FOUND')
-    expect(mocks.getRivalWelcomeState).toHaveBeenCalled()
-  })
-
-  it('el link "Armar la fecha de tu Fijo" sale solo para el miembro de un Fijo', async () => {
-    // Bienvenida completa: la página dibuja v1 (el form es un Server Component aparte, no se corre).
-    mocks.getRivalWelcomeState.mockResolvedValue({
-      welcomed: true,
-      firstName: 'Nico',
-      lastName: 'Pérez',
-      position: 'any',
-      zone: 'Centro',
-    })
-    const hasFijoLink = (node: unknown): boolean => {
-      if (Array.isArray(node)) return node.some(hasFijoLink)
-      if (!node || typeof node !== 'object') return false
-      const props = (node as { props?: { href?: unknown; children?: unknown } }).props
-      if (!props) return false
-      return props.href === '/rival/armar' || hasFijoLink(props.children)
-    }
-    mocks.listMyFijos.mockResolvedValue([{ id: 'f-1' }])
-    expect(hasFijoLink(await nuevo({}))).toBe(true)
-    mocks.listMyFijos.mockResolvedValue([])
-    expect(hasFijoLink(await nuevo({}))).toBe(false)
-  })
-
-  it('con la lista vacía, o repitiendo un partido de v1, se queda en v1', async () => {
-    mocks.canCreateAnyMatchday.mockReturnValue(true)
-    await expect(nuevo({ desde: 'm-1' })).rejects.toThrow('NOT_FOUND')
-    expect(mocks.getRivalWelcomeState).toHaveBeenCalled()
-    mocks.isMatchdayEnabled.mockResolvedValue(false)
-    await expect(nuevo({})).rejects.toThrow('NOT_FOUND')
-    expect(mocks.listMyFijos).not.toHaveBeenCalled()
   })
 })
 

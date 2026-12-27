@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { CalendarBlankIcon, CaretDownIcon, GearIcon, SignOutIcon } from '@phosphor-icons/react/ssr'
+import { CaretDownIcon, HouseIcon, SignOutIcon, UserIcon } from '@phosphor-icons/react/ssr'
 import ThemeToggle from '@/components/theme/ThemeToggle'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { initials } from '@/lib/format'
@@ -99,16 +99,16 @@ export function AccountMenu({ firstName, lastName, email, avatarUrl, signOutActi
           </div>
         </div>
 
-        <Link href="/mis-reservas" className={itemClass}>
-          <CalendarBlankIcon className={iconClass} aria-hidden />
+        <Link href="/hoy" className={itemClass}>
+          <HouseIcon className={iconClass} aria-hidden />
           <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
-            Mis reservas
+            Hoy
           </span>
         </Link>
         <Link href="/configuracion" className={itemClass}>
-          <GearIcon className={iconClass} aria-hidden />
+          <UserIcon className={iconClass} aria-hidden />
           <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
-            Cuenta
+            Perfil
           </span>
         </Link>
 

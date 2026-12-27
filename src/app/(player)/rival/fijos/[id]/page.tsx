@@ -2,7 +2,6 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
-import { canSeeClub, getMyClubOrNone } from '@/modules/rival/club.service'
 import { fijoStatusLine } from '@/modules/rival/fijo-display'
 import { getFijoPage, getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
@@ -37,11 +36,10 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
   if (!user || user.type !== 'player') redirect(`/ingresar?next=${encodeURIComponent(back)}`)
   await requireAcceptedTerms(user.playerId, back)
 
-  const [data, card, fijos, clubState] = await Promise.all([
+  const [data, card, fijos] = await Promise.all([
     getFijoPage(user.playerId, id),
     getRivalCard(user.playerId),
     listFijos(user.playerId),
-    getMyClubOrNone(user.playerId),
   ])
   if (!data) notFound()
 
@@ -53,15 +51,8 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
         data={data}
         now={now}
         next={listed ? fijoStatusLine(listed, now) : null}
-        // Quien ve Mi Club vuelve a la lista con el switch. Si no, con un solo Fijo, Mis Fijos
-        // vuelve a abrir este: la flecha sale a RIVAL.
-        backHref={
-          canSeeClub(user.email, clubState)
-            ? '/rival/equipos?ver=fijos'
-            : fijos.length > 1
-              ? '/rival/equipos'
-              : '/rival'
-        }
+        // Determinístico: siempre vuelve a Hoy (IA-RIVAL §2.4).
+        backHref="/hoy"
         renameAction={renameFijoAction}
         setSlotAction={setFijoSlotAction}
         setAdminAction={setFijoAdminAction}

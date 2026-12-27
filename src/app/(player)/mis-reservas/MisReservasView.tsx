@@ -480,7 +480,7 @@ function BookingCard({
           <Link
             transitionTypes={['nav-forward']}
             href={
-              b.rival_match_code ? `/rival/p/${b.rival_match_code}` : `/rival/nuevo?reserva=${b.id}`
+              b.rival_match_code ? `/rival/p/${b.rival_match_code}` : `/rival/armar?reserva=${b.id}`
             }
             aria-describedby={`${rivalHintId} ${describedBy}`}
             data-ghost

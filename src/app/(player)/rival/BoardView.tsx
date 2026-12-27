@@ -24,7 +24,6 @@ import { RIVAL_ACTION, RIVAL_GHOST } from './rival-classes'
 import type { SendRivalMagicLink, StartGoogleLoginFromRival } from './p/[code]/login-actions'
 import { RivalEntryGate } from './RivalEntryGate'
 import { RivalScreen } from './RivalScreen'
-import { RivalTabs } from './RivalTabs'
 import './board.css'
 
 const rise = (i: number) => ({ '--i': Math.min(i, 10) }) as CSSProperties
@@ -271,9 +270,8 @@ export function BoardView({
     ],
     now,
   )
-  // Un solo botón para armar (decisión del 2026-11-29): qué necesitás lo pregunta el paso 1 del form.
-  // Sin sesión abre el ingreso de RIVAL, que vuelve a `/rival/nuevo`.
-  const arm = { label: 'Armar partido', next: '/rival/nuevo' }
+  // Un solo botón para armar: lleva siempre al creador único `/rival/armar`.
+  const arm = { label: 'Armar partido', next: '/rival/armar' }
   const armClass = cn(RIVAL_ACTION, 'md:w-auto')
   return (
     <RivalScreen>
@@ -281,8 +279,6 @@ export function BoardView({
         <p className="pa-eyebrow max-md:hidden">RIVAL powered by TurnoGol</p>
         <h1 className="rv-h1">Partidos</h1>
       </header>
-      {/* Las pestañas van bajo el título, en el mismo lugar que en Mis partidos. */}
-      <RivalTabs current="tablon" />
 
       <div className="grid md:flex rv-rise" style={rise(1)}>
         {alert.signedIn ? (

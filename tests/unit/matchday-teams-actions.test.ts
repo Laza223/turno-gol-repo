@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // limit y el service. Contra la base las mide `rival-teams-app-role.test.ts`.
 
 const h = vi.hoisted(() => ({
+  flag: vi.fn(async () => true),
   user: vi.fn(),
   terms: vi.fn(),
   setProfile: vi.fn(),
@@ -14,7 +15,7 @@ const h = vi.hoisted(() => ({
   revalidate: vi.fn(),
 }))
 vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
-vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: vi.fn(async () => true) }))
+vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: h.flag }))
 vi.mock('@/modules/players/terms-gate', () => ({
   needsTermsAcceptance: vi.fn(async () => false),
   requireAcceptedTerms: h.terms,
@@ -69,7 +70,7 @@ class TermsRedirect extends Error {}
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.stubEnv('RIVAL_V2_ALLOWLIST', 'org@test.local')
+  h.flag.mockResolvedValue(true)
   h.terms.mockResolvedValue(undefined)
   h.setProfile.mockResolvedValue(undefined)
   h.skipProfile.mockResolvedValue(undefined)
@@ -80,9 +81,9 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-describe('guard: lista, sesión y términos', () => {
-  it('lista vacía: rechazan sin mirar la sesión, los términos ni la base', async () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
+describe('guard: flag global, sesión y términos', () => {
+  it('flag rival apagado: rechazan sin mirar la sesión, los términos ni la base', async () => {
+    h.flag.mockResolvedValue(false)
     session()
     for (const res of await Promise.all(calls())) expect(res).toMatchObject({ success: false })
     expect(h.user).not.toHaveBeenCalled()

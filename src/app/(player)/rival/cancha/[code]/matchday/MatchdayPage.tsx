@@ -15,7 +15,11 @@ import {
   getMatchdayTeams,
   getNicknameDefault,
 } from '@/modules/rival/matchday.service'
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import {
+  canCreateAnyMatchday,
+  isMatchdayEnabled,
+  isRivalClubEnabled,
+} from '@/modules/rival/rival.flags'
 import { listAcceptedApplicants } from '@/modules/rival/safety.service'
 import { RIVAL_INTENT_PARAM } from '@/shared/security/rival-intent'
 import {
@@ -148,6 +152,7 @@ export async function MatchdayPage({
   const match = await getMatchdayPublic(code, playerId)
   if (!match) return <MatchdayUnavailable fontClassName={font} />
   if (match.kind === 'club') {
+    if (!(await isRivalClubEnabled())) return <MatchdayUnavailable fontClassName={font} />
     return (
       <ClubMatchPage
         match={match}

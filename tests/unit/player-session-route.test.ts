@@ -6,12 +6,10 @@ const mocks = vi.hoisted(() => ({
   user: vi.fn(),
   withPlayerContext: vi.fn(),
   welcome: vi.fn(),
-  listMember: vi.fn<(email: string) => Promise<boolean>>(),
 }))
 
 vi.mock('@/modules/rival/rival.flags', () => ({
   isRivalEnabled: mocks.rival,
-  isRivalListMember: mocks.listMember,
 }))
 vi.mock('@/modules/rival/rival.service', () => ({ getRivalWelcomeState: mocks.welcome }))
 vi.mock('@/modules/players/portal-session', () => ({ getPortalSession: mocks.session }))
@@ -26,16 +24,17 @@ beforeEach(() => {
   mocks.session.mockResolvedValue(null)
   mocks.withPlayerContext.mockResolvedValue([])
   mocks.welcome.mockResolvedValue({ welcomed: true })
-  mocks.listMember.mockResolvedValue(true)
 })
 
 describe('GET /api/player/session — rivalEnabled', () => {
   it.each([true, false])('anónimo con el flag en %s: lo informa y no se cachea', async (flag) => {
     mocks.rival.mockResolvedValue(flag)
     const res = await GET()
-    const json = (await res.json()) as { data: { rivalEnabled: boolean; session: unknown } }
+    const json = (await res.json()) as { data: Record<string, unknown> }
     expect(json.data.rivalEnabled).toBe(flag)
     expect(json.data.session).toBeNull()
+    expect(json.data).not.toHaveProperty('rivalV2')
+    expect(json.data).not.toHaveProperty('rivalClub')
     expect(res.headers.get('Cache-Control')).toBe('private, no-store')
   })
 
@@ -83,26 +82,5 @@ describe('GET /api/player/session — rivalWelcomed', () => {
     mocks.session.mockResolvedValue({ playerId: 'p1' })
     mocks.welcome.mockRejectedValue(new Error('db'))
     expect(await call()).toBe(false)
-  })
-})
-
-describe('GET /api/player/session — rivalV2', () => {
-  type Body = { data: { rivalV2: boolean } }
-  const call = async () => ((await (await GET()).json()) as Body).data.rivalV2
-
-  it('solo con sesión de jugador, y según la lista por el email de la sesión', async () => {
-    mocks.session.mockResolvedValue({ playerId: 'p1' })
-    mocks.user.mockResolvedValue({ type: 'player', playerId: 'p1', email: 'a@test.com' })
-    expect(await call()).toBe(true)
-    expect(mocks.listMember).toHaveBeenCalledWith('a@test.com')
-    mocks.listMember.mockResolvedValue(false)
-    expect(await call()).toBe(false)
-  })
-
-  it('sin sesión o con sesión de complejo es false y ni consulta la lista', async () => {
-    expect(await call()).toBe(false)
-    mocks.user.mockResolvedValue({ type: 'staff', email: 'a@test.com' })
-    expect(await call()).toBe(false)
-    expect(mocks.listMember).not.toHaveBeenCalled()
   })
 })

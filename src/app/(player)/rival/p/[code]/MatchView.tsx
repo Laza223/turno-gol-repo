@@ -198,7 +198,6 @@ export function MatchView({
             ended={ended}
             signedIn={signedIn}
             isOrganizer={match.isOrganizer}
-            matchId={match.id}
             repeatDay={repeatDay}
           />
 

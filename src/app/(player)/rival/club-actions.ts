@@ -41,7 +41,7 @@ import {
   RIVAL_RATE_LIMITED_MESSAGE,
   rivalErrorMessage,
 } from '@/modules/rival/rival-copy'
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { canCreateAnyMatchday, isRivalClubEnabled } from '@/modules/rival/rival.flags'
 import { RivalError } from '@/modules/rival/rival.errors'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { enforce } from '@/shared/rate-limit'
@@ -63,7 +63,7 @@ async function guard(
   back: string,
   { allowSuspended = false } = {},
 ): Promise<{ playerId: string; email: string | null } | Failure> {
-  if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
+  if (!(await isRivalClubEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') return { success: false, error: RIVAL_NO_SESSION_MESSAGE }
   await requireAcceptedTerms(user.playerId, back)

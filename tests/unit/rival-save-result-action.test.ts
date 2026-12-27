@@ -3,9 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // "Guardar resultado": lista de RIVAL → sesión → términos → esquema → service. El módulo de flags
 // es el real; se mockean el flag global, la sesión, los términos, el tope y el service.
 
-const h = vi.hoisted(() => ({ user: vi.fn(), terms: vi.fn(), save: vi.fn() }))
+const h = vi.hoisted(() => ({
+  flag: vi.fn(async () => true),
+  user: vi.fn(),
+  terms: vi.fn(),
+  save: vi.fn(),
+}))
 vi.mock('@/modules/rival/suspension.service', () => ({ suspensionStop: async () => null }))
-vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: vi.fn(async () => true) }))
+vi.mock('@/shared/feature-flags', () => ({ isFeatureEnabled: h.flag }))
 vi.mock('@/modules/players/terms-gate', () => ({
   needsTermsAcceptance: vi.fn(async () => false),
   requireAcceptedTerms: h.terms,
@@ -45,7 +50,7 @@ const INPUT = {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.stubEnv('RIVAL_V2_ALLOWLIST', 'org@test.local')
+  h.flag.mockResolvedValue(true)
   h.user.mockResolvedValue({ type: 'player', id: 'u', playerId: 'p1', email: 'org@test.local' })
   h.terms.mockResolvedValue(undefined)
   h.save.mockResolvedValue({ outcome: 'saved' })
@@ -59,8 +64,8 @@ describe('saveResultAction', () => {
     expect(revalidatePath).toHaveBeenCalled()
   })
 
-  it('lista vacía: rechaza sin mirar la sesión, los términos ni la base', async () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
+  it('flag rival apagado: rechaza sin mirar la sesión, los términos ni la base', async () => {
+    h.flag.mockResolvedValue(false)
     expect(await saveResultAction(CODE, INPUT)).toMatchObject({ success: false })
     expect(h.user).not.toHaveBeenCalled()
     expect(h.terms).not.toHaveBeenCalled()

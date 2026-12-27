@@ -267,9 +267,25 @@ export function UnifiedPerfilView({
               // eslint-disable-next-line @next/next/no-img-element -- foto de perfil ya optimizada
               <img src={photoUrl} alt="" className="pf-avatar-img" />
             ) : (
-              <span className="pa-avatar" aria-hidden>
-                {initials(profile.firstName, profile.lastName)}
-              </span>
+              <svg
+                viewBox="0 0 72 72"
+                className="pf-avatar-img"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect width="72" height="72" rx="36" fill="var(--portal-inner)" />
+                <text
+                  x="36"
+                  y="38"
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="var(--portal-ink)"
+                  fontSize="24"
+                  fontWeight="700"
+                >
+                  {initials(profile.firstName, profile.lastName)}
+                </text>
+              </svg>
             )}
             <span className="pf-avatar-cam" aria-hidden>
               <CameraIcon className="size-3.5" />

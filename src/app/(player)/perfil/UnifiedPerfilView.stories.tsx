@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import { UnifiedPerfilView } from './UnifiedPerfilView'
 
 const meta = {
@@ -78,7 +78,7 @@ export const PrivacidadYBloqueados: Story = {
       within(canvasElement).getByRole('button', { name: 'Privacidad y cuenta' }),
     )
     const dialog = await screen.findByRole('dialog')
-    await expect(within(dialog).getByText('Personas bloqueadas')).toBeVisible()
+    await waitFor(() => expect(within(dialog).getByText('Personas bloqueadas')).toBeVisible())
     await expect(within(dialog).getByText('Rulo')).toBeVisible()
     await expect(within(dialog).getByRole('button', { name: 'Desbloquear' })).toBeVisible()
     await expect(within(dialog).getByRole('link', { name: 'Reglas de RIVAL' })).toHaveAttribute(
@@ -94,9 +94,11 @@ export const PrivacidadYBloqueados: Story = {
 
 export const EditarDatosUnificado: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Editar mis datos' }))
+    await userEvent.click(
+      within(canvasElement).getAllByRole('button', { name: 'Editar mis datos' })[0]!,
+    )
     const dialog = await screen.findByRole('dialog')
-    await expect(within(dialog).getByLabelText('Apodo en RIVAL')).toHaveValue('Tomi')
+    await waitFor(() => expect(within(dialog).getByLabelText('Apodo en RIVAL')).toHaveValue('Tomi'))
     await expect(within(dialog).getByRole('button', { name: 'Mediocampista' })).toHaveAttribute(
       'aria-pressed',
       'true',

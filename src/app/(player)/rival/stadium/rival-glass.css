@@ -15,7 +15,7 @@
     --rs-muted: var(--portal-soft, #94a3b8);
     --rs-pitch: var(--portal-green, #10b981);
     --rs-on-pitch: var(--portal-on-green, #ffffff);
-    --rs-gold: #f59e0b;
+    --rs-gold: var(--portal-warn, #b45309);
     --rs-bench: var(--portal-warn, #f59e0b);
     --rs-danger: var(--portal-bad, #f87171);
     --rs-danger-line: var(--portal-bad-line, rgb(248 113 113 / 0.35));

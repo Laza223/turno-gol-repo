@@ -60,15 +60,15 @@ describe('PortalFrame — barra inferior', () => {
     const nav = screen.getByRole('navigation', { name: 'Navegación del jugador' })
     expect(nav).toBeTruthy()
     const hrefs = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/explorar', '/mis-reservas', '/configuracion'])
+    expect(hrefs).toEqual(['/hoy', '/explorar', '/perfil'])
     expect(screen.getByRole('link', { name: 'Canchas' }).getAttribute('aria-current')).toBe('page')
   })
 
-  it('con RIVAL prendido la barra es Explorar · Rival · Reservas · Cuenta', () => {
+  it('con RIVAL prendido la barra es Hoy · Canchas · Rival · Perfil', () => {
     frame(null, null, true)
     const nav = screen.getByRole('navigation', { name: 'Navegación del jugador' })
     const hrefs = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/explorar', '/rival', '/mis-reservas', '/configuracion'])
+    expect(hrefs).toEqual(['/hoy', '/explorar', '/rival', '/perfil'])
   })
 
   it.each(['/rival', '/rival/tablon', '/rival/nuevo', '/rival/p/ABC123'])(

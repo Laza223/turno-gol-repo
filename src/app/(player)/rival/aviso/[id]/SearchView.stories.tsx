@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { SearchPublic } from '@/modules/rival/search.types'
 import { LOOK } from '../../club/club-fixtures'
 import { SearchView } from './SearchView'
@@ -136,7 +136,11 @@ export const BuscanRivalNoSoyCapitan: Story = {
 export const DenunciarElAviso: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Más opciones' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Denunciar aviso' }))
-    await expect(await screen.findByRole('button', { name: 'El partido no existe' })).toBeVisible()
+    const reportBtn = await screen.findByRole('button', { name: 'Denunciar aviso' })
+    await waitFor(() => expect(reportBtn).toBeVisible())
+    await userEvent.click(reportBtn)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'El partido no existe' })).toBeVisible(),
+    )
   },
 }

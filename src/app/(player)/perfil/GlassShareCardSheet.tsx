@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { DownloadSimpleIcon, ShareNetworkIcon } from '@phosphor-icons/react/ssr'
 import { downloadImage } from '@/app/(admin)/grilla/_components/story-share'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { GlassSheetContent } from '@/components/ui/glass-sheet'
 import { Sheet } from '@/components/ui/sheet'
 import { useShareImages } from '@/app/(player)/rival/stadium/use-share-images'
@@ -56,11 +57,7 @@ export function GlassShareCardSheet({
 
           {hasPhoto ? (
             <label className="pa-checkrow">
-              <input
-                type="checkbox"
-                checked={withPhoto}
-                onChange={(e) => setWithPhoto(e.target.checked)}
-              />
+              <Checkbox checked={withPhoto} onChange={(e) => setWithPhoto(e.target.checked)} />
               <span>Incluir mi foto en la imagen</span>
             </label>
           ) : null}

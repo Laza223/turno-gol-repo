@@ -115,7 +115,7 @@ export const ProximaConArmarElPartido: Story = {
     const canvas = within(canvasElement)
     const links = canvas.getAllByRole('link', { name: 'Armar partido' })
     await expect(links).toHaveLength(1)
-    await expect(links[0]).toHaveAttribute('href', '/rival/nuevo?reserva=b-1')
+    await expect(links[0]).toHaveAttribute('href', '/rival/armar?reserva=b-1')
   },
 }
 

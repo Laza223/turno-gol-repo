@@ -23,9 +23,9 @@ describe('PlayerBottomNav a11y', () => {
   })
 
   it('active link has aria-current="page", inactive do not', () => {
-    vi.mocked(usePathname).mockReturnValue('/mis-reservas')
+    vi.mocked(usePathname).mockReturnValue('/hoy')
     render(<PlayerBottomNav />)
-    const active = screen.getByRole('link', { name: /reservas/i })
+    const active = screen.getByRole('link', { name: /hoy/i })
     expect(active.getAttribute('aria-current')).toBe('page')
     const inactive = screen.getByRole('link', { name: /canchas/i })
     expect(inactive.getAttribute('aria-current')).toBeNull()
@@ -35,11 +35,11 @@ describe('PlayerBottomNav a11y', () => {
   // de la barra parada en su posición. La píldora es decorativa (aria-hidden): el lector ya tiene
   // aria-current. Es una sola para toda la barra, así que se desliza de una pestaña a otra.
   it.each([
-    ['/explorar', 'Canchas', 0],
-    ['/mis-reservas', 'Reservas', 1],
-    ['/configuracion', 'Cuenta', 2],
-    ['/perfil', 'Cuenta', 2],
-    ['/eliminar-cuenta', 'Cuenta', 2],
+    ['/hoy', 'Hoy', 0],
+    ['/mis-reservas', 'Hoy', 0],
+    ['/explorar', 'Canchas', 1],
+    ['/configuracion', 'Perfil', 2],
+    ['/perfil', 'Perfil', 2],
   ])('en %s solo %s queda activo y la píldora va a su lugar', (pathname, activo, indice) => {
     vi.mocked(usePathname).mockReturnValue(pathname)
     const { container } = render(<PlayerBottomNav />)

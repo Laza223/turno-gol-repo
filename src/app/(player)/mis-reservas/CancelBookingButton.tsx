@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import * as Sentry from '@sentry/nextjs'
 import { XCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
 import '@/components/world/portal-app.css'
 import { toast } from '@/hooks/use-toast'
@@ -223,8 +224,7 @@ export function CancelBookingButton({
         />
         {linkedMatchdayCode ? (
           <label className="pa-checkrow border-t border-portal-inner-line pt-3">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={alsoCancelMatch}
               onChange={(e) => setAlsoCancelMatch(e.target.checked)}
             />

@@ -109,7 +109,7 @@ export async function ClubMatchPage({
     getClubMatchRoster(playerId, code),
     getRivalCard(playerId),
   ])
-  if (!view) return <MatchdayUnavailable fontClassName={fontClassName} />
+  if (!view) return <MatchdayUnavailable />
   const iRunHome =
     view.mySide === 'home' && (view.myClubRole === 'captain' || view.myClubRole === 'vice')
   const [offer, linkInfo, searchData] = await Promise.all([

@@ -1,0 +1,257 @@
+/* Vidrio Nocturna para las pantallas operativas de RIVAL (`/rival/armar`, `/rival/p/[code]`,
+   `/rival/fijos/[id]`) y sus sheets (IA-RIVAL.md Fase 5).
+   Reemplaza el fondo opaco Marino eléctrico (`#050a17`) y el neón `#19ff9c` por los tokens
+   `--portal-*` y superficies translúcidas de TurnoGol (funciona en claro y Nocturna). */
+
+@layer components {
+  .rival-stadium.rival-glass {
+    --rs-base: transparent;
+    --rs-surface: var(--portal-inner, rgb(255 255 255 / 0.06));
+    --rs-elevated: var(--portal-bar-a, rgb(255 255 255 / 0.1));
+    --rs-line: var(--portal-inner-line, rgb(255 255 255 / 0.1));
+    --rs-line-strong: var(--portal-inner-line, rgb(255 255 255 / 0.16));
+    --rs-text: var(--portal-ink, #f8fafc);
+    --rs-secondary: var(--portal-muted, #cbd5e1);
+    --rs-muted: var(--portal-soft, #94a3b8);
+    --rs-pitch: var(--portal-green, #10b981);
+    --rs-on-pitch: var(--portal-on-green, #ffffff);
+    --rs-gold: #f59e0b;
+    --rs-bench: var(--portal-warn, #f59e0b);
+    --rs-danger: var(--portal-bad, #f87171);
+    --rs-danger-line: var(--portal-bad-line, rgb(248 113 113 / 0.35));
+    --rs-turf: #0a2a21;
+    --rs-turf-line: rgb(16 185 129 / 0.28);
+    --rs-lines: rgb(255 255 255 / 0.22);
+    --rs-tint: var(--portal-slot-bg, rgb(16 185 129 / 0.14));
+    --rs-tint-strong: var(--portal-slot-line, rgb(16 185 129 / 0.38));
+    --rs-sheet: var(--portal-bg, #090e14);
+    --rs-amber-bg: var(--portal-warn-bg, rgb(245 158 11 / 0.12));
+    --rs-amber-line: var(--portal-warn-line, rgb(245 158 11 / 0.32));
+    --rs-amber-text: var(--portal-warn, #fcd34d);
+    --rs-found-bg: var(--portal-slot-bg, rgb(16 185 129 / 0.14));
+    --rs-found-line: var(--portal-slot-line, rgb(16 185 129 / 0.38));
+    --rs-found-text: var(--portal-slot-ink, #34d399);
+    --rs-found-strong: var(--portal-slot-ink, #34d399);
+    --rs-display: var(--font-display, var(--font-inter), system-ui, sans-serif);
+
+    background: transparent;
+    color: var(--rs-text);
+    font-family: var(--font-display, var(--font-inter), system-ui, sans-serif);
+    color-scheme: inherit;
+  }
+
+  /* Títulos limpios en sans (sin italic/uppercase de Dark Stadium). */
+  .rival-glass .rs-h1,
+  .rival-glass .rs-display {
+    font-family: var(--font-display, var(--font-inter), system-ui, sans-serif);
+    font-style: normal;
+    text-transform: none;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+  }
+
+  /* Tarjetas, paneles y botones en vidrio translúcido con hairline. */
+  .rival-glass .rs-card,
+  .rival-glass .rs-empty,
+  .rival-glass .rs-table,
+  .rival-glass .rs-line-row,
+  .rival-glass .rs-member,
+  .rival-glass .ra-card-btn,
+  .rival-glass .ra-row-card,
+  .rival-glass .ra-ctrl-btn {
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+    backdrop-filter: blur(14px) saturate(135%);
+    -webkit-backdrop-filter: blur(14px) saturate(135%);
+  }
+
+  .rival-glass .rs-cta {
+    border-radius: 999px;
+    background: linear-gradient(
+      180deg,
+      var(--portal-btn-a, var(--rs-pitch)),
+      var(--portal-btn-b, var(--rs-pitch))
+    );
+    color: var(--rs-on-pitch);
+    box-shadow: 0 8px 22px -10px var(--portal-btn-glow, rgb(4 119 91 / 0.45));
+  }
+
+  .rival-glass .rs-cta--wa {
+    background: linear-gradient(180deg, #22c55e, #16a34a);
+    color: #ffffff;
+    box-shadow: 0 8px 22px -10px rgb(22 163 74 / 0.45);
+  }
+
+  .rival-glass .rs-ghost {
+    border-radius: 999px;
+    border: 1px solid var(--rs-line-strong);
+    background: var(--rs-surface);
+    color: var(--rs-text);
+  }
+
+  .rival-glass .rs-ghost--green {
+    border-color: var(--rs-tint-strong);
+    background: var(--rs-tint);
+    color: var(--rs-found-text);
+  }
+
+  .rival-glass .rs-ghost--danger {
+    border-color: var(--rs-danger-line);
+    background: var(--portal-bad-bg, transparent);
+    color: var(--rs-danger);
+  }
+
+  .rival-glass .rs-icon-btn {
+    border-radius: 999px;
+    border: 1px solid var(--rs-line);
+    background: var(--rs-surface);
+    color: var(--rs-text);
+  }
+
+  .rival-glass .rs-dock {
+    border-top: 1px solid var(--rs-line);
+    background: var(--portal-bar-a, rgb(10 15 24 / 0.88));
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+  }
+
+  .rival-glass .rs-seg {
+    border: 1px solid var(--rs-line);
+    border-radius: 999px;
+    background: var(--rs-surface);
+  }
+
+  .rival-glass .rs-seg button[aria-pressed='true'] {
+    border-radius: 999px;
+    background: var(--rs-tint);
+    color: var(--rs-found-text);
+  }
+
+  .rival-glass .rs-tabs {
+    border-bottom: 1px solid var(--rs-line);
+  }
+
+  .rival-glass .rs-tabs button[aria-pressed='true'] {
+    color: var(--rs-found-text);
+    border-bottom-color: var(--rs-pitch);
+  }
+
+  /* Bottom sheets en vidrio Nocturna (heredan `.rival-glass` vía `useStadiumClass`). */
+  .rival-glass.rs-sheet {
+    border-top: 1px solid var(--rs-line-strong);
+    border-radius: 28px 28px 0 0;
+    background: var(--portal-bar-a, #0b111c);
+    backdrop-filter: blur(24px) saturate(160%);
+    -webkit-backdrop-filter: blur(24px) saturate(160%);
+    color: var(--rs-text);
+  }
+
+  .rival-glass.rs-sheet h2 {
+    margin-bottom: 14px;
+    font-family: var(--font-display, var(--font-inter), system-ui, sans-serif);
+    font-style: normal;
+    text-transform: none;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  /* Logo RIVAL (letras blancas en SVG): cápsula oscura discreta en modo claro; limpio en Nocturna. */
+  .rival-glass .rs-logo {
+    height: 32px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #0b1320;
+  }
+  .dark .rival-glass .rs-logo {
+    height: 31px;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  /* Switch de Turno fijo: pista visible tanto en claro como en Nocturna. */
+  .rival-glass .ra-switch {
+    background: var(--rs-line-strong);
+  }
+  .rival-glass .ra-switch--on {
+    border-color: var(--rs-tint-strong);
+    background: var(--rs-tint);
+  }
+  .rival-glass .ra-switch-thumb {
+    background: var(--rs-text);
+  }
+  .rival-glass .ra-switch--on .ra-switch-thumb {
+    background: var(--rs-pitch);
+  }
+
+  .rival-glass .ra-screen {
+    background: transparent;
+  }
+
+  .rival-glass .ra-cta {
+    border-radius: 999px;
+  }
+
+  /* Chips y etiquetas sobre la cancha oscura: siempre tokens claros con contraste AA. */
+  .rival-glass .rs-pitch {
+    --rs-text: #f8fafc;
+    --rs-secondary: #cbd5e1;
+    --rs-muted: #94a3b8;
+    --rs-pitch: #34d399;
+    color: #f8fafc;
+  }
+  .rival-glass .ra-chip,
+  .rival-glass .rs-pitch .rs-chip {
+    color: #f8fafc;
+  }
+  .rival-glass .ra-chip[data-who='me'] {
+    border-color: #34d399;
+    background: #10b981;
+    color: #022c22;
+    box-shadow:
+      0 0 0 4px rgb(16 185 129 / 0.22),
+      0 0 16px rgb(16 185 129 / 0.36);
+  }
+  .rival-glass .ra-seat small {
+    color: #f8fafc;
+  }
+  .rival-glass .ra-seat small[data-me='true'] {
+    color: #6ee7b7;
+  }
+
+  /* Menú ··· de acciones del organizador (Matchday). */
+  .rival-glass .md-menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rival-glass .md-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--rs-line);
+    border-radius: 16px;
+    background: var(--rs-surface);
+    color: var(--rs-text);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .rival-glass .md-menu-item--danger {
+    border-color: var(--rs-danger-line);
+    color: var(--rs-danger);
+  }
+  .rival-glass .md-menu-sub {
+    display: block;
+    margin-top: 2px;
+    color: var(--rs-muted);
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+}

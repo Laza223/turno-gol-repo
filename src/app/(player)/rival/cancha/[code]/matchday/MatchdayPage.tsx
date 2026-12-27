@@ -36,8 +36,6 @@ import {
   revertGuestClaimAction,
   saveResultAction,
   saveTeamsAction,
-  setProfileAction,
-  skipProfileAction,
   unlinkBookingAction,
 } from '../../../matchday-actions'
 import { ackTurnChangeAction } from '../../../hoy-actions'
@@ -50,7 +48,7 @@ import {
 } from '../../../search-actions'
 import { loadMatchSearch } from '../../../search/load-match-search'
 import { MatchSearchPanel } from '../../../search/MatchSearchPanel'
-import { StadiumRoot } from '../../../stadium/StadiumRoot'
+import { GlassRivalRoot } from '../../../stadium/GlassRivalRoot'
 import { stadiumDisplayFont } from '../../../stadium/stadium-font'
 import { RivalCardPrompts } from '../../../stadium/RivalCardPrompts'
 import {
@@ -123,8 +121,8 @@ function loadTurnChange(playerId: string, code: string) {
 }
 
 /**
- * `/rival/p/[code]` con código de 12 símbolos: La cancha de RIVAL Fase 1. Con la lista de emails
- * vacía, o el partido inexistente o en un complejo oculto, "no disponible" (sin datos).
+ * `/rival/p/[code]` (IA-RIVAL §3.6): La cancha en vidrio Nocturna. Sin nombres ni teléfonos sin
+ * sesión; flujo de 1 toque para invitados y acciones progresivas + menú `···` para el organizador.
  */
 export async function MatchdayPage({
   code,
@@ -144,15 +142,14 @@ export async function MatchdayPage({
   /** La sesión que ya leyó la página (no se vuelve a leer). */
   user: Awaited<ReturnType<typeof extractAuthUser>>
 }) {
-  const font = stadiumDisplayFont.variable
-  if (!(await isMatchdayEnabled())) return <MatchdayUnavailable fontClassName={font} />
+  if (!(await isMatchdayEnabled())) return <MatchdayUnavailable />
 
   const player = user && user.type === 'player' ? user : null
   const playerId = player ? player.playerId : null
   const match = await getMatchdayPublic(code, playerId)
-  if (!match) return <MatchdayUnavailable fontClassName={font} />
+  if (!match) return <MatchdayUnavailable />
   if (match.kind === 'club') {
-    if (!(await isRivalClubEnabled())) return <MatchdayUnavailable fontClassName={font} />
+    if (!(await isRivalClubEnabled())) return <MatchdayUnavailable />
     return (
       <ClubMatchPage
         match={match}
@@ -160,7 +157,7 @@ export async function MatchdayPage({
         email={player?.email ?? null}
         creado={creado}
         challenge={challenge}
-        fontClassName={font}
+        fontClassName={stadiumDisplayFont.variable}
       />
     )
   }
@@ -180,28 +177,25 @@ export async function MatchdayPage({
       playerId ? getRivalCard(playerId) : Promise.resolve(null),
       playerId ? loadTurnChange(playerId, code) : Promise.resolve(null),
     ])
-  // El instante del render va como prop serializada: servidor y navegador usan el MISMO valor al
-  // hidratar (decide "ya se jugó"), nunca un `new Date()` propio de cada lado.
   const renderedAt = new Date()
-  // Al ajustar quiénes vinieron, el lugar se borra: desde acá se puede denunciar igual.
   const fromSearch =
     playerId && match.canManage && match.startsAt <= renderedAt
       ? await listAcceptedApplicants(playerId, code)
       : []
 
-  // "Reclamar mi lugar" no se anota solo: abre la elección de invitado.
   const autoClaim = intent?.ok === true && intent.claim === true
   const autoJoinRole = intent?.ok && !autoClaim ? (intent.role ?? 'field') : null
 
   const searchData = player
     ? await loadMatchSearch(player, match, { canRun: match.canManage, needsRival: false })
     : null
+  const hasSearchAvailable = Boolean(searchData && (searchData.canPublish || searchData.search))
 
   const shareUrl = absoluteUrl(`/rival/p/${code}`)
   const entryGates = playerId ? null : entryGatesFor(code, match, isInAppBrowser(ua))
 
   return (
-    <StadiumRoot fontClassName={font}>
+    <GlassRivalRoot>
       <MatchdayView
         match={match}
         roster={roster}
@@ -217,7 +211,6 @@ export async function MatchdayPage({
         autoJoinRole={autoJoinRole}
         autoClaim={autoClaim}
         intentParam={RIVAL_INTENT_PARAM}
-        // Quien ya tiene carta vuelve a aceptar con su apodo: el nombre de la cuenta lo pisaría.
         nicknameDefault={card?.nickname ?? nicknameDefault}
         entryGates={entryGates}
         joinAction={joinMatchdayAction}
@@ -230,12 +223,9 @@ export async function MatchdayPage({
         claimGuestAction={claimGuestAction}
         acceptCardAndClaimAction={acceptCardAndClaimAction}
         linkInfo={linkInfo}
-        canSearch={player !== null && canCreateAnyMatchday(player.email)}
         linkAction={linkGridBookingAction}
         unlinkAction={unlinkBookingAction}
         teams={teams}
-        setProfileAction={setProfileAction}
-        skipProfileAction={skipProfileAction}
         draftTeamsAction={draftTeamsAction}
         saveTeamsAction={saveTeamsAction}
         result={result}
@@ -246,6 +236,7 @@ export async function MatchdayPage({
         ackChangeAction={ackTurnChangeAction}
         safety={playerId ? safetyActions : undefined}
         fromSearch={fromSearch}
+        hasSearchAvailable={hasSearchAvailable}
         searchSlot={
           searchData ? (
             <MatchSearchPanel
@@ -259,6 +250,6 @@ export async function MatchdayPage({
         }
       />
       <RivalCardPrompts playerId={playerId} card={card} />
-    </StadiumRoot>
+    </GlassRivalRoot>
   )
 }

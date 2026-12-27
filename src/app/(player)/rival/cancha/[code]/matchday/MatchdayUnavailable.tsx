@@ -1,14 +1,14 @@
 import Link from 'next/link'
+import { GlassRivalRoot } from '../../../stadium/GlassRivalRoot'
 import { RivalLogo } from '../../../stadium/RivalLogo'
-import { StadiumRoot } from '../../../stadium/StadiumRoot'
 
 /**
- * Un link de partido de RIVAL Fase 1 que no se puede mostrar: no existe, el complejo no está
- * visible o el modelo nuevo está apagado. No dice cuál de los tres (no filtra nada).
+ * Un link de partido de RIVAL que no se puede mostrar: no existe, el complejo no está visible o
+ * el modelo está apagado. No dice cuál de los tres (no filtra nada).
  */
-export function MatchdayUnavailable({ fontClassName }: { fontClassName?: string }) {
+export function MatchdayUnavailable() {
   return (
-    <StadiumRoot fontClassName={fontClassName}>
+    <GlassRivalRoot>
       <main className="rs-screen">
         <header className="rs-top">
           <RivalLogo />
@@ -22,6 +22,6 @@ export function MatchdayUnavailable({ fontClassName }: { fontClassName?: string 
           Ir al inicio
         </Link>
       </main>
-    </StadiumRoot>
+    </GlassRivalRoot>
   )
 }

@@ -13,8 +13,7 @@ import {
   renameFijoAction,
   setFijoSlotAction,
 } from '../../fijo-actions'
-import { StadiumRoot } from '../../stadium/StadiumRoot'
-import { stadiumDisplayFont } from '../../stadium/stadium-font'
+import { GlassRivalRoot } from '../../stadium/GlassRivalRoot'
 import { safetyActions } from '../../safety/safety-props'
 import { RivalCardPrompts } from '../../stadium/RivalCardPrompts'
 import { FijoView } from './FijoView'
@@ -26,8 +25,8 @@ export const metadata: Metadata = {
 }
 
 /**
- * `/rival/fijos/[id]`: tabla, historial y plantel, solo para los miembros. Quien no lo es recibe el
- * mismo 404 que un grupo que no existe.
+ * `/rival/fijos/[id]` (IA-RIVAL §3.8): tabla, historial y plantel en vidrio Nocturna, solo para
+ * los miembros. Quien no lo es recibe el mismo 404 que un grupo que no existe.
  */
 export default async function FijoRoute(props: { params: Promise<{ id: string }> }) {
   if (!(await isMatchdayEnabled())) notFound()
@@ -46,7 +45,7 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
   const now = new Date()
   const listed = fijos.find((f) => f.id === data.summary.id)
   return (
-    <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
+    <GlassRivalRoot>
       <FijoView
         data={data}
         now={now}
@@ -62,6 +61,6 @@ export default async function FijoRoute(props: { params: Promise<{ id: string }>
         safety={safetyActions}
       />
       <RivalCardPrompts playerId={user.playerId} card={card} />
-    </StadiumRoot>
+    </GlassRivalRoot>
   )
 }

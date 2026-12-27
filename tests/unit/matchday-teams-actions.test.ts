@@ -194,7 +194,7 @@ describe('Armar equipos', () => {
       outcome: 'saved',
     })
     expect(h.save).toHaveBeenCalledWith('p1', CODE, { white: [A, B], bib: [C, D] }, true)
-    expect(h.revalidate).toHaveBeenCalledWith(`/rival/cancha/${CODE}`)
+    expect(h.revalidate).toHaveBeenCalledWith(`/rival/p/${CODE}`)
   })
 
   it('errores de la base: menos de 4 con su texto; partido cambiado → stale', async () => {

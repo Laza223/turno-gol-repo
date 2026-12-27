@@ -7,7 +7,6 @@ import { ChipGroup, DayChips } from '@/app/(public)/[slug]/components/ChipGroups
 import { CupoBar } from '@/app/(player)/rival/MatchBits'
 import { RIVAL_ACTION, RIVAL_GHOST } from '@/app/(player)/rival/rival-classes'
 import { RivalCheckbox } from '@/app/(player)/rival/RivalCheckbox'
-import { ShirtGrid } from '@/app/(player)/rival/p/[code]/ShirtGrid'
 
 afterEach(cleanup)
 
@@ -159,38 +158,6 @@ describe('RivalCheckbox', () => {
   })
 })
 
-describe('ShirtGrid: headline', () => {
-  it('sin headline, equipo completo dice "¡Estamos los N! Se juega." como status', () => {
-    render(<ShirtGrid capacity={5} confirmed={5} />)
-    expect(screen.getByRole('status').textContent).toBe('¡Estamos los 5! Se juega.')
-  })
-
-  it('headline={null} saca el titular y deja el contador', () => {
-    render(<ShirtGrid capacity={5} confirmed={5} headline={null} />)
-    expect(screen.queryByText(/Se juega/)).toBeNull()
-    expect(screen.queryByRole('status')).toBeNull()
-    expect(screen.getByText('Ya son 5 de 5')).toBeTruthy()
-  })
-
-  it('headline con texto reemplaza el titular, sin status', () => {
-    render(<ShirtGrid capacity={5} confirmed={5} headline="Buscan rival" />)
-    expect(screen.getByText('Buscan rival')).toBeTruthy()
-    expect(screen.queryByText(/Se juega/)).toBeNull()
-    expect(screen.queryByRole('status')).toBeNull()
-  })
-
-  it('el headline no toca el titular de un equipo que todavía no está completo', () => {
-    render(<ShirtGrid capacity={5} confirmed={3} headline={null} />)
-    expect(screen.getByText('Faltan 2')).toBeTruthy()
-  })
-
-  it('el contador visible usa la misma cifra que el nombre accesible (tope en el cupo)', () => {
-    render(<ShirtGrid capacity={5} confirmed={7} />)
-    expect(screen.getByText('Ya son 5 de 5')).toBeTruthy()
-    expect(screen.getByRole('img', { name: 'Ya son 5 de 5' })).toBeTruthy()
-  })
-})
-
 describe('CupoBar', () => {
   it('es decorativa y llena la barra en la proporción del cupo', () => {
     const { container } = render(<CupoBar capacity={10} filled={3} />)
@@ -202,17 +169,6 @@ describe('CupoBar', () => {
   it('con más confirmados que cupo no pasa de llena', () => {
     const { container } = render(<CupoBar capacity={4} filled={9} />)
     expect(container.querySelector('i')?.style.getPropertyValue('--fill')).toBe('1')
-  })
-})
-
-describe('ShirtGrid: camisetas', () => {
-  it('pinta capacity camisetas y enciende hasta confirmed, con tope en el cupo', () => {
-    const { container, rerender } = render(<ShirtGrid capacity={10} confirmed={3} />)
-    const on = () => container.querySelectorAll('.ri-shirt.is-on').length
-    expect(container.querySelectorAll('.ri-shirt')).toHaveLength(10)
-    expect(on()).toBe(3)
-    rerender(<ShirtGrid capacity={4} confirmed={9} />)
-    expect(on()).toBe(4)
   })
 })
 

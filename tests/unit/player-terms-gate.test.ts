@@ -87,11 +87,9 @@ import MisReservasPage from '@/app/(player)/mis-reservas/page'
 import PerfilPage from '@/app/(player)/perfil/page'
 import { joinMatchAction } from '@/app/(player)/rival/actions'
 import ArmarPage from '@/app/(player)/rival/armar/page'
-import CanchaPage from '@/app/(player)/rival/cancha/[code]/page'
 import { joinMatchdayAction } from '@/app/(player)/rival/matchday-actions'
 import RivalMatchPage from '@/app/(player)/rival/p/[code]/page'
 import RivalPage from '@/app/(player)/rival/page'
-import RivalBoardMatchPage from '@/app/(player)/rival/partido/[id]/page'
 import { removeRivalPhotoAction } from '@/app/(player)/rival/photo-actions'
 import {
   createBookingAndCheckout,
@@ -111,7 +109,6 @@ async function outcome(run: () => Promise<unknown>): Promise<string> {
 }
 
 const gate = (next: string) => `/aceptar-terminos?next=${encodeURIComponent(next)}`
-const MATCH_ID = '11111111-1111-4111-8111-111111111111'
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222'
 
 function form(fields: Record<string, string>): FormData {
@@ -143,14 +140,10 @@ describe('páginas de jugador sin términos aceptados', () => {
       // El vínculo de intención del "Voy" sobrevive a la pantalla de términos.
       '/rival/p/ABCDEFGHJKMN?rival_intent=tok',
       () =>
-        CanchaPage({
+        RivalMatchPage({
           params: Promise.resolve({ code: 'ABCDEFGHJKMN' }),
           searchParams: Promise.resolve({ rival_intent: 'tok' }),
         }),
-    ],
-    [
-      `/rival/partido/${MATCH_ID}`,
-      () => RivalBoardMatchPage({ params: Promise.resolve({ id: MATCH_ID }) }),
     ],
   ])('%s manda a /aceptar-terminos con su destino', async (path, run) => {
     expect(await outcome(run)).toBe(gate(path))

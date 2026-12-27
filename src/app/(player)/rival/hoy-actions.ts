@@ -74,7 +74,7 @@ export async function ackTurnChangeAction(
   }
   // `/rival/p/<12>` se reescribe a `/rival/cancha/<12>` (next.config.ts). Si el turno volvió a
   // cambiar, la base no dio nada por visto y la pantalla muestra el aviso nuevo.
-  revalidatePath(`/rival/cancha/${code}`)
+  revalidatePath(`/rival/p/${code}`)
   return { success: true }
 }
 

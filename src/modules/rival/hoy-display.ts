@@ -52,7 +52,7 @@ const unarmed = (home: Home): UnarmedFijo[] =>
   home.fijos.filter((f): f is UnarmedFijo => f.unarmedAt !== null)
 
 /** Los partidos de mi club que vienen o se están jugando (sin los resultados pendientes). */
-export const clubMatches = (club: readonly ClubHomeRow[]): ClubHomeRow[] =>
+const clubMatches = (club: readonly ClubHomeRow[]): ClubHomeRow[] =>
   club.filter((r) => r.kind === 'match' || r.kind === 'playing')
 
 /**

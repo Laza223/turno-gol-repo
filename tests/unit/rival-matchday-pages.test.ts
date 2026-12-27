@@ -82,7 +82,7 @@ vi.mock('@/app/(player)/rival/stadium/stadium-font', () => ({
 
 import ArmarPage from '@/app/(player)/rival/armar/page'
 import NuevoPartidoPage from '@/app/(player)/rival/nuevo/page'
-import RivalCanchaPage from '@/app/(player)/rival/cancha/[code]/page'
+import RivalCanchaPage from '@/app/(player)/rival/p/[code]/page'
 import { MatchdayPage } from '@/app/(player)/rival/cancha/[code]/matchday/MatchdayPage'
 import { MatchdayUnavailable } from '@/app/(player)/rival/cancha/[code]/matchday/MatchdayUnavailable'
 

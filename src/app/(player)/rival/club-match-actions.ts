@@ -43,7 +43,7 @@ import { suspensionStop } from '@/modules/rival/suspension.service'
 type Failure = { success: false; error: string; code?: 'welcome_required' | 'stale' }
 type Result<T extends object = Record<never, never>> = ActionResult<T> | Failure
 
-const route = (code: string) => `/rival/cancha/${code}`
+const route = (code: string) => `/rival/p/${code}`
 
 async function guard(
   policy: PolicyName,

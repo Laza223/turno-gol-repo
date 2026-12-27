@@ -27,7 +27,7 @@ export default function SiteFooter({ business = false }: { business?: boolean } 
                 <h2>TurnoGol</h2>
                 <ul>
                   <li>
-                    <Link href="/para-complejos/armar">Probar 30 días gratis</Link>
+                    <Link href="/para-complejos?empezar=1">Probar 30 días gratis</Link>
                   </li>
                   <li>
                     <Link href="/login">Ingresar</Link>

@@ -51,7 +51,7 @@ const itemClass =
  * - `Popover` y no `DropdownMenu`: el control del tema es un `radiogroup`, que por ARIA no puede
  *   vivir dentro de un `role="menu"` (mismo criterio que `AccountMenu`).
  */
-export default function BusinessHeader() {
+export default function BusinessHeader({ onStartTrial }: { onStartTrial?: () => void }) {
   // Sesión de complejo (staff o superadmin). Sin provider alrededor, el default del contexto da
   // null y el header queda como el de un visitante (stories y tests).
   //
@@ -103,7 +103,16 @@ export default function BusinessHeader() {
             {panelLabel}
           </Link>
           <Link
-            href="/para-complejos/armar"
+            href="/para-complejos?empezar=1"
+            onClick={
+              onStartTrial
+                ? (e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+                    e.preventDefault()
+                    onStartTrial()
+                  }
+                : undefined
+            }
             className={cn(
               buttonVariants({ variant: 'pill', size: 'pill-sm' }),
               'whitespace-nowrap',

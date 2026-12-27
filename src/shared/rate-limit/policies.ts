@@ -23,6 +23,10 @@ export const POLICIES = {
   // (cada envío sale por Resend). Fail closed: sin Upstash no se manda.
   authEmailVerify: { limit: 3, window: '10 m', keyBy: 'email', failMode: 'closed' },
   publicAvailability: { limit: 30, window: '60 s', keyBy: 'ip', failMode: 'open' },
+  // Captura del modal de pre-alta a WhatsApp (`/api/public/leads`): cada interesado dispara
+  // un par de upserts mientras elige canchas, sistema, nombre y toca WhatsApp. 30/60s por IP
+  // cubre varios visitantes detrás de un NAT y frena spam. Fail open: nunca frena el clic a WA.
+  publicLeadCapture: { limit: 30, window: '60 s', keyBy: 'ip', failMode: 'open' },
   // Placa 9:16 de turnos libres (`/api/public/story`): cada request renderiza un
   // PNG (~1 s de CPU en la función), no lee un JSON. El diálogo de la Grilla pide
   // una por cada día que el dueño mira (hasta 7 chips seguidos), y varios dueños

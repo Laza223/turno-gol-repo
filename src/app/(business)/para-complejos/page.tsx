@@ -1,4 +1,3 @@
-import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
 import Image from 'next/image'
 import Link from 'next/link'
 import type { CSSProperties } from 'react'
@@ -8,12 +7,13 @@ import JsonLd from '@/components/seo/JsonLd'
 import { buildSoftwareApplication } from '@/lib/seo/structured-data'
 import { buttonVariants } from '@/components/ui/button'
 import { LucesNavidad } from '@/components/season/LucesNavidad'
-import { contactWhatsappUrl } from '@/lib/contact'
 import { cn } from '@/lib/utils'
 import Reveal from '@/components/site/Reveal'
 import { ChalkFilter } from './Chalk'
 import { MandaseloAlDueno, Precio, Preguntas, RivalParaComplejos } from './Cierres'
 import { Fijos, WhatsappIgual } from './Fijos'
+import { InteractiveDemo } from './InteractiveDemo'
+import { LandingStickyBar, StartTrialCtas } from './StartTrialCtas'
 import { PensabaLoMismo, TurnoPerdido } from './TurnoPerdido'
 import { AgendaFragment } from './fragments'
 import ball from './cal/pelota.webp'
@@ -28,38 +28,10 @@ export const metadata = buildMetadata({
   path: '/para-complejos',
 })
 
-const WHATSAPP_URL = contactWhatsappUrl('Hola, quiero usar TurnoGol en mi complejo')
-
-function Ctas({ className, style }: { className?: string; style?: CSSProperties }) {
-  return (
-    <div className={cn('pc-ctas', className)} style={style}>
-      <Link
-        href="/para-complejos/armar"
-        className={cn(buttonVariants({ variant: 'pill', size: 'pill' }))}
-      >
-        Probar 30 días gratis
-        <ArrowRightIcon aria-hidden weight="bold" />
-      </Link>
-      <a
-        href={WHATSAPP_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }))}
-      >
-        <WhatsappIcon className="size-5 shrink-0 text-portal-green" aria-hidden />
-        Escribinos por WhatsApp
-      </a>
-    </div>
-  )
-}
-
 /**
- * La landing de venta para dueños, y la referencia de cómo habla TurnoGol cuando vende
- * (docs/producto/diseno-y-textos.md, "Textos y voz"). El orden de los bloques es a propósito.
- *
- * "La cancha pintada" (2026-12-17): la página es una cancha vista desde arriba que se recorre de
- * arco a arco. Arranca con la pelota en el punto penal y termina en gol. Cancha prendida es un
- * turno que se juega; apagada, uno que se perdió.
+ * La landing de venta para dueños ("La cancha pintada", 2026-12-17) combinada con la demo
+ * interactiva de 10 segundos, los audios reales del dueño y el modal inferior de pre-alta a
+ * WhatsApp (2026-12-27).
  */
 export default function ParaComplejosPage() {
   return (
@@ -68,6 +40,7 @@ export default function ParaComplejosPage() {
       <ChalkFilter />
       <Hero />
       <TurnoPerdido />
+      <InteractiveDemo />
       <PensabaLoMismo />
       <Fijos />
       <WhatsappIgual />
@@ -78,13 +51,14 @@ export default function ParaComplejosPage() {
       <MandaseloAlDueno />
       <Preguntas />
       <Cierre />
+      <LandingStickyBar />
     </div>
   )
 }
 
 function Hero() {
   return (
-    <section className="pc-sec pc-hero" aria-labelledby="hero-title">
+    <section id="hero-section" className="pc-sec pc-hero" aria-labelledby="hero-title">
       <div className="pc-goal" aria-hidden />
       <div className="pc-area" aria-hidden />
       {/* Navidad 2026: la guirnalda, debajo de la cabecera (oculta fuera de fecha). */}
@@ -99,9 +73,14 @@ function Hero() {
           Te escribieron a vos y a otras dos. Con TurnoGol reservan solos desde tu link y a vos te
           suena una notificación con el turno ya agendado.
         </p>
-        <Ctas className="bz-rise" style={{ '--i': 2 } as CSSProperties} />
+        <StartTrialCtas
+          source="hero"
+          secondary="demo"
+          className="bz-rise"
+          style={{ '--i': 2 } as CSSProperties}
+        />
         <p className="pc-fine bz-rise" style={{ '--i': 3 } as CSSProperties}>
-          30 días gratis. Te cargamos los fijos.
+          30 días gratis. Te lo dejamos armado nosotros hoy.
         </p>
       </div>
       <div className="pc-penalty pc-ball" aria-hidden>
@@ -179,16 +158,16 @@ function Cam() {
 /** El otro arco: la pelota del punto penal termina adentro. */
 function Cierre() {
   return (
-    <section aria-labelledby="cierre-title" className="pc-sec pc-end">
+    <section id="cierre-section" aria-labelledby="cierre-title" className="pc-sec pc-end">
       <div className="pc-area" aria-hidden />
       <Reveal className="pc-end__text">
         <h2 id="cierre-title" className="pc-h2 pc-chalk">
           El próximo que te escriba, que reserve solo.
         </h2>
         <p className="pc-lead">
-          Probalo 30 días gratis. Mandanos una foto de tu cuaderno y te lo dejamos cargado.
+          Probalo 30 días gratis. Te cargamos las canchas, los horarios y tus fijos por WhatsApp.
         </p>
-        <Ctas />
+        <StartTrialCtas source="cierre" secondary="whatsapp" />
       </Reveal>
       <div className="pc-goal" aria-hidden>
         <Reveal className="pc-cue pc-end__shot">

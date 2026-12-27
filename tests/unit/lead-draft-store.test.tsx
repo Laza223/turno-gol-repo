@@ -2,33 +2,46 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { renderHook } from '@testing-library/react'
 import {
-  clearLeadDraft,
+  getLeadSessionToken,
   patchLeadDraft,
   useLeadDraft,
-} from '@/app/(experiencia)/para-complejos/armar/lead-draft-store'
+} from '@/app/(business)/_components/lead-draft-store'
 
-const KEY = 'tg_lead_draft_v2'
-const readDraft = () => renderHook(() => useLeadDraft()).result.current.draft
+const KEY = 'tg_lead_draft_v3'
+const readDraft = () => renderHook(() => useLeadDraft()).result.current
 
-describe('de qué video llegó, en el borrador guardado', () => {
-  // Vacío y no borrado: sin clave, el store cae a su respaldo en memoria, que pasa de un test a otro.
+describe('borrador del modal de WhatsApp y origen de Instagram', () => {
   beforeEach(() => localStorage.setItem(KEY, '{}'))
 
-  it('queda guardado junto con lo que va cargando', () => {
+  it('guarda canchas, sistema, nombre y origen de Instagram juntos', () => {
     patchLeadDraft({ origin: 'ig' })
-    patchLeadDraft({ courts: '3' })
-    expect(JSON.parse(localStorage.getItem(KEY) ?? '{}')).toEqual({ origin: 'ig', courts: '3' })
-    expect(readDraft()).toEqual({ origin: 'ig', courts: '3' })
+    patchLeadDraft({ courts: '3', currentSystem: 'cuaderno', complexName: 'La Esquina' })
+    expect(JSON.parse(localStorage.getItem(KEY) ?? '{}')).toEqual({
+      origin: 'ig',
+      courts: '3',
+      currentSystem: 'cuaderno',
+      complexName: 'La Esquina',
+    })
+    expect(readDraft()).toEqual({
+      origin: 'ig',
+      courts: '3',
+      currentSystem: 'cuaderno',
+      complexName: 'La Esquina',
+    })
   })
 
-  it('empezar de nuevo borra lo cargado pero no de dónde vino', () => {
-    patchLeadDraft({ origin: 'ig', courts: '3' })
-    clearLeadDraft()
-    expect(readDraft()).toEqual({ origin: 'ig' })
-  })
-
-  it('un origen guardado que no es Instagram se descarta', () => {
-    localStorage.setItem(KEY, JSON.stringify({ origin: 'asado', courts: '3' }))
+  it('descarta un origen o sistema guardado que no esté en la lista permitida', () => {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ origin: 'asado', courts: '3', currentSystem: 'inventado' }),
+    )
     expect(readDraft()).toEqual({ courts: '3' })
+  })
+
+  it('genera y recuerda un token de sesión estable por navegador', () => {
+    const first = getLeadSessionToken()
+    const second = getLeadSessionToken()
+    expect(first).toMatch(/^[a-zA-Z0-9_-]{24,128}$/)
+    expect(second).toBe(first)
   })
 })

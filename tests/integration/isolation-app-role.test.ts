@@ -645,6 +645,8 @@ describe('0. controles', () => {
       'rival_suspensions',
       // Vendedores (migr. 132): solo el worker.
       'sellers',
+      // Interesados del modal de WhatsApp (migr. 152): solo el worker.
+      'lead_inquiries',
     ]) {
       expect(`${t}=${actual[t] ?? 'SIN PERMISOS'}`).toBe(`${t}=SIN PERMISOS`)
     }

@@ -136,6 +136,13 @@ describe('middleware raíz', () => {
     expect(enforce).toHaveBeenLastCalledWith('publicGeo', expect.any(String))
   })
 
+  it('el alta de interesados usa su propio balde publicLeadCapture', async () => {
+    await middleware(
+      req('/api/public/leads', { method: 'POST', headers: { 'x-forwarded-for': '9.9.9.9' } }),
+    )
+    expect(enforce).toHaveBeenLastCalledWith('publicLeadCapture', expect.any(String))
+  })
+
   it('la respuesta lleva el x-request-id incluso cuando el refresco rehizo la respuesta', async () => {
     // Regresión del ORDEN: `refreshSessionCookies` rehace la respuesta dentro
     // de su `setAll`, así que un header seteado antes se perdería.

@@ -25,9 +25,6 @@
     "src/app/(auth)/reset-password/reset-form.tsx": {
       "crudo-input:dinamico": 2
     },
-    "src/app/(experiencia)/para-complejos/armar/escenas-cierre.tsx": {
-      "crudo-input:text": 1
-    },
     "src/app/(player)/mis-reservas/LeaveReviewButton.tsx": {
       "crudo-textarea": 1
     },

@@ -767,15 +767,45 @@ export async function cancelMatchday(playerId: string, code: string): Promise<vo
   await inPlayerContext(playerId, (tx) => tx.execute(sql`SELECT rival_md_cancel(${code})`))
 }
 
-/** El partido que ya tiene una reserva propia, si tiene. Qué modelo está prendido lo mira quien llama. */
-export async function getBookingMatch(
+export type BookingMatchLink = {
+  source: 'v1' | 'matchday'
+  code: string
+  startersCount: number
+  maxStarters: number
+}
+
+/**
+ * Mapa `bookingId -> partido vinculado` en una sola ida a la base (deduplicación estricta por
+ * `booking_id` en `/hoy`, IA-RIVAL §3.1). Solo devuelve vínculos de reservas propias del jugador.
+ */
+export async function getBookingMatchesMap(
   playerId: string,
-  bookingId: string,
-): Promise<{ source: 'v1' | 'matchday'; code: string } | null> {
+  bookingIds: readonly string[],
+): Promise<Record<string, BookingMatchLink>> {
+  const ids = [...new Set(bookingIds.filter((id) => uuid.safeParse(id).success))]
+  if (ids.length === 0) return {}
   return inPlayerContext(playerId, async (tx) => {
-    const [r] = await rowsOf(tx, sql`SELECT * FROM rival_md_for_booking(${bookingId}::uuid)`)
-    if (r?.source !== 'v1' && r?.source !== 'matchday') return null
-    return { source: r.source, code: String(r.invite_code) }
+    const list = sql.join(
+      ids.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )
+    const rows = await rowsOf(
+      tx,
+      sql`SELECT b_id::text AS booking_id, r.source, r.invite_code, r.starters_count, r.max_starters
+          FROM unnest(ARRAY[${list}]::uuid[]) AS b_id
+          CROSS JOIN LATERAL rival_md_for_booking(b_id) AS r`,
+    )
+    const out: Record<string, BookingMatchLink> = {}
+    for (const r of rows) {
+      if (r.source !== 'v1' && r.source !== 'matchday') continue
+      out[String(r.booking_id)] = {
+        source: r.source,
+        code: String(r.invite_code),
+        startersCount: Number(r.starters_count),
+        maxStarters: Number(r.max_starters),
+      }
+    }
+    return out
   })
 }
 

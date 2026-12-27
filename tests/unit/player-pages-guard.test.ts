@@ -68,8 +68,11 @@ const next = (path: string) => `/ingresar?next=${encodeURIComponent(path)}`
 beforeEach(() => vi.clearAllMocks())
 
 describe('(player): cada ruta sin sesión conserva su destino', () => {
-  it('/hoy -> next=/hoy', async () => {
+  it('/hoy -> next=/hoy, y el historial conserva su pestaña', async () => {
     expect(await destino(() => HoyPage())).toBe(next('/hoy'))
+    expect(
+      await destino(() => HoyPage({ searchParams: Promise.resolve({ tab: 'historial' }) })),
+    ).toBe(next('/hoy?tab=historial'))
   })
 
   it('/configuracion -> next=/configuracion', async () => {
@@ -80,13 +83,11 @@ describe('(player): cada ruta sin sesión conserva su destino', () => {
     expect(await destino(() => EliminarCuentaPage())).toBe(next('/eliminar-cuenta'))
   })
 
-  it('/mis-reservas -> next=/mis-reservas, y el historial conserva su pestaña', async () => {
-    expect(await destino(() => MisReservasPage({ searchParams: Promise.resolve({}) }))).toBe(
-      next('/mis-reservas'),
-    )
+  it('/mis-reservas redirige a /hoy preservando ?tab=historial', async () => {
+    expect(await destino(() => MisReservasPage({ searchParams: Promise.resolve({}) }))).toBe('/hoy')
     expect(
       await destino(() => MisReservasPage({ searchParams: Promise.resolve({ tab: 'historial' }) })),
-    ).toBe(next('/mis-reservas?tab=historial'))
+    ).toBe('/hoy?tab=historial')
   })
 
   // `/rival/nuevo` y `/rival/mis-partidos` redirigen a `/rival/armar` y `/hoy` (que hacen su propio guard).

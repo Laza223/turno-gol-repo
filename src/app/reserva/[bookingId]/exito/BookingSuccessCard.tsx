@@ -125,11 +125,10 @@ export function BookingSuccessCard({
                     className={RESULT_ALT}
                   >
                     <SwordIcon className="size-5 shrink-0" aria-hidden />
-                    Armar partido
+                    Armar lista para el grupo
                   </Link>
                   <p id="rival-hint" className="rv-small px-2 text-center">
-                    Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos
-                    faltan.
+                    Armás el link y cada uno confirma con un toque.
                   </p>
                 </>
               )}

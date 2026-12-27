@@ -129,7 +129,6 @@ beforeEach(() => {
 describe('páginas de jugador sin términos aceptados', () => {
   it.each([
     ['/configuracion', () => ConfiguracionPage()],
-    ['/hoy', () => HoyPage()],
     ['/rival', () => RivalPage({ searchParams: Promise.resolve({}) })],
     ['/rival/armar', () => ArmarPage({ searchParams: Promise.resolve({}) })],
     [
@@ -173,13 +172,21 @@ describe('páginas de jugador sin términos aceptados', () => {
   })
 })
 
-// Decisión del dueño (2026-12-13): ver y cancelar reservas es libre. La cancelación se cubre en
-// `mis-reservas-cancel-action.test.ts`, que corre entero con un jugador sin aceptar.
-describe('/mis-reservas sin términos aceptados', () => {
-  it.each([{}, { tab: 'historial' }])('no manda a /aceptar-terminos (%o)', async (query) => {
-    const result = await outcome(() => MisReservasPage({ searchParams: Promise.resolve(query) }))
+// Decisión del dueño (2026-12-13): ver y cancelar reservas es libre (ahora en `/hoy`). La
+// cancelación se cubre en `mis-reservas-cancel-action.test.ts`, que corre entero sin aceptar.
+describe('/hoy y /mis-reservas sin términos aceptados', () => {
+  it.each([{}, { tab: 'historial' }])('/hoy no manda a /aceptar-terminos (%o)', async (query) => {
+    const result = await outcome(() => HoyPage({ searchParams: Promise.resolve(query) }))
     expect(result).not.toContain('/aceptar-terminos')
   })
+
+  it.each([{}, { tab: 'historial' }])(
+    '/mis-reservas redirige a /hoy sin pasar por /aceptar-terminos (%o)',
+    async (query) => {
+      const result = await outcome(() => MisReservasPage({ searchParams: Promise.resolve(query) }))
+      expect(result).not.toContain('/aceptar-terminos')
+    },
+  )
 })
 
 describe('needsTermsAcceptance', () => {
@@ -263,7 +270,8 @@ describe('ningún punto de entrada de jugador queda sin el guard', () => {
     // Baja de la cuenta: se puede sin aceptar nada.
     'src/app/(player)/eliminar-cuenta/page.tsx',
     'src/app/(player)/eliminar-cuenta/actions.ts',
-    // Ver y cancelar reservas es libre (decisión del dueño, 2026-12-13).
+    // Ver y cancelar reservas es libre (decisión del dueño, 2026-12-13); las acciones de RIVAL exigen términos.
+    'src/app/(player)/hoy/page.tsx',
     'src/app/(player)/mis-reservas/page.tsx',
     'src/app/(player)/mis-reservas/actions.ts',
   ]

@@ -147,17 +147,13 @@ export const SeEscondeConUnaHoja: Story = {
   },
 }
 
-/** En `/hoy` (todavía en Dark Stadium durante Fase 1) la barra es fija y Marino eléctrico. */
+/** En `/hoy` (Fase 2, vidrio Nocturna) la barra usa el mismo vidrio que el resto del portal. */
 export const EnHoy: Story = {
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/hoy' } } },
   decorators: [withRival],
   play: async ({ canvasElement }) => {
     const nav = within(canvasElement).getByRole('navigation', { name: 'Navegación del jugador' })
-    await expect(nav).toHaveAttribute('data-rival')
-    await expect(getComputedStyle(nav).backgroundColor).toBe('rgb(11, 19, 38)')
-    await expect(within(nav).getByRole('link', { name: 'Hoy' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    await expect(nav).not.toHaveAttribute('data-rival')
+    await expectActivo(canvasElement, 'Hoy')
   },
 }

@@ -135,9 +135,9 @@ describe('la pantalla no cambia', () => {
     h.execute.mockResolvedValue([row()])
     render(await ReservaExitoPage(params))
     expect(h.getBookingBridge).not.toHaveBeenCalled()
-    expect(screen.getByRole('link', { name: 'Armar partido' }).getAttribute('href')).toBe(
-      `/rival/armar?reserva=${BOOKING_ID}`,
-    )
+    expect(
+      screen.getByRole('link', { name: 'Armar lista para el grupo' }).getAttribute('href'),
+    ).toBe(`/rival/armar?reserva=${BOOKING_ID}`)
     expect(hrefs()).not.toContain(`/rival/nuevo?reserva=${BOOKING_ID}`)
   })
 
@@ -185,7 +185,7 @@ describe('los tres estados (lista cargada y puede armar)', () => {
     h.execute.mockResolvedValue([row()])
   })
 
-  it('sin partido: "Armar partido" es la principal y "Avisarle al grupo" va abajo', async () => {
+  it('sin partido: "Armar lista para el grupo" es el CTA primario y los secundarios quedan abajo', async () => {
     h.getBookingBridge.mockResolvedValue({ kind: 'none' })
     render(await ReservaExitoPage(params))
     expect(h.canCreateAny).toHaveBeenCalledWith('a@b.com')
@@ -194,36 +194,40 @@ describe('los tres estados (lista cargada y puede armar)', () => {
       tenantId: TENANT_ID,
       startsAt: expect.any(Date),
     })
-    const armar = screen.getByRole('link', { name: 'Armar partido' })
+    const armar = screen.getByRole('link', { name: 'Armar lista para el grupo' })
     expect(armar.getAttribute('href')).toBe(`/rival/armar?reserva=${BOOKING_ID}`)
-    const grupo = screen.getByRole('link', { name: 'Avisarle al grupo' })
+    const hoy = screen.getByRole('link', { name: 'Ver en Hoy' })
+    expect(hoy.getAttribute('href')).toBe('/hoy')
+    const grupo = screen.getByRole('link', { name: 'Avisar datos del turno por WhatsApp' })
     expect(armar.compareDocumentPosition(grupo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(hrefs()).not.toContain(`/rival/nuevo?reserva=${BOOKING_ID}`)
   })
 
-  it('con partido nuevo: el cupo real, "Ver partido" y "Pasar link" con su link', async () => {
+  it('con partido nuevo: el cupo real, CTA primario "Pasar link por WhatsApp" y "Ver partido"', async () => {
     h.getBookingBridge.mockResolvedValue({ kind: 'matchday', match })
     render(await ReservaExitoPage(params))
     expect(screen.getByText(/4\/10 en cancha · faltan 6/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Ver partido' }).getAttribute('href')).toBe(
-      '/rival/p/K7M2PQRSTVWX',
-    )
-    const pass = screen.getByRole('link', { name: 'Pasar link' }).getAttribute('href')!
+    const passEl = screen.getByRole('link', { name: 'Pasar link por WhatsApp' })
+    const pass = passEl.getAttribute('href')!
     expect(pass).toMatch(/^https:\/\/wa\.me\/\?text=/)
     const text = decodeURIComponent(pass.split('?text=')[1]!)
     expect(text).toContain('https://app.example.test/rival/p/K7M2PQRSTVWX')
     expect(text).toContain('Ya estamos 4/10')
     expect(text).not.toMatch(/\$/)
+    const ver = screen.getByRole('link', { name: 'Ver partido' })
+    expect(ver.getAttribute('href')).toBe('/rival/p/K7M2PQRSTVWX')
+    expect(passEl.compareDocumentPosition(ver) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Ver en Hoy' }).getAttribute('href')).toBe('/hoy')
     expect(screen.queryByRole('link', { name: /Armar/ })).toBeNull()
   })
 
-  it('con partido de v1: el link a ese y "Avisarle al grupo"', async () => {
+  it('con partido de v1: el link a ese y "Avisar datos del turno por WhatsApp"', async () => {
     h.getBookingBridge.mockResolvedValue({ kind: 'v1', code: 'ABCDEFGH23' })
     render(await ReservaExitoPage(params))
     expect(screen.getByRole('link', { name: 'Ver tu partido' }).getAttribute('href')).toBe(
       '/rival/p/ABCDEFGH23',
     )
-    expect(screen.getByRole('link', { name: 'Avisarle al grupo' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Avisar datos del turno por WhatsApp' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Armar/ })).toBeNull()
   })
 

@@ -33,7 +33,7 @@ test.describe('Player profile', () => {
     const page = await ctx.newPage()
 
     try {
-      await page.goto('/configuracion#tus-datos')
+      await page.goto('/perfil#tus-datos')
 
       // Anchor on the heading first — the Nombre input is rendered in a
       // client component and can be briefly absent during hydration.
@@ -76,7 +76,7 @@ test.describe('Player profile', () => {
     const page = await ctx.newPage()
 
     try {
-      await page.goto('/configuracion#tus-datos')
+      await page.goto('/perfil#tus-datos')
 
       // Anchor on the page heading first so the checks below run on a stable DOM.
       await expect(page.getByRole('dialog', { name: 'Editar perfil' })).toBeVisible()
@@ -102,11 +102,11 @@ test.describe('Player profile', () => {
 
     try {
       await page.goto('/perfil?tab=favoritos')
-      await expect(page).toHaveURL(/\/configuracion#favoritos$/)
+      await expect(page).toHaveURL(/\/perfil#favoritos$/)
       await expect(page.getByRole('heading', { name: 'Favoritos', exact: true })).toBeVisible()
 
       await page.goto('/perfil?tab=datos')
-      await expect(page).toHaveURL(/\/configuracion#tus-datos$/)
+      await expect(page).toHaveURL(/\/perfil#tus-datos$/)
 
       await page.goto('/perfil')
       await expect(page).toHaveURL(/\/configuracion$/)

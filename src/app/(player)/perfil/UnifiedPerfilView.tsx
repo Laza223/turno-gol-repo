@@ -257,40 +257,26 @@ export function UnifiedPerfilView({
 
         {/* Bloque 1: Encabezado del jugador (foto única + identidad) */}
         <header className="pf-hero glass-painted rv-rise" style={rise(0)}>
-          <button
-            type="button"
-            className="pf-avatar-btn"
-            aria-label="Cambiar foto o editar mis datos"
-            onClick={() => openPanel('editar')}
-          >
+          <div className="pf-avatar-btn">
             {photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- foto de perfil ya optimizada
               <img src={photoUrl} alt="" className="pf-avatar-img" />
             ) : (
-              <svg
-                viewBox="0 0 72 72"
-                className="pf-avatar-img"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <rect width="72" height="72" rx="36" fill="var(--portal-inner)" />
-                <text
-                  x="36"
-                  y="38"
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="var(--portal-ink)"
-                  fontSize="24"
-                  fontWeight="700"
-                >
-                  {initials(profile.firstName, profile.lastName)}
-                </text>
-              </svg>
+              <span className="pa-avatar" aria-hidden="true">
+                {initials(profile.firstName, profile.lastName)}
+              </span>
             )}
-            <span className="pf-avatar-cam" aria-hidden>
-              <CameraIcon className="size-3.5" />
-            </span>
-          </button>
+            <button
+              type="button"
+              className="absolute inset-0 cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-portal-green"
+              aria-label="Cambiar foto o editar mis datos"
+              onClick={() => openPanel('editar')}
+            >
+              <span className="pf-avatar-cam" aria-hidden="true">
+                <CameraIcon className="size-3.5" />
+              </span>
+            </button>
+          </div>
 
           <div className="min-w-0">
             <p className="pa-me__name">{displayTitle}</p>
@@ -535,7 +521,7 @@ export function UnifiedPerfilView({
                     href="/eliminar-cuenta"
                     className={cn(
                       buttonVariants({ variant: 'pill-link', size: 'pill-sm' }),
-                      'justify-self-start border-portal-bad-line bg-portal-bad-bg text-portal-bad',
+                      'justify-self-start border-portal-bad-line bg-transparent text-portal-bad',
                     )}
                   >
                     Eliminar la cuenta

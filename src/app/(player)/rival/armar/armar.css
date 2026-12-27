@@ -1,129 +1,206 @@
-/* Armar partido (láminas del 2026-12-23), sobre los tokens de `.rival-stadium` (stadium.css): la
-   cancha acostada, las filas que se deslizan y la hoja "Pegá la lista". */
-
-/* Con teclado, lo enfocado no queda atrás de la barra fija de abajo. */
-html:has(.ra-pitch) {
-  scroll-padding-bottom: 170px;
-}
+/* Armar partido (vista mobile single-screen sin scroll vertical), sobre tokens `.rival-stadium`.
+   Reglas visuales: cero bordes en elementos inactivos (solo contraste de superficie sutil) y verde
+   neón sólido reservado al CTA principal y al marcador Vos en la cancha. */
 
 @layer components {
-  /* ── Filas que se deslizan: qué partido es, día y hora */
-  .ra-strip {
+  /* ── Contenedor de pantalla única (mobile 100dvh, desktop contenido/centrado) */
+  .ra-screen {
     display: flex;
-    gap: 8px;
-    margin: 10px -16px 0;
-    padding: 2px 16px;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    position: relative;
+    flex-direction: column;
+    height: calc(100dvh - var(--portal-tabbar-space, 0px));
+    max-width: 480px;
+    margin: 0 auto;
+    padding: env(safe-area-inset-top) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
   }
-  .ra-strip::-webkit-scrollbar {
-    display: none;
+
+  @media (max-height: 620px) {
+    .ra-screen {
+      height: auto;
+      min-height: calc(100dvh - var(--portal-tabbar-space, 0px));
+      overflow-y: auto;
+    }
   }
-  .ra-strip > button {
+
+  @media (min-width: 768px) {
+    .ra-screen {
+      height: min(760px, calc(100dvh - 32px));
+      min-height: 640px;
+      max-width: 430px;
+      margin: 0 auto;
+      padding: 16px 18px 18px;
+      background: var(--rs-base);
+    }
+  }
+
+  .ra-form {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 0;
+  }
+
+  /* ── 1. Header en 1 sola línea */
+  .ra-head {
+    display: flex;
     flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 48px;
+    margin-bottom: 4px;
+  }
+  .ra-head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .ra-head .rs-icon-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: var(--rs-surface);
+    color: var(--rs-text);
+  }
+  .ra-head .rs-icon-btn:hover {
+    background: var(--rs-elevated);
+  }
+  .ra-title {
+    margin: 0;
+    overflow: hidden;
+    color: var(--rs-text);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    line-height: 1.1;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .ra-days > button,
-  .ra-hours > button,
-  .ra-formats > button {
-    min-height: 44px;
-    border-radius: 12px;
-    border: 1px solid var(--rs-line-strong);
+  .ra-paste-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 999px;
     background: var(--rs-surface);
     color: var(--rs-secondary);
-    font-size: 14px;
+    font-size: 12.5px;
     font-weight: 600;
+    transition:
+      background 140ms ease,
+      color 140ms ease;
   }
-  .ra-days > button {
-    width: 62px;
-    padding: 7px 0 8px;
-    text-transform: capitalize;
-  }
-  .ra-days b {
-    display: block;
+  .ra-paste-btn:hover {
+    background: var(--rs-elevated);
     color: var(--rs-text);
-    font: italic 900 21px/1.05 var(--rs-display);
   }
-  .ra-hours > button {
-    padding: 0 16px;
+  .ra-paste-btn svg {
+    color: var(--rs-pitch);
   }
-  .ra-days > button[aria-pressed='true'],
-  .ra-hours > button[aria-pressed='true'] {
-    border-color: var(--rs-pitch);
+  .ra-pill--active {
+    border-color: rgba(25, 255, 156, 0.32);
     background: var(--rs-tint);
     color: var(--rs-pitch);
   }
-  .ra-days > button[aria-pressed='true'] b {
+
+  /* ── 2. Bloque protagonista (barra superior + cancha elástica + micro-barra) */
+  .ra-hero {
+    display: flex;
+    flex: 1 1 0%;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .ra-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+  }
+  .ra-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: var(--rs-surface);
+    color: var(--rs-text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+  .ra-ctrl-btn:hover:not(.ra-ctrl-btn--static) {
+    background: var(--rs-elevated);
+  }
+  .ra-ctrl-btn--static {
+    color: var(--rs-secondary);
+  }
+  .ra-ctrl-btn--active {
+    border-color: rgba(25, 255, 156, 0.34);
+    background: var(--rs-tint);
     color: var(--rs-pitch);
   }
-
-  /* ── Formato */
-  .ra-formats {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 6px;
-    margin-top: 10px;
-  }
-  .ra-formats > button {
-    font: italic 900 16px/1 var(--rs-display);
-  }
-  .ra-formats > button[aria-pressed='true'] {
-    border-color: var(--rs-pitch);
-    background: var(--rs-pitch);
-    color: var(--rs-on-pitch);
-  }
-  .ra-fixed {
-    display: flex;
-    align-items: center;
-    min-height: 44px;
-    margin-top: 10px;
-    color: var(--rs-secondary);
-    font-size: 14px;
-    font-weight: 600;
+  .ra-ctrl-btn--active:hover {
+    background: rgba(25, 255, 156, 0.18);
   }
 
-  /* ── La cancha acostada */
+  /* ── 3. La cancha protagonista elástica */
   .ra-pitch {
     position: relative;
-    height: 232px;
-    margin-top: 10px;
+    flex: 1 1 0%;
+    width: 100%;
+    min-height: 176px;
+    max-height: 440px;
     overflow: hidden;
     border-radius: 18px;
-    border: 1px solid var(--rs-turf-line);
-    /* El césped de siempre, con las franjas del corte. */
+    /* Césped en franjas sutiles, sin borde ruidoso. */
     background:
-      repeating-linear-gradient(90deg, rgba(25, 255, 156, 0.05) 0 12.5%, transparent 12.5% 25%),
+      repeating-linear-gradient(90deg, rgba(25, 255, 156, 0.045) 0 12.5%, transparent 12.5% 25%),
       var(--rs-turf);
-  }
-  .ra-pitch--dense {
-    height: 260px;
+    box-shadow: inset 0 0 0 1px rgba(25, 255, 156, 0.1);
   }
   .ra-lines {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    color: rgba(255, 255, 255, 0.22);
     stroke: var(--rs-lines);
-    stroke-width: 1.6;
+    stroke-width: 1.5;
   }
   .ra-pitch li {
     position: absolute;
     width: 0;
     height: 0;
   }
-  /* El toque es más grande que la ficha: 58 px de alto con el nombre adentro. */
+  /* Área táctil cómoda alrededor de cada ficha */
   .ra-seat {
     position: absolute;
-    left: -29px;
-    top: -29px;
+    left: -26px;
+    top: -26px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    width: 58px;
-    height: 58px;
+    width: 52px;
+    height: 52px;
     touch-action: manipulation;
   }
   .ra-chip {
@@ -131,171 +208,528 @@ html:has(.ra-pitch) {
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    border: 1.5px solid rgba(255, 255, 255, 0.5);
-    background: #17233f;
-    color: #e3eaf7;
-    font-size: 14px;
+    border: 1.5px solid rgba(248, 250, 252, 0.34);
+    background: rgba(15, 25, 48, 0.9);
+    color: var(--rs-text);
+    font-size: 13px;
     font-weight: 700;
+    transition:
+      background 140ms ease,
+      border-color 140ms ease,
+      box-shadow 140ms ease;
   }
   .ra-chip[data-who='free'] {
-    border: 1.5px dashed rgba(255, 255, 255, 0.55);
-    background: rgba(5, 10, 23, 0.25);
-    color: rgba(255, 255, 255, 0.85);
-    font-size: 18px;
-    font-weight: 500;
+    border: 1.5px dashed rgba(248, 250, 252, 0.34);
+    background: rgba(5, 10, 23, 0.34);
+    color: rgba(248, 250, 252, 0.72);
+    font-size: 15px;
+    font-weight: 600;
   }
+  /* Único marcador verde neón sólido sobre la cancha */
   .ra-chip[data-who='me'] {
-    border: 2.5px solid var(--rs-pitch);
-    box-shadow: 0 0 16px var(--rs-tint-strong);
+    border: 2px solid var(--rs-pitch);
+    background: var(--rs-pitch);
+    color: var(--rs-on-pitch);
+    font-weight: 800;
+    box-shadow:
+      0 0 0 4px rgba(25, 255, 156, 0.16),
+      0 0 18px rgba(25, 255, 156, 0.42);
   }
   .ra-chip svg {
-    width: 20px;
-    height: 22px;
+    width: 16px;
+    height: 17px;
   }
   .ra-seat small {
-    max-width: 58px;
+    max-width: 56px;
     margin-top: 2px;
+    padding: 1px 5px;
     overflow: hidden;
-    color: #fff;
-    font-size: 11.5px;
+    border-radius: 999px;
+    background: rgba(5, 10, 23, 0.78);
+    color: var(--rs-text);
+    font-size: 10px;
     font-weight: 700;
-    line-height: 1.3;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    line-height: 1.25;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* De a 4 por columna (F9, F11): salvo con pocas columnas, no entran los nombres. La inicial en la ficha y el nombre en la lista. */
+  .ra-seat small[data-me='true'] {
+    color: var(--rs-pitch);
+  }
+
+  /* Canchas densas (F9, F11): fichas más compactas */
   .ra-pitch--dense .ra-seat {
     left: -18px;
+    top: -18px;
     width: 36px;
+    height: 36px;
   }
   .ra-pitch--dense .ra-chip {
-    width: 32px;
-    height: 32px;
-    font-size: 13px;
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
+  }
+  .ra-pitch--dense .ra-chip svg {
+    width: 13px;
+    height: 14px;
   }
   .ra-pitch--dense:not(.ra-pitch--names) .ra-seat small {
     display: none;
   }
 
-  /* ── Debajo de la cancha */
-  .ra-goal {
-    margin-top: 10px;
+  /* ── 4. Micro-barra debajo de la cancha */
+  .ra-pitch-foot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 24px;
   }
-  .ra-seatbar {
+  .ra-pitch-hint {
+    margin: 0;
+    overflow: hidden;
+    color: var(--rs-muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ra-play-toggle {
+    flex: none;
+    padding: 3px 8px;
+    margin-right: -8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--rs-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    transition:
+      background 140ms ease,
+      color 140ms ease;
+  }
+  .ra-play-toggle:hover {
+    color: var(--rs-text);
+  }
+  .ra-play-toggle--active {
+    border-color: rgba(25, 255, 156, 0.3);
+    background: var(--rs-tint);
+    color: var(--rs-pitch);
+  }
+
+  /* ── 5. Grupo inferior en zona del pulgar (sin bordes en inactivos) */
+  .ra-controls {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ra-when-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ra-card-btn {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    height: 58px;
+    padding: 8px 13px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: var(--rs-surface);
+    text-align: left;
+    transition:
+      background 140ms ease,
+      border-color 140ms ease;
+  }
+  .ra-card-btn:hover:not(:disabled) {
+    background: var(--rs-elevated);
+  }
+  .ra-card-btn--locked {
+    opacity: 0.9;
+    cursor: default;
+  }
+  .ra-card-btn--pending {
+    background: var(--rs-elevated);
+  }
+  .ra-card-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--rs-muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .ra-card-val-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+  .ra-card-val {
+    overflow: hidden;
+    color: var(--rs-text);
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ra-card-val--placeholder {
+    color: var(--rs-amber-text);
+    font-weight: 600;
+  }
+
+  /* ── Filas compactas: Complejo y Turno fijo */
+  .ra-row-card {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 10px;
-  }
-  .ra-seatbar b {
-    display: block;
-    font-size: 15px;
-  }
-  .ra-seatbar small {
-    color: var(--rs-secondary);
-    font-size: 13px;
-  }
-  .ra-seatbar .rs-stepper {
-    flex: none;
-    gap: 9px;
-  }
-  .ra-link {
-    min-height: 44px;
-    color: var(--rs-secondary);
-    font-size: 13px;
+    width: 100%;
+    height: 52px;
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: var(--rs-surface);
     text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    transition: background 140ms ease;
   }
-  .ra-count {
-    font-size: 13px;
+  .ra-row-card:hover:not(.ra-row-card--static) {
+    background: var(--rs-elevated);
+  }
+  .ra-row-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+  .ra-row-ico {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--rs-muted);
+  }
+  .ra-row-ico--on {
+    background: var(--rs-tint);
+    color: var(--rs-pitch);
+  }
+  .ra-row-copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+  .ra-row-title {
+    overflow: hidden;
+    color: var(--rs-text);
+    font-size: 13.5px;
     font-weight: 600;
+    line-height: 1.2;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .ra-row-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    min-width: 0;
+  }
+  .ra-row-sub {
+    overflow: hidden;
+    color: var(--rs-secondary);
+    font-size: 11px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ra-row-sub--on {
+    color: var(--rs-pitch);
+  }
+  .ra-badge {
+    flex: none;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .ra-badge--green {
+    background: var(--rs-tint);
+    color: var(--rs-pitch);
+  }
+  .ra-badge--amber {
+    background: var(--rs-amber-bg);
+    color: var(--rs-amber-text);
+  }
+  .ra-badge--neutral {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--rs-secondary);
+  }
+  .ra-row-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    color: var(--rs-pitch);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
 
-  /* ── Filas de complejo y de la lista */
-  .ra-row {
-    position: relative;
+  /* ── Switch de Turno fijo */
+  .ra-switch {
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: 44px;
+    height: 25px;
+    padding: 3px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    transition:
+      background 160ms ease,
+      border-color 160ms ease;
+  }
+  .ra-switch--on {
+    border-color: rgba(25, 255, 156, 0.4);
+    background: rgba(25, 255, 156, 0.22);
+  }
+  .ra-switch-thumb {
+    width: 17px;
+    height: 17px;
+    border-radius: 999px;
+    background: var(--rs-secondary);
+    transition:
+      transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      background 160ms ease;
+  }
+  .ra-switch--on .ra-switch-thumb {
+    transform: translateX(19px);
+    background: var(--rs-pitch);
+  }
+
+  /* ── 6. Footer con micro-línea y CTA principal */
+  .ra-footer {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 2px;
+  }
+  .ra-micro {
+    margin: 0;
+    overflow: hidden;
+    color: var(--rs-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ra-micro--ok {
+    color: var(--rs-pitch);
+    font-weight: 600;
+  }
+  .ra-micro--amber {
+    color: var(--rs-amber-text);
+    font-weight: 600;
+  }
+  .ra-micro--error {
+    color: var(--rs-danger);
+    font-weight: 600;
+    white-space: normal;
+  }
+  .ra-cta {
+    width: 100%;
+    min-height: 50px;
+    border-radius: 16px;
+    font-size: 15.5px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── 7. Bottom Sheets (sobre StadiumSheet) */
+  .ra-sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ra-sheet-label {
+    margin: 0;
+    color: var(--rs-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .ra-sheet-note {
+    margin: 0;
+    color: var(--rs-secondary);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .ra-sheet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ra-fmt-popular {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ra-fmt-others {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ra-hour-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* Opciones dentro de sheets: sin borde cuando inactivas; verde translúcido cuando activas */
+  .ra-opt {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--rs-text);
+    font-size: 14px;
+    font-weight: 600;
+    transition:
+      background 140ms ease,
+      border-color 140ms ease,
+      color 140ms ease;
+  }
+  .ra-opt:hover {
+    background: rgba(255, 255, 255, 0.09);
+  }
+  .ra-opt--row {
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    text-align: left;
+  }
+  .ra-opt--col {
+    flex-direction: column;
+    justify-content: center;
+    padding: 10px 8px;
+  }
+  .ra-opt--center {
+    justify-content: center;
+    padding: 0 8px;
+  }
+  .ra-opt--selected {
+    border-color: rgba(25, 255, 156, 0.38);
+    background: var(--rs-tint);
+    color: var(--rs-pitch);
+  }
+  .ra-opt--selected:hover {
+    background: rgba(25, 255, 156, 0.18);
+  }
+  .ra-opt-big {
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .ra-opt-stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ra-opt-name {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .ra-opt-sub {
+    margin-top: 2px;
+    color: var(--rs-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .ra-opt--selected .ra-opt-sub {
+    color: var(--rs-pitch);
+  }
+
+  /* Stepper de cupos en FormatSheet */
+  .ra-quota-box {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    width: 100%;
-    min-height: 60px;
-    margin-top: 10px;
-    padding: 10px 16px;
+    padding: 12px 14px;
     border-radius: 14px;
-    border: 1px solid var(--rs-line-strong);
-    background: var(--rs-surface);
-    text-align: left;
+    background: rgba(255, 255, 255, 0.05);
   }
-  .ra-row b {
-    display: block;
-    overflow-wrap: anywhere;
-    font-size: 15px;
-  }
-  .ra-row small {
-    display: block;
-    margin-top: 2px;
-    color: var(--rs-secondary);
-    font-size: 13px;
-    line-height: 1.35;
-  }
-  .ra-row small.ra-warn {
-    color: var(--rs-amber-text);
-  }
-  .ra-go {
-    flex: none;
-    color: var(--rs-pitch);
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .ra-row select {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    /* 16 px: en iOS menos que eso hace zoom al enfocar. */
-    font-size: 16px;
-    cursor: pointer;
-  }
-  .ra-row select option {
-    color: #050a17;
-  }
-  .ra-row:has(select:focus-visible) {
-    outline: 2px solid var(--rs-pitch);
-    outline-offset: 2px;
-  }
-
-  /* ── Cuántos van con la lista */
-  .ra-meter {
-    margin-top: 12px;
-  }
-  .ra-meter p:first-child {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    margin-bottom: 8px;
+  .ra-quota-title {
+    margin: 0;
+    color: var(--rs-text);
     font-size: 14px;
     font-weight: 600;
   }
-  .ra-meter b {
-    font: italic 900 24px/1 var(--rs-display);
+  .ra-quota-sub {
+    margin: 2px 0 0;
+    color: var(--rs-secondary);
+    font-size: 12px;
   }
-  .ra-meter .rs-meter {
-    margin-bottom: 0;
+  .ra-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
-  .ra-full {
-    color: var(--rs-pitch);
+  .ra-step-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--rs-text);
+  }
+  .ra-step-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .ra-step-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .ra-step-val {
+    min-width: 28px;
+    color: var(--rs-text);
+    font-size: 16px;
+    font-weight: 800;
+    text-align: center;
+  }
+  .ra-grid-wrap {
+    padding-top: 4px;
   }
 
-  /* ── Pegá la lista */
+  /* ── 8. Hoja "Pegá la lista" (ListSheet) */
   .ra-text {
     display: block;
     padding: 12px 14px;
@@ -312,7 +746,7 @@ html:has(.ra-pitch) {
     max-width: 100%;
     overflow: hidden;
     border-radius: 12px;
-    border: 1px solid var(--rs-line-strong);
+    border: 1px solid transparent;
     background: var(--rs-elevated);
   }
   .ra-names button {
@@ -347,11 +781,11 @@ html:has(.ra-pitch) {
     color: var(--rs-pitch);
   }
   .ra-names li:has(.ra-glove[aria-pressed='true']) {
-    border-color: var(--rs-pitch);
+    border-color: rgba(25, 255, 156, 0.38);
     background: var(--rs-tint);
   }
   .ra-names li[data-in='false'] {
-    border-style: dashed;
+    border: 1px dashed var(--rs-line-strong);
     background: transparent;
   }
   .ra-names li[data-in='false'] button:first-child {

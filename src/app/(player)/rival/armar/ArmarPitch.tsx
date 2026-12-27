@@ -34,13 +34,14 @@ function seatPlayers(
   return seats
 }
 
-export function GloveIcon() {
+export function GloveIcon({ className }: { className?: string }) {
   return (
     <svg
       viewBox="10 8 28 30"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
+      className={className}
       aria-hidden="true"
     >
       <path d="M17 35V24l-3-3c-2-2 1-5 3-3l2 2v-7c0-3 4-3 4 0v-1c0-3 4-3 4 0v1c0-3 4-3 4 0v2c0-2 3-2 3 0v12c0 4-2 6-3 8z" />
@@ -55,7 +56,7 @@ function seatLabel({ slot, who }: Seat, n: number, rotating: boolean): string {
   return who ? `${place}, ${who.name}` : `${place}, libre`
 }
 
-/** La cancha de Armar: tocás un lugar y es el tuyo. Con la lista pegada, muestra a los demás. */
+/** La cancha de Armar: protagonista elástica. Tocás un lugar y es el tuyo; con lista, muestra a los demás. */
 export function ArmarPitch({
   maxStarters,
   mySeat,
@@ -89,9 +90,10 @@ export function ArmarPitch({
         fill="none"
         aria-hidden="true"
       >
-        <rect x="10" y="10" width="338" height="212" rx="3" />
+        <rect x="10" y="10" width="338" height="212" rx="6" />
         <path d="M179 10V222M10 66H52V166H10M348 66H306V166H348M52 98A22 22 0 0 1 52 134M306 98A22 22 0 0 0 306 134" />
         <circle cx="179" cy="116" r="32" />
+        <circle cx="179" cy="116" r="2.2" fill="currentColor" stroke="none" />
       </svg>
       <ul aria-label="Elegí tu lugar">
         {seats.map((seat, i) => {
@@ -120,9 +122,15 @@ export function ArmarPitch({
                     initialOf(who.name)
                   ) : slot.kind === 'goalkeeper' ? (
                     <GloveIcon />
-                  ) : null}
+                  ) : (
+                    '+'
+                  )}
                 </span>
-                {who ? <small aria-hidden="true">{mine ? 'Vos' : who.name}</small> : null}
+                {who ? (
+                  <small aria-hidden="true" data-me={mine ? 'true' : undefined}>
+                    {mine ? 'Vos' : who.name}
+                  </small>
+                ) : null}
               </button>
             </li>
           )

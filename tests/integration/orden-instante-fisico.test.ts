@@ -41,7 +41,7 @@ import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { closeSql, getSql, withTenantContext } from '@/shared/db/client'
 import { getDebts } from '@/modules/bookings/booking.debts'
 import { getPlayerBookingHistory } from '@/app/(admin)/jugadores/queries'
-import MisReservasPage from '@/app/(player)/mis-reservas/page'
+import HoyPage from '@/app/(player)/hoy/page'
 import type { MisReservasBookingRow } from '@/app/(player)/mis-reservas/MisReservasView'
 import { GET as exportData } from '@/app/api/player/data-export/route'
 import { getTenantDetail } from '@/modules/super-admin/tenants.service'
@@ -199,7 +199,7 @@ describe('orden por instante físico (starts_at) en complejos closes_next_day', 
       playerId: s.playerId!,
     } as AuthUser)
     // La page devuelve `<RefundDialogProvider><MisReservasView …/></RefundDialogProvider>`.
-    const el = (await MisReservasPage({
+    const el = (await HoyPage({
       searchParams: Promise.resolve({ tab: 'historial' }),
     })) as { props: { children: { props: { bookings: MisReservasBookingRow[] } } } }
     const rows = el.props.children.props.bookings

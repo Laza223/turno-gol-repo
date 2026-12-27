@@ -6,6 +6,16 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
+import { editCard, getMyCard } from '@/modules/rival/card.service'
+import {
+  nicknameSchema,
+  PROFILE_POSITIONS,
+  type ProfilePosition,
+} from '@/modules/rival/matchday.schema'
+import { acceptRivalCard } from '@/modules/rival/matchday.service'
+import { rivalErrorMessage } from '@/modules/rival/rival-copy'
+import { RivalError } from '@/modules/rival/rival.errors'
+import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import { withPlayerContext } from '@/shared/db/client'
 import { players } from '@/shared/db/schema'
 import { captureException } from '@/lib/sentry'
@@ -23,7 +33,7 @@ const profileSchema = z.object({
   preferred_area: z.string().max(100, 'Máximo 100 caracteres').optional(),
 })
 
-type ProfileField = keyof z.infer<typeof profileSchema>
+type ProfileField = keyof z.infer<typeof profileSchema> | 'nickname'
 
 /** `field` solo viaja en los errores de validación: dice junto a qué campo se pinta el mensaje. */
 export type UpdateProfileResult =
@@ -31,7 +41,12 @@ export type UpdateProfileResult =
   | { success: false; error: string; field?: ProfileField }
 
 function isProfileField(key: unknown): key is ProfileField {
-  return typeof key === 'string' && key in profileSchema.shape
+  return key === 'nickname' || (typeof key === 'string' && key in profileSchema.shape)
+}
+
+function parseOptionalPosition(raw: FormDataEntryValue | null): ProfilePosition | null {
+  if (typeof raw !== 'string') return null
+  return PROFILE_POSITIONS.includes(raw as ProfilePosition) ? (raw as ProfilePosition) : null
 }
 
 export async function updateProfileAction(
@@ -87,6 +102,40 @@ export async function updateProfileAction(
     return { success: false, error: 'No encontramos tu perfil.' }
   }
 
+  // Perfil unificado (IA-RIVAL §3.4): si el formulario mandó apodo / puesto de RIVAL, se guarda en
+  // el mismo envío sin obligar al usuario a saltar a otra pantalla.
+  const rawNickname = formData.get('nickname')
+  const nicknameText = typeof rawNickname === 'string' ? rawNickname.trim() : ''
+  const position = parseOptionalPosition(formData.get('position'))
+  if (nicknameText && (await isRivalEnabled().catch(() => false))) {
+    const parsedNick = nicknameSchema.safeParse(nicknameText)
+    if (!parsedNick.success) {
+      return {
+        success: false,
+        error: parsedNick.error.issues[0]?.message ?? 'Revisá tu apodo.',
+        field: 'nickname',
+      }
+    }
+    try {
+      const existingCard = await getMyCard(user.playerId)
+      if (existingCard) {
+        await editCard(user.playerId, { nickname: parsedNick.data, position })
+      } else {
+        await acceptRivalCard(user.playerId, parsedNick.data)
+        if (position) {
+          await editCard(user.playerId, { nickname: parsedNick.data, position })
+        }
+      }
+    } catch (err) {
+      if (err instanceof RivalError) {
+        return { success: false, error: rivalErrorMessage(err), field: 'nickname' }
+      }
+      captureException(err, { tags: { module: 'rival-card', step: 'profile-save' } })
+      return { success: false, error: 'Guardamos tus datos, pero no pudimos actualizar tu apodo.' }
+    }
+  }
+
+  revalidatePath('/perfil')
   revalidatePath('/configuracion')
   return { success: true }
 }

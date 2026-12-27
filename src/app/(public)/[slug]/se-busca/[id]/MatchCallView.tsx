@@ -2,12 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
-import {
-  callHeadline,
-  joinerMessage,
-  joinLabel,
-  needLabel,
-} from '@/modules/match-calls/match-call-display'
+import { callHeadline, joinerMessage, joinLabel } from '@/modules/match-calls/match-call-display'
 import type { PublicMatchCall } from '@/modules/match-calls/match-call.types'
 import type { ActionResult } from '@/shared/types/action-result'
 import { MatchCallForm } from './MatchCallForm'
@@ -47,7 +42,12 @@ export function MatchCallView({
 
   if (!call.isOpen) {
     return (
-      <MatchCallShell kicker="Se busca" title="Este aviso ya se cerró">
+      <MatchCallShell
+        kicker="Se busca"
+        title="Este aviso ya se cerró"
+        backHref={`/${call.tenantSlug}`}
+        publishedByComplex
+      >
         <p className="rv-sub mb-6 text-center">
           Ya consiguieron, o el partido empezó, cambió de horario o se canceló. En la página de{' '}
           {call.tenantName} podés ver otros partidos y reservar tu cancha.
@@ -67,8 +67,10 @@ export function MatchCallView({
             : 'Escribile para cerrar el partido'
         }
         startsAt={call.startsAt}
+        backHref={`/${call.tenantSlug}`}
+        publishedByComplex
       >
-        <div className="sb-card">
+        <div className="sb-card glass-painted">
           <div>
             <b>{call.tenantName}</b>
             <p className="rv-small">
@@ -110,14 +112,24 @@ export function MatchCallView({
             pendingLabel="Guardando..."
             variant="pill-link"
           />
-          <p className="sb-note">El partido se confirma cuando te responde.</p>
+          <p className="sb-note">
+            {contact.toTenant
+              ? 'El contacto es directo con el complejo. El partido se confirma cuando te responde.'
+              : 'El contacto es con quien pidió el aviso. El partido se confirma cuando te responde.'}
+          </p>
         </div>
       </MatchCallShell>
     )
   }
 
   return (
-    <MatchCallShell kicker="Se busca" title={callHeadline(call, now)} startsAt={call.startsAt}>
+    <MatchCallShell
+      kicker="Se busca"
+      title={callHeadline(call, now)}
+      startsAt={call.startsAt}
+      backHref={`/${call.tenantSlug}`}
+      publishedByComplex
+    >
       <MatchCallPlace call={call} />
       <div className="rv-stack">
         {call.viewer === 'own' ? (
@@ -139,8 +151,8 @@ export function MatchCallView({
               />
             )}
             <p className="sb-note">
-              {gate ? 'Entrás con tu cuenta y le escribís' : 'Te anotás y le escribís'} por WhatsApp
-              a quien busca {needLabel(call)}.
+              {gate ? 'Entrás con tu cuenta y te pasan' : 'Te anotás y te pasan'} el WhatsApp del
+              complejo o de quien pidió este aviso para coordinar.
             </p>
           </>
         )}

@@ -34,9 +34,9 @@ export function EliminarCuentaView({
     <div className="portal-ambient min-h-[88vh]">
       <div className="pa-col rv-stack gap-3.5">
         <header className="rv-rise grid justify-items-start gap-1.5">
-          <Link href="/configuracion" className={cn(PORTAL_LINK, 'rv-back')}>
+          <Link href="/perfil#privacidad" className={cn(PORTAL_LINK, 'rv-back')}>
             <ArrowLeftIcon aria-hidden />
-            Volver a Mi cuenta
+            Volver a Perfil
           </Link>
           <h1 className="rv-h1">Eliminar mi cuenta</h1>
         </header>

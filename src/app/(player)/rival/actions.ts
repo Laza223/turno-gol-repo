@@ -18,7 +18,6 @@ import {
 import {
   collectFieldErrors,
   parseBoardForm,
-  parseNewMatchForm,
   type RivalFieldErrors,
   type RivalFormResult,
 } from '@/modules/rival/rival-form'
@@ -38,14 +37,12 @@ import {
   acceptRivalWelcome,
   cancelMatch,
   completeRivalProfile,
-  createMatch,
   decideRequest,
   getBoardMatch,
   getMyMatch,
   getRivalWelcomeState,
   joinByInvite,
   leaveMatch,
-  listUpcomingConfirmedBookings,
   publishToBoard,
   removeParticipant,
   reportMatch,
@@ -330,29 +327,16 @@ export async function leaveMatchAction(matchId: string): Promise<ActionResult> {
 }
 
 /**
- * Arma el partido y va a la vista del organizador. `intent` (lo que eligió en "¿Qué necesitás?")
- * decide el cupo y si sale al tablón: el WhatsApp viaja en el mismo form y se publica en la
- * misma transacción.
+ * RIVAL v1 cerrado en Fase 1 (IA-RIVAL.md §1.5): no se crean más partidos v1 de 10 símbolos.
+ * Los partidos nuevos se arman en `/rival/armar` (`createMatchdayAction`).
  */
 export async function createMatchAction(
   _prev: RivalFormResult,
-  formData: FormData,
+  _formData: FormData,
 ): Promise<RivalFormResult> {
   const g = await guard('rivalCreate')
   if ('error' in g) return g
-
-  let inviteCode: string
-  try {
-    // Las reservas se leen ACÁ, del jugador de la sesión: el form no manda `bookingId`.
-    const bookings = await listUpcomingConfirmedBookings(g.playerId)
-    const parsed = parseNewMatchForm(Object.fromEntries(formData), bookings)
-    if (!parsed.ok) return invalid(parsed)
-    ;({ inviteCode } = await createMatch(g.playerId, parsed.draft, parsed.board))
-  } catch (err) {
-    return failure(err)
-  }
-  revalidatePath('/rival/mis-partidos')
-  redirect(`/rival/p/${inviteCode}?creado=1`)
+  return { success: false, error: RIVAL_DISABLED_MESSAGE }
 }
 
 /** Cancela un partido propio (el service filtra por organizador). La vista se refresca sola. */

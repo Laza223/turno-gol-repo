@@ -5,7 +5,6 @@ import { cn } from '@/lib/utils'
 import { MATCHDAY_FORMATS } from '@/modules/rival/matchday.schema'
 import type { ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
 import { StadiumSheet } from '../stadium/StadiumSheet'
-import { ArmarGridLink, type useArmarGridLink } from './ArmarGridLink'
 import { formatDayLabel, weekdayPluralOf, type ArmarKind } from './ArmarSections'
 
 const POPULAR_FORMATS = [5, 7, 11] as const
@@ -21,19 +20,16 @@ export function FormatSheet({
   lockedFormat,
   maxStarters,
   range,
-  fixedQuota,
   onFormat,
   onMaxStarters,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   format: number
-  /** Con reserva o turno encontrado, el formato sale de la cancha y no se cambia. */
+  /** Con reserva online, el formato sale de la cancha y no se cambia. */
   lockedFormat: number | null
   maxStarters: number
   range: { min: number; max: number }
-  /** Partido de club: el cupo es por club y no se ajusta a mano. */
-  fixedQuota: string | null
   onFormat: (next: number) => void
   onMaxStarters: (next: number) => void
 }) {
@@ -84,41 +80,37 @@ export function FormatSheet({
           </>
         )}
 
-        {fixedQuota ? (
-          <p className="ra-sheet-note">{fixedQuota}</p>
-        ) : (
-          <div className="ra-quota-box">
-            <div>
-              <p className="ra-quota-title">Cupos totales</p>
-              <p className="ra-quota-sub">
-                Por defecto para F{effectiveFormat} son {effectiveFormat * 2} jugadores
-              </p>
-            </div>
-            <div className="ra-stepper" role="group" aria-label="Cuántos en cancha">
-              <button
-                type="button"
-                className="ra-step-btn"
-                aria-label="Uno menos"
-                disabled={maxStarters <= range.min}
-                onClick={() => onMaxStarters(maxStarters - 1)}
-              >
-                <MinusIcon className="size-4" aria-hidden="true" />
-              </button>
-              <output className="ra-step-val" aria-live="polite">
-                {maxStarters}
-              </output>
-              <button
-                type="button"
-                className="ra-step-btn"
-                aria-label="Uno más"
-                disabled={maxStarters >= range.max}
-                onClick={() => onMaxStarters(maxStarters + 1)}
-              >
-                <PlusIcon className="size-4" aria-hidden="true" />
-              </button>
-            </div>
+        <div className="ra-quota-box">
+          <div>
+            <p className="ra-quota-title">Cupos totales</p>
+            <p className="ra-quota-sub">
+              Por defecto para F{effectiveFormat} son {effectiveFormat * 2} jugadores
+            </p>
           </div>
-        )}
+          <div className="ra-stepper" role="group" aria-label="Cuántos en cancha">
+            <button
+              type="button"
+              className="ra-step-btn"
+              aria-label="Uno menos"
+              disabled={maxStarters <= range.min}
+              onClick={() => onMaxStarters(maxStarters - 1)}
+            >
+              <MinusIcon className="size-4" aria-hidden="true" />
+            </button>
+            <output className="ra-step-val" aria-live="polite">
+              {maxStarters}
+            </output>
+            <button
+              type="button"
+              className="ra-step-btn"
+              aria-label="Uno más"
+              disabled={maxStarters >= range.max}
+              onClick={() => onMaxStarters(maxStarters + 1)}
+            >
+              <PlusIcon className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
 
         <button type="button" className="rs-cta w-full" onClick={() => onOpenChange(false)}>
           Listo
@@ -222,80 +214,50 @@ export function HourSheet({
   )
 }
 
-/** Hoja de Complejo y estado del turno en la grilla (`ArmarGridLink`). */
+/** Hoja de Complejo (sin jerga de grilla: la vinculación con reservas propias ocurre en silencio). */
 export function ComplexSheet({
   open,
   onOpenChange,
-  ids,
   tenants,
   tenantId,
-  tenantName,
-  startsAt,
-  grid,
   onTenant,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  ids: string
-  /** `null` cuando el complejo viene fijado por un Fijo existente. */
-  tenants: ArmarOptions['tenants'] | null
+  tenants: ArmarOptions['tenants']
   tenantId: string
-  tenantName: string
-  startsAt: Date | null
-  grid: ReturnType<typeof useArmarGridLink>
   onTenant: (id: string) => void
 }) {
-  const showGrid = grid.phase.kind !== 'auto'
   return (
-    <StadiumSheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title={tenants ? 'Elegir complejo' : 'Turno en el complejo'}
-    >
-      <div className="ra-sheet-body">
-        {tenants ? (
-          <div className="ra-sheet-list" role="group" aria-label="Complejo">
-            {tenants.map((t) => {
-              const selected = t.id === tenantId
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  className={cn('ra-opt ra-opt--row', selected && 'ra-opt--selected')}
-                  aria-pressed={selected}
-                  onClick={() => {
-                    onTenant(t.id)
-                    if (!showGrid || t.id !== tenantId) onOpenChange(false)
-                  }}
-                >
-                  <span className="ra-opt-stack">
-                    <span className="ra-opt-name">{t.name}</span>
-                    {t.city ? <span className="ra-opt-sub">{t.city}</span> : null}
-                  </span>
-                  {selected ? <CheckIcon className="size-4 shrink-0" aria-hidden="true" /> : null}
-                </button>
-              )
-            })}
-          </div>
-        ) : null}
-
-        {showGrid ? (
-          <div className="ra-grid-wrap">
-            <ArmarGridLink ids={ids} link={grid} tenantName={tenantName} startsAt={startsAt} />
-          </div>
-        ) : null}
-
-        {showGrid ? (
-          <button type="button" className="rs-cta w-full" onClick={() => onOpenChange(false)}>
-            Listo
-          </button>
-        ) : null}
+    <StadiumSheet open={open} onOpenChange={onOpenChange} title="Elegir complejo">
+      <div className="ra-sheet-list" role="group" aria-label="Complejo">
+        {tenants.map((t) => {
+          const selected = t.id === tenantId
+          return (
+            <button
+              key={t.id}
+              type="button"
+              className={cn('ra-opt ra-opt--row', selected && 'ra-opt--selected')}
+              aria-pressed={selected}
+              onClick={() => {
+                onTenant(t.id)
+                onOpenChange(false)
+              }}
+            >
+              <span className="ra-opt-stack">
+                <span className="ra-opt-name">{t.name}</span>
+                {t.city ? <span className="ra-opt-sub">{t.city}</span> : null}
+              </span>
+              {selected ? <CheckIcon className="size-4 shrink-0" aria-hidden="true" /> : null}
+            </button>
+          )
+        })}
       </div>
     </StadiumSheet>
   )
 }
 
-/** Hoja de Tipo de partido / Fijo (solo cuando el jugador tiene Fijos existentes o Mi Club). */
+/** Hoja de Tipo de partido / Fijo (solo cuando el jugador tiene Fijos existentes). */
 export function KindSheet({
   open,
   onOpenChange,
@@ -303,7 +265,6 @@ export function KindSheet({
   kind,
   fijos,
   fijoId,
-  club,
   date,
   time,
   onKind,
@@ -315,7 +276,6 @@ export function KindSheet({
   kind: ArmarKind
   fijos: MyFijo[]
   fijoId: string
-  club: { name: string } | null
   date: string
   time: string
   onKind: (next: ArmarKind) => void
@@ -388,24 +348,6 @@ export function KindSheet({
             {kind === 'fijo' && fijoId === 'new' ? (
               <CheckIcon className="size-4 shrink-0" aria-hidden="true" />
             ) : null}
-          </button>
-        ) : null}
-
-        {club ? (
-          <button
-            type="button"
-            className={cn('ra-opt ra-opt--row', kind === 'club' && 'ra-opt--selected')}
-            aria-pressed={kind === 'club'}
-            onClick={() => {
-              onKind('club')
-              onOpenChange(false)
-            }}
-          >
-            <span className="ra-opt-stack">
-              <span className="ra-opt-name">Mi Club · {club.name}</span>
-              <span className="ra-opt-sub">Contra otro club, por un resultado oficial</span>
-            </span>
-            {kind === 'club' ? <CheckIcon className="size-4 shrink-0" aria-hidden="true" /> : null}
           </button>
         ) : null}
       </div>

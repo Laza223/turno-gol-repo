@@ -12,6 +12,8 @@ import { Button } from '@/components/ui/button'
 import { GLASS_INPUT } from '@/components/world/portal-auth-styles'
 import { cn } from '@/lib/utils'
 import type { GeoLocality } from '@/modules/geo/geo.types'
+import { POSITION_LABEL } from '@/modules/rival/card-display'
+import { PROFILE_POSITIONS, type ProfilePosition } from '@/modules/rival/matchday.schema'
 import { PROVINCES } from '@/shared/geo/argentina'
 
 type DefaultValues = {
@@ -19,6 +21,11 @@ type DefaultValues = {
   lastName: string
   phone: string
   preferredArea: string
+}
+
+type RivalProfileDefaults = {
+  nickname: string
+  position: ProfilePosition | null
 }
 
 /** Firma de la Server Action que consume el form. */
@@ -29,6 +36,8 @@ type UpdateProfileAction = (
 
 type Props = {
   defaultValues: DefaultValues
+  /** Cuando RIVAL está activo en `/perfil`, incluye apodo y puesto opcional en el mismo formulario. */
+  rivalDefaults?: RivalProfileDefaults
   /**
    * La action llega por PROP, no por import: './actions' es `'use server'` y
    * arrastra drizzle/postgres + `node:async_hooks` (vía request-context), lo
@@ -51,7 +60,7 @@ const PHONE_WRAP =
 const PHONE_INPUT = cn(FIELD, 'rounded-l-none rounded-r-[18px]')
 const LABEL = 'text-[14px] font-semibold text-portal-ink'
 
-type FieldName = 'first_name' | 'last_name' | 'preferred_area' | 'phone'
+type FieldName = 'first_name' | 'last_name' | 'preferred_area' | 'phone' | 'nickname'
 
 /**
  * "Luján, Buenos Aires" → la localidad ya elegida, para que el buscador la muestre en vez de una
@@ -65,7 +74,7 @@ function parseSavedArea(area: string): GeoLocality | null {
   return { city: area.slice(0, i), province, lat: null, lng: null, source: 'dataset' }
 }
 
-export function ProfileForm({ defaultValues, action }: Props) {
+export function ProfileForm({ defaultValues, rivalDefaults, action }: Props) {
   const [state, formAction, pending] = useActionState(action, INITIAL_STATE)
   // La zona se elige entre las localidades del país y viaja en un hidden ("Luján, Buenos Aires").
   // Un texto libre viejo ("Palermo, Villa Crespo") se conserva hasta que elija otra.
@@ -73,6 +82,7 @@ export function ProfileForm({ defaultValues, action }: Props) {
   const [pickedArea, setPickedArea] = useState<GeoLocality | null>(() =>
     parseSavedArea(defaultValues.preferredArea),
   )
+  const [position, setPosition] = useState<ProfilePosition | null>(rivalDefaults?.position ?? null)
   // "Guardado" vale hasta que se vuelve a tocar un campo: después ya no dice nada de lo que hay en pantalla.
   const [edited, setEdited] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -200,6 +210,67 @@ export function ProfileForm({ defaultValues, action }: Props) {
           </p>
         )}
       </div>
+
+      {rivalDefaults ? (
+        <>
+          <div className="pa-fld pa-span2">
+            <Label htmlFor="nickname" className={LABEL}>
+              Apodo en RIVAL
+            </Label>
+            <Input
+              id="nickname"
+              name="nickname"
+              type="text"
+              maxLength={18}
+              defaultValue={rivalDefaults.nickname}
+              placeholder="Cómo te dicen en la cancha"
+              className={FIELD}
+              aria-invalid={fieldError('nickname') ? true : undefined}
+              aria-describedby={fieldError('nickname') ? 'nickname-error' : undefined}
+            />
+            {fieldError('nickname') && (
+              <p id="nickname-error" role="alert" className={FIELD_ERROR}>
+                {fieldError('nickname')}
+              </p>
+            )}
+          </div>
+
+          <div className="pa-fld pa-span2">
+            <span id="profile-position-label" className={LABEL}>
+              Puesto (opcional)
+            </span>
+            <input type="hidden" name="position" value={position ?? ''} />
+            <div
+              role="group"
+              aria-labelledby="profile-position-label"
+              className="flex flex-wrap gap-2"
+            >
+              {PROFILE_POSITIONS.map((p) => {
+                const active = position === p
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setPosition(active ? null : p)
+                      setEdited(true)
+                    }}
+                    className={cn(
+                      'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors',
+                      active
+                        ? 'border-portal-slot-line bg-portal-slot text-portal-slot-ink'
+                        : 'border-portal-inner-line bg-portal-inner text-portal-ink',
+                    )}
+                  >
+                    {POSITION_LABEL[p]}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </>
+      ) : null}
 
       <div className="pa-span2 flex flex-wrap items-center gap-x-4 gap-y-2">
         <Button

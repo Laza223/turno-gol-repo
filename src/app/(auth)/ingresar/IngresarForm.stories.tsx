@@ -75,9 +75,9 @@ export const Idle: Story = {
   args: { action: fn(async () => ({ status: 'idle' as const })) },
   play: async ({ canvasElement }) => {
     await expect(buttonNames(canvasElement)).toEqual(['Continuar con Google', 'Mandame el link'])
-    const explore = within(canvasElement).getByRole('link', { name: /Buscá complejos/ })
-    await expect(explore).toHaveAttribute('href', '/explorar')
-    await expectTouchTarget(explore, canvasElement)
+    const terms = within(canvasElement).getByRole('link', { name: /Términos y condiciones/ })
+    await expect(terms).toHaveAttribute('href', '/terminos')
+    await expectTouchTarget(terms, canvasElement)
     // La puerta del complejo: sin ella, desde el celu el dueño no llegaba a /login ni a /register.
     await expectComplejoLinks(canvasElement)
     // El placeholder es el ejemplo del formato: axe no lo mide, y con el /60 de ui/input.tsx daba 2,87:1.
@@ -160,10 +160,6 @@ export const Enviando: Story = {
   },
 }
 
-/**
- * state.status === 'sent': la action contesta "sent" aunque ese email no tenga cuenta, así que el
- * texto dice "si tiene cuenta". Abajo, el bloque de primera vez con el mismo botón de Google.
- */
 export const Enviado: Story = {
   args: {
     action: fn(async () => ({ status: 'sent' as const, email: 'tomas.ibanez@example.com' })),
@@ -175,26 +171,20 @@ export const Enviado: Story = {
     // El foco se pone en un efecto posterior al pintado del título: se espera, no se asume.
     await waitFor(() => expect(title).toHaveFocus())
     await expect(canvas.getByText('tomas.ibanez@example.com').closest('p')).toHaveTextContent(
-      'Si tomas.ibanez@example.com tiene cuenta, te mandamos un link para entrar.',
+      'Te mandamos un link a tomas.ibanez@example.com para entrar.',
     )
     const resend = canvas.getByRole('button', { name: /^Reenviar en \d+ s$/ })
     await expect(resend).toBeDisabled()
     // Deshabilitado no es ilegible: axe no mide los controles deshabilitados, esto sí.
     await expect(await paintedContrast(resend)).toBeGreaterThanOrEqual(4.5)
     await expect(canvas.getByRole('button', { name: 'Usar otro email' })).toBeEnabled()
-    const firstTime = canvas.getByRole('link', { name: 'reservá tu primer turno' })
-    await expect(firstTime).toHaveAttribute('href', '/explorar')
-    await expect(firstTime.closest('p')).toHaveTextContent(
-      '¿Primera vez? Entrá con Google o reservá tu primer turno: la cuenta se crea sola.',
-    )
-    await expectTouchTarget(firstTime, canvasElement)
     await expect(canvas.getByRole('button', { name: 'Continuar con Google' })).toBeEnabled()
     // Quien tipeó el mail del complejo espera un enlace que no llega: la puerta sigue a la vista.
     await expectComplejoLinks(canvasElement)
   },
 }
 
-/** En el navegador interno el bloque de primera vez no ofrece Google: puede no abrir. */
+/** En el navegador interno el bloque de enviado no ofrece Google: puede no abrir. */
 export const EnviadoNavegadorInterno: Story = {
   args: {
     action: fn(async () => ({ status: 'sent' as const, email: 'tomas.ibanez@example.com' })),
@@ -204,12 +194,6 @@ export const EnviadoNavegadorInterno: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'Mandame el link' }))
     await canvas.findByRole('heading', { level: 1, name: 'Revisá tu email' })
-    const firstTime = canvas.getByRole('link', { name: 'Reservá tu primer turno' })
-    await expect(firstTime).toHaveAttribute('href', '/explorar')
-    await expect(firstTime.closest('p')).toHaveTextContent(
-      '¿Primera vez? Reservá tu primer turno y la cuenta se crea sola.',
-    )
-    await expectTouchTarget(firstTime, canvasElement)
     await expect(canvas.queryByRole('button', { name: 'Continuar con Google' })).toBeNull()
   },
 }

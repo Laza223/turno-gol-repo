@@ -67,11 +67,9 @@ import {
   acceptCardAndClaimAction,
   acceptCardAndJoinAction,
   addGuestAction,
-  cancelMatchdayAction,
   claimGuestAction,
   createMatchdayAction,
   joinMatchdayAction,
-  leaveMatchdayAction,
   removeGuestAction,
 } from '@/app/(player)/rival/matchday-actions'
 import { adminSql } from '../helpers/admin-db'
@@ -622,57 +620,12 @@ describe('4. una reserva, un solo partido', () => {
     const v1 = await createMatch(a.id, draft)
     expect((await getPublicMatch(v1.inviteCode, a.id))?.id).toBe(v1.id)
   })
-
-  it('con la lista vacía el partido nuevo no frena el alta de v1 (quedó "no disponible")', async () => {
-    const a = await player()
-    await acceptRivalWelcome(a.id, { firstName: 'Nico', position: 'midfielder', zone: 'Luján' })
-    const b = await booking(a.id)
-    await createMatchday(
-      a.id,
-      true,
-      casual({ bookingId: b.id, tenantId: null, startsAt: null, format: null }),
-    )
-    const draft = createRivalMatchSchema.parse({
-      tenantId,
-      startsAt: b.startsAt.toISOString(),
-      format: 5,
-      level: 'parejo',
-      bookingId: b.id,
-    })
-    // Control positivo: con la lista cargada, el mismo alta se rechaza.
-    await rejectsRival('rival_booking_has_match', createMatch(a.id, draft))
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
-    const v1 = await createMatch(a.id, draft)
-    expect((await getPublicMatch(v1.inviteCode, a.id))?.id).toBe(v1.id)
-  })
 })
 
 // ─── 5. Server Actions de punta a punta ──────────────────────────────────
 
 describe('5. actions', () => {
-  it('lista vacía: todas rechazan con "no disponible", aun para quien estaba en la lista', async () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
-    const a = await player()
-    asPlayer({ id: a.id, email: ALLOWED })
-    const res = await createMatchdayAction(
-      { success: true },
-      form({
-        kind: 'casual',
-        creatorRole: 'field',
-        tenantId,
-        date: artDate(slot(48)),
-        time: '20:00',
-        format: '5',
-        maxStarters: '10',
-      }),
-    )
-    expect(res).toMatchObject({ success: false, error: 'RIVAL todavía no está disponible.' })
-    expect(await joinMatchdayAction('ABCDEFGHJKMN', 'field')).toMatchObject({ success: false })
-    expect(await leaveMatchdayAction('ABCDEFGHJKMN')).toMatchObject({ success: false })
-    expect(await cancelMatchdayAction('ABCDEFGHJKMN')).toMatchObject({ success: false })
-  })
-
-  it('quien está en la lista arma suelto y cae en La cancha con la hoja de creado', async () => {
+  it('cualquier jugador autenticado arma suelto y cae en La cancha con la hoja de creado', async () => {
     const a = await player()
     asPlayer({ id: a.id, email: ALLOWED.toUpperCase() })
     const url = await redirectedTo(
@@ -690,24 +643,6 @@ describe('5. actions', () => {
       ),
     )
     expect(url).toMatch(/^\/rival\/p\/[A-Z2-9]{12}\?creado=1$/)
-  })
-
-  it('fuera de la lista: un partido suelto da rival_fijo_forbidden', async () => {
-    const a = await player()
-    asPlayer({ id: a.id, email: 'otro@rival.test' })
-    const res = await createMatchdayAction(
-      { success: true },
-      form({
-        kind: 'casual',
-        creatorRole: 'field',
-        tenantId,
-        date: artDate(slot(48)),
-        time: '20:00',
-        format: '5',
-        maxStarters: '10',
-      }),
-    )
-    expect(res).toMatchObject({ success: false, error: expect.stringMatching(/Fijo/) })
   })
 
   it('sin sesión: no_session; sin apodo: welcome_required y la hoja de apodo anota en un toque', async () => {
@@ -1019,22 +954,6 @@ describe('8. invitados', () => {
       success: false,
       code: 'taken',
     })
-  })
-
-  it('con la lista vacía las actions de invitados rechazan', async () => {
-    const org = await player()
-    const m = await createMatchday(org.id, true, casual())
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
-    asPlayer(org)
-    expect(
-      await addGuestAction(m.code, { name: 'Rahul', relation: 'friend', role: 'field' }),
-    ).toMatchObject({ success: false })
-    const roster = await adminSql()<{ n: number }[]>`
-      SELECT count(*)::int AS n FROM rival_matchday_entries e
-      JOIN rival_matchdays d ON d.id = e.matchday_id
-      WHERE d.invite_code = ${m.code} AND e.origin = 'guest'
-    `
-    expect(roster[0]?.n).toBe(0)
   })
 })
 

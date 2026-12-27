@@ -39,13 +39,6 @@ export type RivalFormResult =
 const NEW_MATCH_INTENTS = ['players', 'rival', 'group'] as const
 export type NewMatchIntent = (typeof NEW_MATCH_INTENTS)[number]
 
-/** `?necesito=jugadores|rival` -> el paso 1 preseleccionado. Cualquier otro valor se ignora. */
-export function intentFromNecesito(necesito: string | undefined): NewMatchIntent | null {
-  if (necesito === 'jugadores') return 'players'
-  if (necesito === 'rival') return 'rival'
-  return null
-}
-
 export type NewMatchFormResult =
   | { ok: true; draft: RivalMatchDraft; board: RivalBoardDraft | null }
   | { ok: false; error: string; field?: string; fieldErrors: RivalFieldErrors }

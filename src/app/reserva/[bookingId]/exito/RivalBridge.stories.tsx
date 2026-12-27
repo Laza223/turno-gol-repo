@@ -79,7 +79,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Sin partido: "Armar partido" es la acción verde y "Avisarle al grupo" queda de secundaria. */
+/** Sin partido: "Armar lista para el grupo" es el CTA primario único y los otros dos quedan discretos. */
 export const SinPartido: Story = {
   args: {
     primaryAction: (
@@ -93,21 +93,17 @@ export const SinPartido: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const armar = canvas.getByRole('link', { name: 'Armar partido' })
+    const armar = canvas.getByRole('link', { name: 'Armar lista para el grupo' })
     await expect(armar).toHaveAttribute('href', `/rival/armar?reserva=${BOOKING_ID}`)
     await expect(armar).toHaveAccessibleDescription(/cada uno confirma con un toque/)
-    const grupo = canvas.getByRole('link', { name: 'Avisarle al grupo' })
+    const grupo = canvas.getByRole('link', { name: 'Avisar datos del turno por WhatsApp' })
     await expect(grupo.getAttribute('href')).toBe(groupShareHref)
-    // Una sola vez: el de la pantalla sin la lista no aparece además.
-    await expect(canvas.getAllByRole('link', { name: 'Armar partido' })).toHaveLength(1)
-    await expect(canvas.getByRole('link', { name: 'Ver mis reservas' })).toHaveAttribute(
-      'href',
-      '/mis-reservas',
-    )
+    await expect(canvas.getAllByRole('link', { name: 'Armar lista para el grupo' })).toHaveLength(1)
+    await expect(canvas.getByRole('link', { name: 'Ver en Hoy' })).toHaveAttribute('href', '/hoy')
   },
 }
 
-/** Con partido nuevo: el cupo real, "Ver partido" y "Pasar link" (el mensaje del partido). */
+/** Con partido nuevo: el cupo real, CTA primario "Pasar link por WhatsApp" y secundario "Ver partido". */
 export const ConPartido: Story = {
   args: {
     primaryAction: (
@@ -124,12 +120,13 @@ export const ConPartido: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getByText(/4\/10 en cancha · faltan 6/)).toBeInTheDocument()
+    const pass = canvas.getByRole('link', { name: 'Pasar link por WhatsApp' }).getAttribute('href')!
+    await expect(decodeURIComponent(pass)).toContain('/rival/p/K7M2PQRSTVWX')
     await expect(canvas.getByRole('link', { name: 'Ver partido' })).toHaveAttribute(
       'href',
       '/rival/p/K7M2PQRSTVWX',
     )
-    const pass = canvas.getByRole('link', { name: 'Pasar link' }).getAttribute('href')!
-    await expect(decodeURIComponent(pass)).toContain('/rival/p/K7M2PQRSTVWX')
+    await expect(canvas.getByRole('link', { name: 'Ver en Hoy' })).toHaveAttribute('href', '/hoy')
     await expect(canvas.queryByRole('link', { name: /Armar/ })).not.toBeInTheDocument()
   },
 }
@@ -152,6 +149,8 @@ export const ConPartidoV1: Story = {
       'href',
       '/rival/p/ABCDEFGH23',
     )
-    await expect(canvas.getByRole('link', { name: 'Avisarle al grupo' })).toBeInTheDocument()
+    await expect(
+      canvas.getByRole('link', { name: 'Avisar datos del turno por WhatsApp' }),
+    ).toBeInTheDocument()
   },
 }

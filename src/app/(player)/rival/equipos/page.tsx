@@ -1,11 +1,11 @@
-import { notFound, redirect } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { canSeeClub, getMyClubOrNone } from '@/modules/rival/club.service'
 import { getRivalCard, listFijos } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { canCreateAnyMatchday, isRivalClubEnabled } from '@/modules/rival/rival.flags'
 import { StadiumRoot } from '../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../stadium/stadium-font'
 import { RivalCardPrompts } from '../stadium/RivalCardPrompts'
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
 export default async function EquiposPage(props: {
   searchParams: Promise<{ ver?: string | string[]; salio?: string | string[] }>
 }) {
-  if (!(await isMatchdayEnabled())) notFound()
+  if (!(await isRivalClubEnabled())) redirect('/hoy')
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') redirect('/ingresar?next=%2Frival%2Fequipos')
   await requireAcceptedTerms(user.playerId, '/rival/equipos')

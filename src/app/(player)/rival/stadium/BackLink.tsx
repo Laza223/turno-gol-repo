@@ -31,7 +31,7 @@ function cameFromHere(): boolean {
  */
 export function BackLink({ href }: { href?: string }) {
   const router = useRouter()
-  const { rivalV2 } = usePortalSession()
+  const { session } = usePortalSession()
 
   function onClick(e: MouseEvent<HTMLAnchorElement>) {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -42,7 +42,7 @@ export function BackLink({ href }: { href?: string }) {
 
   return (
     <Link
-      href={href ?? (rivalV2 ? '/rival/hoy' : '/rival')}
+      href={href ?? (session ? '/hoy' : '/rival')}
       onClick={onClick}
       className="rs-icon-btn shrink-0"
       aria-label="Volver"

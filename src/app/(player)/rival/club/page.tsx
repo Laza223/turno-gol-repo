@@ -9,7 +9,7 @@ import { getClubHistory, getClubHome } from '@/modules/rival/club-match.service'
 import { getClubRoster, getMyClub } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { canCreateAnyMatchday, isRivalClubEnabled } from '@/modules/rival/rival.flags'
 import {
   checkClubNameAction,
   leaveClubAction,
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
  * quedaría en 200.
  */
 export default async function ClubPage() {
-  if (!(await isMatchdayEnabled())) notFound()
+  if (!(await isRivalClubEnabled())) notFound()
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') redirect('/ingresar?next=%2Frival%2Fclub')
   await requireAcceptedTerms(user.playerId, '/rival/club')

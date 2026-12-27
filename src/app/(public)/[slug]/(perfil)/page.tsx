@@ -16,7 +16,6 @@ import { listPublicTournaments } from '@/modules/tournaments/tournament-public.s
 import { isMatchdayPublic, isRivalEnabled } from '@/modules/rival/rival.flags'
 import { isMatchCallsEnabled } from '@/modules/match-calls/match-call.flags'
 import { listMatchCallFeed } from '@/modules/match-calls/match-call.service'
-import { listBoard } from '@/modules/rival/rival.service'
 import { listOpenSearches } from '@/modules/rival/search.service'
 import { buildMetadata, absoluteUrl } from '@/lib/seo/metadata'
 import { PauseCircleIcon } from '@phosphor-icons/react/ssr'
@@ -61,9 +60,9 @@ export default async function PublicComplexPage(props: Props) {
     )
   }
 
-  // Datos complementarios (rating, canchas, reseñas, torneos, partidos abiertos). Resilientes: si
+  // Datos complementarios (rating, canchas, reseñas, torneos, avisos abiertos). Resilientes: si
   // fallan, la página igual renderiza con la reserva y la cabecera.
-  const [summary, courtCards, reviewsPage, tournaments, openMatches, openSearches, matchCalls] =
+  const [summary, courtCards, reviewsPage, tournaments, openSearches, matchCalls] =
     await Promise.all([
       getAverageRating(tenant.id).catch(() => ({ average: 0, count: 0 })),
       getPublicCourtCards(tenant).catch(() => []),
@@ -71,13 +70,7 @@ export default async function PublicComplexPage(props: Props) {
       // Devuelve [] con el flag apagado, que es el caso de casi todos: la sección
       // no aparece y el complejo no paga nada por una feature que no usa.
       listPublicTournaments(tenant.id).catch(() => []),
-      // Partidos de RIVAL publicados en este complejo: solo con el flag `rival` prendido. Sin
-      // flag, sin partidos o con un fallo, la sección no aparece (`OpenMatches` devuelve null).
-      isRivalEnabled()
-        .then((on) => (on ? listBoard({ tenantId: tenant.id, limit: 4 }) : null))
-        .then((page) => page?.items ?? [])
-        .catch(() => []),
-      // Los avisos "Se busca" de este complejo, en la misma sección. Sin sesión: la ficha es ISR.
+      // Los avisos "Se busca" de este complejo, sin sesión (la ficha es ISR).
       isRivalEnabled()
         .then((on) =>
           on && isMatchdayPublic() ? listOpenSearches({ tenantId: tenant.id, limit: 4 }) : [],
@@ -88,6 +81,7 @@ export default async function PublicComplexPage(props: Props) {
         .then((on) => (on ? listMatchCallFeed(tenant.id, 4) : []))
         .catch(() => []),
     ])
+  const openMatches: never[] = []
 
   const formats = [...new Set(courtCards.map((c) => c.format))].sort((a, b) => a - b)
   // Complejo en `trial_expired`: la ficha se ve completa, pero sin horarios ni reserva, y los

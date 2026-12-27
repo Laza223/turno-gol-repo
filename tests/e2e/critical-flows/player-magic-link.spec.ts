@@ -24,10 +24,10 @@ test.describe('player magic link (acceso directo en /ingresar)', () => {
       await page.getByLabel(/email/i).fill(E2E_PLAYER_EMAIL)
       await page.getByRole('button', { name: /mandame el link/i }).click()
 
-      await expect(page.getByText(/tiene cuenta, te mandamos un link para entrar/i)).toBeVisible({
+      await expect(page.getByText(/te mandamos un link a/i)).toBeVisible({
         timeout: 10_000,
       })
-      await expect(page).not.toHaveURL(/\/mis-reservas/)
+      await expect(page).not.toHaveURL(/\/hoy/)
     } finally {
       await ctx.close()
     }
@@ -41,9 +41,7 @@ test.describe('player magic link (acceso directo en /ingresar)', () => {
 
       await page.getByRole('button', { name: /mandame el link/i }).click()
 
-      await expect(
-        page.getByText(/tiene cuenta, te mandamos un link para entrar/i),
-      ).not.toBeVisible({
+      await expect(page.getByText(/te mandamos un link a/i)).not.toBeVisible({
         timeout: 2_000,
       })
       await expect(page).toHaveURL(/\/ingresar/)

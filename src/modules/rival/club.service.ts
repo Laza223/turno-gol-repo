@@ -4,7 +4,7 @@ import { withPlayerContext, type DbTx } from '@/shared/db/client'
 import { uuid } from '@/shared/validation/primitives'
 import { isClubColor, isClubPattern, isClubShield, type ClubLook } from './club-visual'
 import { captureException } from '@/lib/sentry'
-import { canCreateAnyMatchday, isMatchdayEnabled } from './rival.flags'
+import { canCreateAnyMatchday } from './rival.flags'
 import { listEligibleTenants } from './rival.service'
 import { mapRivalDbError, RivalError } from './rival.errors'
 import type {
@@ -117,20 +117,6 @@ export async function getMyClubOrNone(playerId: string): Promise<MyClubState> {
     return { club: null, transferUntil: null, foundUntil: null }
   }
 }
-
-/**
- * ¿Muestra "Mi Club" en la navegación a quien NO está en la lista? Solo con el modelo nuevo prendido
- * (flag y lista con algún email) y si es de un club. Ante cualquier error, `false`: el portal queda
- * como siempre (decisión del dueño, PR #775).
- */
-export const isClubNavMember = cache(async (playerId: string): Promise<boolean> => {
-  try {
-    if (!(await isMatchdayEnabled())) return false
-    return (await getMyClub(playerId)).club !== null
-  } catch {
-    return false
-  }
-})
 
 /** El plantel. `null` = no existe o no soy del plantel (no se distingue). */
 export async function getClubRoster(

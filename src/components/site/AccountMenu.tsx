@@ -105,7 +105,7 @@ export function AccountMenu({ firstName, lastName, email, avatarUrl, signOutActi
             Hoy
           </span>
         </Link>
-        <Link href="/configuracion" className={itemClass}>
+        <Link href="/perfil" className={itemClass}>
           <UserIcon className={iconClass} aria-hidden />
           <span className="transition-transform duration-(--dur-2) group-hover:translate-x-0.5">
             Perfil

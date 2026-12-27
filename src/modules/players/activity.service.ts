@@ -10,6 +10,8 @@ export type PlayerActivity = {
   venues: number
   /** Lunes ISO (YYYY-MM-DD) de cada semana con al menos un partido completado. */
   weeksWithGames: string[]
+  /** IDs de reservas completadas en los últimos 12 meses (para deduplicar contra RIVAL por `booking_id`). */
+  recentCompletedBookingIds?: string[]
 }
 
 /**
@@ -37,6 +39,44 @@ export async function getPlayerActivity(playerId: string, tx: DbTx): Promise<Pla
     played: totals[0]?.played ?? 0,
     venues: totals[0]?.venues ?? 0,
     weeksWithGames: weeks.map((w) => w.week),
+  }
+}
+
+/**
+ * IDs de reservas completadas en los últimos 12 meses, usadas por `/perfil` para deduplicar el
+ * contador único de partidos contra `rival_card_me().played` (que cubre los últimos 12 meses).
+ */
+export async function listRecentCompletedBookingIds(playerId: string, tx: DbTx): Promise<string[]> {
+  const rows = (await tx.execute(sql`
+    SELECT id::text AS id
+    FROM bookings
+    WHERE player_id = ${playerId}
+      AND status = 'completed'
+      AND starts_at > now() - interval '12 months'
+  `)) as unknown as Array<{ id: string }>
+  return rows.map((r) => r.id)
+}
+
+/**
+ * Contador único honesto de `/perfil` (IA-RIVAL.md Checklist #2):
+ * unión deduplicada de reservas completadas + partidos RIVAL pasados confirmados, restando los que
+ * comparten `booking_id` para evitar doble conteo y garantizar que quien nunca reservó la cancha
+ * igual vea su historial real.
+ */
+export function mergePlayerActivity(input: {
+  bookingsPlayed: number
+  bookingsVenues: number
+  bookingsStreakWeeks: number
+  rivalPlayed: number
+  rivalVenues: number
+  rivalStreakWeeks: number
+  overlappingBookingCount: number
+}): { played: number; venues: number; streakWeeks: number } {
+  const extraRivalPlayed = Math.max(0, input.rivalPlayed - input.overlappingBookingCount)
+  return {
+    played: input.bookingsPlayed + extraRivalPlayed,
+    venues: Math.max(input.bookingsVenues, input.rivalVenues),
+    streakWeeks: Math.max(input.bookingsStreakWeeks, input.rivalStreakWeeks),
   }
 }
 

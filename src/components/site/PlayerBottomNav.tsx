@@ -24,13 +24,12 @@ const RIVAL_ITEM = {
 
 /**
  * Barra única fija del jugador (IA-RIVAL.md §2.1): Hoy · Canchas · Rival · Perfil.
- * Sin allowlist ni bifurcación por club. En Fase 1, Perfil apunta directo a `/configuracion`
- * (puente seguro sin loop hasta que Fase 4 promueva `/perfil`).
+ * Sin allowlist ni bifurcación por club.
  */
 const BASE_ITEMS = [
   { href: '/hoy', label: 'Hoy', Icon: HouseIcon, match: isTodayPath },
   { href: '/explorar', label: 'Canchas', Icon: PitchIcon, match: isCanchasPath },
-  { href: '/configuracion', label: 'Perfil', Icon: UserIcon, match: isProfilePath },
+  { href: '/perfil', label: 'Perfil', Icon: UserIcon, match: isProfilePath },
 ]
 
 /**

@@ -81,10 +81,10 @@ vi.mock('@/modules/tenants/public.service', () => ({
   })),
 }))
 
-import ConfiguracionPage from '@/app/(player)/configuracion/page'
 import { updateProfileAction } from '@/app/(player)/configuracion/actions'
 import HoyPage from '@/app/(player)/hoy/page'
 import MisReservasPage from '@/app/(player)/mis-reservas/page'
+import PerfilPage from '@/app/(player)/perfil/page'
 import { joinMatchAction } from '@/app/(player)/rival/actions'
 import ArmarPage from '@/app/(player)/rival/armar/page'
 import CanchaPage from '@/app/(player)/rival/cancha/[code]/page'
@@ -128,7 +128,7 @@ beforeEach(() => {
 
 describe('páginas de jugador sin términos aceptados', () => {
   it.each([
-    ['/configuracion', () => ConfiguracionPage()],
+    ['/perfil', () => PerfilPage()],
     ['/rival', () => RivalPage({ searchParams: Promise.resolve({}) })],
     ['/rival/armar', () => ArmarPage({ searchParams: Promise.resolve({}) })],
     [

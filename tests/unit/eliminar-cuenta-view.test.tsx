@@ -95,10 +95,10 @@ describe('EliminarCuentaView', () => {
     await waitFor(() => expect(confirmar.disabled).toBe(true))
   })
 
-  it('tiene una salida visible: "Volver a Mi cuenta" (.rv-back, 44 px por CSS)', () => {
+  it('tiene una salida visible: "Volver a Perfil" (.rv-back, 44 px por CSS)', () => {
     renderView(0)
-    const link = screen.getByRole('link', { name: 'Volver a Mi cuenta' })
-    expect(link.getAttribute('href')).toBe('/configuracion')
+    const link = screen.getByRole('link', { name: 'Volver a Perfil' })
+    expect(link.getAttribute('href')).toBe('/perfil#privacidad')
     expect(link.className).toContain('rv-back')
   })
 

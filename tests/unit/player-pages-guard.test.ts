@@ -75,8 +75,12 @@ describe('(player): cada ruta sin sesión conserva su destino', () => {
     ).toBe(next('/hoy?tab=historial'))
   })
 
-  it('/configuracion -> next=/configuracion', async () => {
-    expect(await destino(() => ConfiguracionPage())).toBe(next('/configuracion'))
+  it('/perfil -> next=/perfil', async () => {
+    expect(await destino(() => PerfilPage())).toBe(next('/perfil'))
+  })
+
+  it('/configuracion redirige 308 a /perfil', async () => {
+    expect(await destino(() => Promise.resolve(ConfiguracionPage()))).toBe('/perfil')
   })
 
   it('/eliminar-cuenta -> next=/eliminar-cuenta', async () => {
@@ -102,12 +106,6 @@ describe('(player): cada ruta sin sesión conserva su destino', () => {
 
   it('/rival/mis-partidos redirige a /hoy', async () => {
     expect(await destino(() => MisPartidosPage())).toBe('/hoy')
-  })
-
-  it('/perfil redirige a /configuracion, que es la que guarda el destino', async () => {
-    expect(await destino(() => PerfilPage({ searchParams: Promise.resolve({}) }))).toBe(
-      '/configuracion',
-    )
   })
 })
 

@@ -83,6 +83,7 @@ export async function blockPersonAction(raw: unknown): Promise<ActionResult> {
   } catch (err) {
     return failure(err)
   }
+  revalidatePath('/perfil')
   revalidatePath('/rival', 'layout')
   return { success: true }
 }
@@ -95,6 +96,7 @@ export async function unblockPersonAction(blockId: string): Promise<ActionResult
   } catch (err) {
     return failure(err)
   }
+  revalidatePath('/perfil')
   revalidatePath('/rival', 'layout')
   return { success: true }
 }

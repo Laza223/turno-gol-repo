@@ -119,7 +119,8 @@ describe('navegación única de 4 pestañas (IA-RIVAL Fase 1)', () => {
   it('clasifica pantallas completas, bare y portal de vidrio', () => {
     expect(rivalScreenMode('/hoy')).toBeNull()
     expect(rivalScreenMode('/rival/hoy')).toBeNull()
-    expect(rivalScreenMode('/rival/perfil')).toBe('full')
+    expect(rivalScreenMode('/perfil')).toBeNull()
+    expect(rivalScreenMode('/rival/perfil')).toBeNull()
     expect(rivalScreenMode('/rival/fijos/1')).toBe('bare')
     expect(rivalScreenMode('/rival/p/ABCDEFGHJKMN')).toBe('bare')
     expect(rivalScreenMode('/rival/armar')).toBe('bare')
@@ -134,12 +135,7 @@ describe('el logo del celu en RIVAL', () => {
   const head = (c: HTMLElement) => c.firstElementChild!.getAttribute('data-rival-head')
 
   it('muestra un solo logo y el swap lleva siempre a /rival', () => {
-    for (const p of [
-      '/rival/aviso/1',
-      '/rival/perfil',
-      '/rival/p/ABCDEFGHJKMN',
-      '/rival/fijos/1',
-    ]) {
+    for (const p of ['/rival/aviso/1', '/rival/p/ABCDEFGHJKMN', '/rival/fijos/1']) {
       expect(head(portal(p).container)).toBe('own')
       cleanup()
     }
@@ -149,7 +145,7 @@ describe('el logo del celu en RIVAL', () => {
       expect(logo.getAttribute('href')).toBe('/rival')
       cleanup()
     }
-    for (const p of ['/explorar', '/hoy']) {
+    for (const p of ['/explorar', '/hoy', '/perfil']) {
       expect(head(portal(p).container)).toBeNull()
       expect(screen.queryByRole('link', { name: 'RIVAL, inicio' })).toBeNull()
       cleanup()

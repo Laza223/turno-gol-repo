@@ -31,9 +31,6 @@
     "src/app/(player)/mis-reservas/LeaveReviewButton.tsx": {
       "crudo-textarea": 1
     },
-    "src/app/(player)/rival/armar/ArmarSections.tsx": {
-      "crudo-select": 1
-    },
     "src/app/(player)/rival/armar/ListSheet.tsx": {
       "crudo-textarea": 1
     },

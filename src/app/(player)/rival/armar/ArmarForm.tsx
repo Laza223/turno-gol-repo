@@ -1,5 +1,6 @@
 'use client'
 
+import { LinkSimpleIcon } from '@phosphor-icons/react/ssr'
 import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useId, useMemo, useState, useTransition, type FormEvent } from 'react'
 import { isFijoSlot, isoWeekdayOf } from '@/modules/rival/matchday-display'
@@ -8,9 +9,10 @@ import { FIRST_FIELD_SEAT, seatWithin } from '@/modules/rival/matchday-pitch'
 import { maxStartersRange } from '@/modules/rival/matchday.schema'
 import type { ArmarOptions, MyFijo } from '@/modules/rival/matchday.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
-import { artInstantOf } from '@/modules/rival/rival-display'
+import { artInstantOf, artTimeOf } from '@/modules/rival/rival-display'
 import { rivalHourOptions } from '@/modules/rival/rival-hours'
 import { addDays } from '@/shared/dates/art'
+import { artDateOf } from '@/shared/time/art-date'
 import type { CreateClubMatchAction } from '../club-match-actions'
 import type {
   AcceptCardAction,
@@ -18,22 +20,19 @@ import type {
   FindGridBookingAction,
 } from '../matchday-actions'
 import { NicknameSheet } from '../stadium/NicknameSheet'
-import { BackLink } from '../stadium/BackLink'
-import { RivalLogo } from '../stadium/RivalLogo'
-import { ArmarGridLink, useArmarGridLink } from './ArmarGridLink'
+import { useArmarGridLink } from './ArmarGridLink'
 import { ArmarPitch } from './ArmarPitch'
 import {
-  BookingPill,
-  FormatPicker,
-  GoalPicker,
-  KindPicker,
-  ListMeter,
-  ListRow,
-  SeatBar,
-  SlotStrips,
-  TenantRow,
+  ArmarHeader,
+  ComplexRow,
+  PitchControlsBar,
+  PitchFooterBar,
+  StatusMicroLine,
+  TurnoFijoRow,
+  WhenCards,
   type ArmarKind,
 } from './ArmarSections'
+import { ComplexSheet, DaySheet, FormatSheet, HourSheet, KindSheet } from './ArmarSheets'
 import { ListSheet } from './ListSheet'
 import './armar.css'
 
@@ -44,14 +43,13 @@ function daysBetween(today: string, lastDay: string): string[] {
   return out
 }
 
+type ActiveSheet = 'format' | 'day' | 'hour' | 'complex' | 'kind' | 'list' | null
+
 /**
- * Armar partido (láminas del 2026-12-23): la cancha dibujada, un toque para mi lugar y la lista de
- * WhatsApp pegada. Mi lugar decide solo si atajo o juego: el puesto exacto no se guarda. Si rotan el
- * arco no hay arqueros y todos van de jugador. Con `?reserva=` propia, complejo, cancha, día, hora y formato salen de
- * la reserva (y se preelige el Fijo de ese día). Sin reserva, van arriba y los elige la persona: el
- * botón no se prende con una hora o un complejo que nadie tocó. Queda el aviso ámbar: sirve para
- * juntar los "Voy", el turno se reserva con el complejo. Quien no está en la
- * lista de emails solo arma fechas de sus Fijos.
+ * Armar partido: vista mobile de una sola pantalla sin scroll vertical, con la cancha como
+ * protagonista elástica y todos los selectores secundarios en bottom sheets (`StadiumSheet`).
+ * Mantiene intactos los endpoints, validaciones, parser de lista de WhatsApp, vínculo con turno
+ * de la grilla y flujos de Fijo / Mi Club.
  *
  * `onSubmit` y no `<form action>`: React 19 resetea el form al terminar la action y la pantalla
  * volvería a los valores de montaje si hay un error.
@@ -126,20 +124,22 @@ export function ArmarForm({
     options.lastTenantId ?? (options.tenants.length === 1 ? options.tenants[0]!.id : ''),
   )
   const days = useMemo(() => daysBetween(today, lastDay), [today, lastDay])
+  // Próximos 7 días para el selector principal (los Fijos bloqueados muestran sus días válidos).
+  const nextSevenDays = useMemo(() => days.slice(0, 7), [days])
   // Los días en que cae el Fijo. Hoy solo si su hora todavía no pasó (si no, la base lo rechaza
   // como vencido).
   const slotDays = (f: MyFijo) =>
     days.filter((d) => isoWeekdayOf(d) === f.weekday && (d !== today || f.localTime > nowTime))
-  const fijoDays = lockedFijo ? slotDays(lockedFijo) : days
+  const fijoDays = lockedFijo ? slotDays(lockedFijo) : nextSevenDays
   // En otro horario abre en el próximo día del grupo (suele ser el del turno que se cayó) y no en
   // hoy: que "Crear partido" sin tocar nada no arme un día que nadie eligió.
   const [date, setDate] = useState(() => {
     if (otherSlot && preset) return slotDays(preset)[0] ?? today
-    // Tarde a la noche hoy ya no tiene horas: abre en el primer día que sí.
+    // Tarde a la noche hoy ya no tiene horas en punto: abre en el primer día que sí.
     const schedule = options.tenants.find((t) => t.id === tenantId) ?? null
     const hasHours = (d: string) =>
-      rivalHourOptions({ date: d, today, nowTime, schedule }).all.length > 0
-    return days.find(hasHours) ?? today
+      rivalHourOptions({ date: d, today, nowTime, schedule }).all.some((t) => t.endsWith(':00'))
+    return nextSevenDays.find(hasHours) ?? today
   })
   const [time, setTime] = useState('')
   const [format, setFormat] = useState<number>(booking?.format ?? 5)
@@ -151,7 +151,7 @@ export function ArmarForm({
   const [goalChoice, setGoalChoice] = useState<boolean | null>(null)
   // Los elegidos en la hoja, sin recortar y conmigo adentro si estaba: el cupo y mi lugar cambian.
   const [pasted, setPasted] = useState<ListPlayer[]>([])
-  const [listOpen, setListOpen] = useState(false)
+  const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null)
   const [error, setError] = useState<string | null>(null)
   const [nicknameOpen, setNicknameOpen] = useState(false)
   const [pending, startCreate] = useTransition()
@@ -161,13 +161,13 @@ export function ArmarForm({
   const effDate = fijo && !fijoDays.includes(date) ? (fijoDays[0] ?? '') : date
   const tenant = options.tenants.find((t) => t.id === effTenantId) ?? null
   const hours = rivalHourOptions({ date: effDate, today, nowTime, schedule: tenant })
-  // En otro horario la hora del grupo se ofrece siempre que no haya pasado, aunque no sea en punto o
-  // y media o quede fuera del horario cargado: abrir en otra armaría una hora que nadie eligió.
+  // Solo horarios en punto; en otro horario del Fijo se conserva su hora propia aunque no sea :00.
+  const hourlyTimes = hours.all.filter((t) => t.endsWith(':00'))
   const addSlot =
     freeSlot &&
     (effDate !== today || fijo.localTime > nowTime) &&
-    !hours.all.includes(fijo.localTime)
-  const times = addSlot ? [...hours.all, fijo.localTime].sort() : hours.all
+    !hourlyTimes.includes(fijo.localTime)
+  const times = addSlot ? [...hourlyTimes, fijo.localTime].sort() : hourlyTimes
   const wanted = time || (freeSlot ? fijo.localTime : '')
   // Sin elegir queda vacía: nunca una hora de muestra.
   const effTime = lockedFijo ? lockedFijo.localTime : times.includes(wanted) ? wanted : ''
@@ -184,7 +184,8 @@ export function ArmarForm({
   })
   const gridFormat = grid.linked ? grid.fields() : null
   const linkedFormat = gridFormat?.linkMode === 'grid' ? gridFormat.format : null
-  const range = maxStartersRange(booking?.format ?? linkedFormat ?? format)
+  const effFormat = booking?.format ?? linkedFormat ?? format
+  const range = maxStartersRange(effFormat)
   // Un turno encontrado puede ser de otro formato: el cupo se acomoda a su rango.
   const clampMax = (n: number) => Math.min(range.max, Math.max(range.min, n))
   const effMax = clampMax(maxStarters)
@@ -214,6 +215,9 @@ export function ArmarForm({
   const others = kind === 'club' ? [] : pasted.filter((_, i) => i !== me)
   const list = fitList(others, room, gloves)
   const leftOut = others.length - list.length
+
+  const displayDate = booking ? artDateOf(booking.startsAt) : effDate
+  const displayTime = booking ? artTimeOf(booking.startsAt) : effTime
 
   function changeFormat(next: number) {
     setFormat(next)
@@ -289,162 +293,198 @@ export function ArmarForm({
   }
 
   const noFijoChoice = kind === 'fijo' && !fijo && fijoId !== 'new'
-  // Lo que falta elegir va en el botón: el horario está arriba y puede quedar fuera de la vista.
+  // Lo que falta elegir va en el botón para dejar claro qué toca el usuario.
   const missing =
     booking || lockedFijo ? null : !effTenantId ? 'complejo' : !effTime ? 'hora' : null
+  const formatLocked = booking ? booking.format : linkedFormat
+  const formatEditable = !(kind === 'club' && formatLocked !== null)
+  const canOpenComplex =
+    !booking && (!fijo ? options.tenants.length > 0 : grid.phase.kind !== 'auto')
+
+  const ctaLabel = pending
+    ? 'Armando…'
+    : missing
+      ? `Elegí ${missing === 'hora' ? 'la hora' : 'el complejo'}`
+      : grid.withoutBooking && !booking
+        ? 'Crear partido sin turno'
+        : 'Crear y pasar el link'
 
   return (
-    <main className="rs-screen">
-      <header className="rs-top">
-        <div className="flex items-center gap-2">
-          <BackLink {...(booking ? { href: '/mis-reservas' } : {})} />
-          <h1 className="rs-brand">Armar partido</h1>
-        </div>
-        <RivalLogo />
-      </header>
+    <main className="ra-screen">
+      <ArmarHeader
+        booking={booking}
+        showList={kind !== 'club'}
+        listCount={list.length}
+        onOpenList={() => setActiveSheet('list')}
+      />
 
-      <form onSubmit={submit} noValidate aria-describedby={error ? `${ids}-error` : undefined}>
-        {booking ? <BookingPill booking={booking} /> : null}
-
-        <KindPicker
-          canCreateAny={canCreateAny}
-          kind={kind}
-          onKind={setKind}
-          fijos={usableFijos}
-          fijoId={fijoId}
-          onFijo={setFijoId}
-          club={club}
-        />
-
-        {booking ? null : (
-          <>
-            <TenantRow
-              id={`${ids}-tenant`}
-              name={
-                fijo
-                  ? `${fijo.tenantName}${lockedFijo ? ` · ${lockedFijo.localTime}` : ''}`
-                  : (tenant?.name ?? '')
-              }
-              tenants={fijo ? null : options.tenants}
-              tenantId={effTenantId}
-              onTenant={setTenantId}
-              note={
-                !effTenantId || grid.linked || grid.quietSlotNote
-                  ? null
-                  : kind === 'club'
-                    ? 'Todavía sin turno reservado. Sin turno, el resultado no es oficial.'
-                    : 'Todavía sin turno reservado. Se reserva con el complejo.'
-              }
-            />
-            <SlotStrips
-              // Otro complejo, otro horario: la tira de horas vuelve a acomodarse.
-              key={effTenantId}
-              days={fijoDays}
-              today={today}
-              date={effDate}
-              onDate={(d) => {
-                setDayTouched(true)
-                setDate(d)
-              }}
-              // Las horas son las del complejo: sin elegirlo no hay qué mostrar.
-              hours={lockedFijo || !effTenantId ? null : times}
-              closed={hours.reason === 'closed'}
-              time={effTime}
-              onTime={setTime}
-            />
-            <ArmarGridLink
-              ids={ids}
-              link={grid}
-              tenantName={tenant?.name ?? fijo?.tenantName ?? ''}
-              startsAt={effDate && effTime ? artInstantOf(effDate, effTime) : null}
-            />
-            <FormatPicker format={format} linkedFormat={linkedFormat} onFormat={changeFormat} />
-          </>
-        )}
-
-        {kind === 'club' ? null : (
-          <>
-            <GoalPicker rotating={rotating} onRotating={setGoalChoice} />
-            <ListRow count={list.length} onOpen={() => setListOpen(true)} />
-          </>
-        )}
-
-        {mySeat === null ? null : (
-          <p className="rs-hint mb-2">
-            {rotating
-              ? 'Tocá tu lugar en la cancha.'
-              : 'Tocá tu lugar en la cancha. Si atajás, tocá un arco.'}
-          </p>
-        )}
-        <ArmarPitch
-          maxStarters={effMax}
-          mySeat={mySeat}
-          myName={options.nicknameDefault}
-          list={list}
-          rotating={rotating}
-          onSeat={setSeat}
-        />
-        <SeatBar
-          playing={mySeat !== null}
-          onNotPlaying={() => setSeat(null)}
-          maxStarters={effMax}
-          range={range}
-          onMaxStarters={setMaxStarters}
-          fixedQuota={
-            kind === 'club'
-              ? `Juegan hasta ${(booking?.format ?? linkedFormat ?? format) + 2} por club, con suplentes.`
-              : null
-          }
-        />
-
-        {list.length > 0 ? (
-          <ListMeter
-            total={list.length + (mySeat === null ? 0 : 1)}
-            max={effMax}
-            withMe={mySeat !== null}
+      <form
+        onSubmit={submit}
+        noValidate
+        aria-describedby={error ? `${ids}-error` : undefined}
+        className="ra-form"
+      >
+        {/* Bloque protagonista: controles de cancha + cancha elástica + micro-barra */}
+        <section className="ra-hero" aria-label="Cancha y lugares">
+          <PitchControlsBar
+            format={effFormat}
+            maxStarters={effMax}
+            formatEditable={formatEditable}
+            isClub={kind === 'club'}
+            rotating={rotating}
+            onOpenFormat={() => setActiveSheet('format')}
+            onToggleGoal={() => setGoalChoice(!rotating)}
           />
-        ) : null}
-        {leftOut > 0 ? (
-          <p className="rs-amber">
-            {leftOut === 1
-              ? '1 de la lista quedó afuera.'
-              : `${leftOut} de la lista quedaron afuera.`}{' '}
-            {effMax < range.max
-              ? 'Si juegan todos, sumá lugares con el +.'
-              : 'No entran más en esta cancha.'}
-          </p>
-        ) : null}
 
-        {/* Arriba del dock: al final del form quedaría tapado por él. */}
-        {error ? (
-          <div className="rs-dock-note">
-            <p id={`${ids}-error`} role="alert" className="rs-error">
-              {error}
-            </p>
-          </div>
-        ) : null}
+          <ArmarPitch
+            maxStarters={effMax}
+            mySeat={mySeat}
+            myName={options.nicknameDefault}
+            list={list}
+            rotating={rotating}
+            onSeat={setSeat}
+          />
 
-        <div className="rs-dock">
+          <PitchFooterBar
+            playing={mySeat !== null}
+            rotating={rotating}
+            onTogglePlay={() => setSeat(mySeat === null ? FIRST_FIELD_SEAT : null)}
+          />
+        </section>
+
+        {/* Controles agrupados en la zona del pulgar */}
+        <section className="ra-controls" aria-label="Cuándo y dónde">
+          <WhenCards
+            date={displayDate}
+            today={today}
+            time={displayTime}
+            dayLocked={booking !== null}
+            hourLocked={booking !== null || lockedFijo !== null}
+            needsTenant={!booking && !lockedFijo && !effTenantId}
+            onOpenDay={() => setActiveSheet('day')}
+            onOpenHour={() => setActiveSheet('hour')}
+          />
+
+          <ComplexRow
+            booking={booking}
+            name={fijo ? fijo.tenantName : (tenant?.name ?? '')}
+            tenantId={effTenantId}
+            kind={kind}
+            grid={grid}
+            canOpen={canOpenComplex}
+            onOpen={() => setActiveSheet('complex')}
+          />
+
+          <TurnoFijoRow
+            canCreateAny={canCreateAny}
+            kind={kind}
+            fijo={fijo}
+            fijos={usableFijos}
+            club={club}
+            date={displayDate}
+            time={displayTime}
+            onToggleSimple={() => {
+              if (kind === 'fijo') {
+                setKind('casual')
+              } else {
+                setKind('fijo')
+                setFijoId('new')
+              }
+            }}
+            onOpenKindSheet={() => setActiveSheet('kind')}
+          />
+        </section>
+
+        {/* Pie fijo dentro de la vista: micro-estado + CTA principal */}
+        <div className="ra-footer">
+          <StatusMicroLine
+            errorId={`${ids}-error`}
+            error={error}
+            leftOut={leftOut}
+            canAddRoom={effMax < range.max}
+            isClub={kind === 'club'}
+            format={effFormat}
+            playing={mySeat !== null}
+            listCount={list.length}
+            maxStarters={effMax}
+          />
           <button
             type="submit"
-            className="rs-cta"
+            className="rs-cta ra-cta"
             disabled={pending || noFijoChoice || missing !== null}
             aria-busy={pending}
           >
-            {pending
-              ? 'Armando…'
-              : missing
-                ? `Elegí ${missing === 'hora' ? 'la hora' : 'el complejo'}`
-                : grid.withoutBooking && !booking
-                  ? 'Crear partido sin turno'
-                  : 'Crear y pasar el link'}
+            <LinkSimpleIcon className="size-4 shrink-0" weight="bold" aria-hidden="true" />
+            <span>{ctaLabel}</span>
           </button>
         </div>
       </form>
 
+      {/* Bottom Sheets (sobre StadiumSheet / Radix Sheet existente) */}
+      <FormatSheet
+        open={activeSheet === 'format'}
+        onOpenChange={(o) => setActiveSheet(o ? 'format' : null)}
+        format={format}
+        lockedFormat={formatLocked}
+        maxStarters={effMax}
+        range={range}
+        fixedQuota={
+          kind === 'club' ? `Juegan hasta ${effFormat + 2} por club, con suplentes.` : null
+        }
+        onFormat={changeFormat}
+        onMaxStarters={setMaxStarters}
+      />
+
+      <DaySheet
+        open={activeSheet === 'day'}
+        onOpenChange={(o) => setActiveSheet(o ? 'day' : null)}
+        days={fijoDays}
+        today={today}
+        date={effDate}
+        onDate={(d) => {
+          setDayTouched(true)
+          setDate(d)
+        }}
+      />
+
+      <HourSheet
+        open={activeSheet === 'hour'}
+        onOpenChange={(o) => setActiveSheet(o ? 'hour' : null)}
+        hours={times}
+        closed={hours.reason === 'closed'}
+        time={effTime}
+        onTime={setTime}
+      />
+
+      <ComplexSheet
+        open={activeSheet === 'complex'}
+        onOpenChange={(o) => setActiveSheet(o ? 'complex' : null)}
+        ids={ids}
+        tenants={fijo ? null : options.tenants}
+        tenantId={effTenantId}
+        tenantName={tenant?.name ?? fijo?.tenantName ?? ''}
+        startsAt={effDate && effTime ? artInstantOf(effDate, effTime) : null}
+        grid={grid}
+        onTenant={setTenantId}
+      />
+
+      <KindSheet
+        open={activeSheet === 'kind'}
+        onOpenChange={(o) => setActiveSheet(o ? 'kind' : null)}
+        canCreateAny={canCreateAny}
+        kind={kind}
+        fijos={usableFijos}
+        fijoId={fijoId}
+        club={club}
+        date={displayDate}
+        time={displayTime}
+        onKind={setKind}
+        onFijo={setFijoId}
+      />
+
       <ListSheet
-        open={listOpen}
-        onOpenChange={setListOpen}
+        open={activeSheet === 'list'}
+        onOpenChange={(o) => setActiveSheet(o ? 'list' : null)}
         room={room}
         gloves={gloves}
         myName={options.nicknameDefault}
@@ -452,6 +492,7 @@ export function ArmarForm({
         hasList={pasted.length > 0}
         onConfirm={setPasted}
       />
+
       <NicknameSheet
         open={nicknameOpen}
         onOpenChange={setNicknameOpen}

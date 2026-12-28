@@ -91,53 +91,41 @@ describe('IngresarForm — un solo envío por toque', () => {
 })
 
 describe('IngresarForm — enviado', () => {
-  it('no afirma que el mail salió: la action contesta "sent" aunque ese email no tenga cuenta', async () => {
+  it('muestra el email al que salió el link, la ayuda de spam y "Usar otro email"', async () => {
     renderForm(vi.fn<PlayerLoginAction>(async () => sent()))
     await click('Mandame el link')
 
     expect(screen.getByRole('heading', { level: 1, name: 'Revisá tu email' })).toBeTruthy()
     expect(screen.getByText('tomas@example.com').closest('p')?.textContent).toBe(
-      'Si tomas@example.com tiene cuenta, te mandamos un link para entrar.',
+      'Te mandamos un link a tomas@example.com para entrar sin contraseña.',
     )
     expect(screen.getByText(/¿No te llegó\?/)).toBeTruthy()
     expect(button('Usar otro email')).toBeTruthy()
-    // El "¿Primera vez en TurnoGol?" del formulario no se repite: lo reemplaza el bloque de abajo.
-    expect(screen.queryByText(/¿Primera vez en TurnoGol\?/)).toBeNull()
   })
 
-  it('primera vez: en un navegador común ofrece el mismo Google, con el mismo next', async () => {
+  it('en un navegador común el botón de Google envía next y terms=on', async () => {
     searchStr.mockReturnValue('next=%2Fcomplejo-fenix%2Freservar')
     const googleAction = vi.fn(async () => {})
     renderForm(
-      vi.fn<PlayerLoginAction>(async () => sent()),
+      vi.fn<PlayerLoginAction>(async () => ({ status: 'idle' as const })),
       { googleAction },
     )
-    await click('Mandame el link')
 
-    // "reservá tu primer turno" es un link a Explorar, con el mismo estilo que el del formulario.
-    const link = screen.getByRole('link', { name: 'reservá tu primer turno' })
-    expect(link.getAttribute('href')).toBe('/explorar')
-    expect(link.closest('p')?.textContent).toBe(
-      '¿Primera vez? Entrá con Google o reservá tu primer turno: la cuenta se crea sola.',
-    )
     await click('Continuar con Google')
     expect(googleAction).toHaveBeenCalledTimes(1)
     const [formData] = googleAction.mock.calls[0] as unknown as [FormData]
     expect(formData.get('next')).toBe('/complejo-fenix/reservar')
+    expect(formData.get('terms')).toBe('on')
   })
 
-  it('primera vez: en el navegador interno no ofrece Google', async () => {
+  it('en el navegador interno el estado enviado no muestra botón de Google', async () => {
     renderForm(
       vi.fn<PlayerLoginAction>(async () => sent()),
       { inAppBrowser: true },
     )
     await click('Mandame el link')
 
-    const link = screen.getByRole('link', { name: 'Reservá tu primer turno' })
-    expect(link.getAttribute('href')).toBe('/explorar')
-    expect(link.closest('p')?.textContent).toBe(
-      '¿Primera vez? Reservá tu primer turno y la cuenta se crea sola.',
-    )
+    expect(screen.getByRole('heading', { level: 1, name: 'Revisá tu email' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continuar con Google' })).toBeNull()
   })
 })
@@ -189,7 +177,7 @@ describe('IngresarForm — Reenviar', () => {
     expect(action.mock.calls[1]![1].get('email')).toBe('tomas@example.com')
     // Cada reenvío genera un token nuevo: el del último correo es el que sirve.
     expect(screen.getByRole('status').textContent).toBe(
-      'Listo: si ese email tiene cuenta, te mandamos otro link. Usá el del último mail.',
+      'Listo: te mandamos otro link. Usá el del último mail.',
     )
     expect(button('Reenviar en 60 s').disabled).toBe(true)
   })

@@ -30,7 +30,7 @@ test.describe('TG-HP-102 — Login jugador existente /ingresar', () => {
 
     try {
       await page.goto('/ingresar')
-      await expect(page.getByRole('heading', { name: 'Entrá a tu cuenta' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Tu partido arranca acá.' })).toBeVisible()
 
       await page.locator('#email').fill(E2E_PLAYER_EMAIL)
 
@@ -42,7 +42,7 @@ test.describe('TG-HP-102 — Login jugador existente /ingresar', () => {
         timeout: 10_000,
       })
       await expect(
-        page.getByText(`Si ${E2E_PLAYER_EMAIL} tiene cuenta, te mandamos un link para entrar.`),
+        page.getByText(`Te mandamos un link a ${E2E_PLAYER_EMAIL} para entrar sin contraseña.`),
       ).toBeVisible()
 
       const link = await fetchMagicLinkFromInbucket(E2E_PLAYER_EMAIL, sinceMs)

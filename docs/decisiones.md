@@ -6,6 +6,7 @@
 
 | Fecha | Decisión | Estado | Dónde está hoy |
 |---|---|---|---|
+| 2026-12-28 | Puerta `/para-jugadores` (Bento mobile-first, `?o=ig`, `noIndex`) con pedido de complejo favorito sin cuenta (`rival_venue_requests` migr. 152, listado en `/super-admin/pedidos`) y rediseño de `/ingresar` (hoja sobre cancha nocturna, alta por email y Google con clickwrap sin casilla) | vigente | [producto/jugadores-y-portal.md](producto/jugadores-y-portal.md) |
 | 2026-12-26 | En el celular, ninguna pantalla de RIVAL muestra el pie de página de TurnoGol, para nadie | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-26 | RIVAL se arregla con la lista de la crítica de Impeccable: lo que no se deshace pregunta, la flecha vuelve a donde estabas, Hoy no esconde partidos propios y cada gol se carga una vez | vigente | [producto/rival.md](producto/rival.md) |
 | 2026-12-26 | El complejo publica "Se busca rival, arquero o jugadores" desde un turno. Carga el WhatsApp de quien se lo pidió, y lo ve quien se anota con su cuenta (hasta 10), sin aceptación previa. Sale para todos, con interruptor general | vigente | [producto/reservas-y-grilla.md](producto/reservas-y-grilla.md), [legal/privacidad.md](legal/privacidad.md) |

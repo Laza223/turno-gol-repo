@@ -31,13 +31,9 @@ function findStories(dir: string, out: string[] = []): string[] {
  * hay que reemplazarla por un `data:` URI.
  */
 const ALLOWLIST: Record<string, string> = {
-  'src/app/(player)/rival/perfil/PerfilView.stories.tsx':
-    'http://www.w3.org/2000/svg es el namespace del <svg> de la foto de muestra, que viaja ' +
-    'dentro de un data: URI — no se fetchea.',
+  'src/app/(player)/hoy/UnifiedHoyView.stories.tsx':
+    'Los links de Google Maps y wa.me son hrefs inertes de muestra; la story nunca los fetchea ni clickea.',
   'src/components/rival/PlayerPhotoField.stories.tsx':
-    'http://www.w3.org/2000/svg es el namespace del <svg> del avatar de muestra, que viaja ' +
-    'dentro de un data: URI — no se fetchea.',
-  'src/app/(player)/rival/WelcomeCard.stories.tsx':
     'http://www.w3.org/2000/svg es el namespace del <svg> del avatar de muestra, que viaja ' +
     'dentro de un data: URI — no se fetchea.',
   'src/components/ui/image-uploader.stories.tsx':

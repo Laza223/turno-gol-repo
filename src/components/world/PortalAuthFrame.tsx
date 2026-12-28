@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { PlayerBottomNav } from '@/components/site/PlayerBottomNav'
 import PortalHeader from '@/components/site/PortalHeader'
 import { PortalMotionProvider } from '@/components/site/PortalMotionProvider'
 import { PortalSessionProvider } from '@/components/site/PortalSessionProvider'
@@ -34,7 +33,6 @@ export function PortalAuthFrame({
             <HeroBackdrop />
             <div className="pa-auth__col">{children}</div>
           </div>
-          <PlayerBottomNav />
         </PortalMotionProvider>
       </div>
     </PortalSessionProvider>

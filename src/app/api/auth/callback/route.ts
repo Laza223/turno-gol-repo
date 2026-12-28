@@ -114,8 +114,10 @@ async function provisionPlayerAndRedirect(
   track.auth('player.login', { playerId: player.id })
 
   // Ver y cancelar reservas es libre sin aceptar (decisión del dueño, 2026-12-13): quien ya tenía
-  // cuenta y va a Mis reservas pasa. El alta nueva sí ve la pantalla: todavía no tiene nada que ver.
-  const onlyToSeeBookings = !player.wasCreated && next.split('?')[0] === '/mis-reservas'
+  // cuenta y va a Hoy / Mis reservas pasa. El alta nueva sí ve la pantalla: todavía no tiene nada que ver.
+  const nextPath = next.split('?')[0]
+  const onlyToSeeBookings =
+    !player.wasCreated && (nextPath === '/mis-reservas' || nextPath === '/hoy')
   if (!player.hasAgreedTerms && !onlyToSeeBookings) {
     const url = new URL('/aceptar-terminos', req.url)
     url.searchParams.set('next', next)

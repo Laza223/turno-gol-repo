@@ -23,7 +23,7 @@ import {
   RIVAL_RATE_LIMITED_MESSAGE,
   rivalErrorMessage,
 } from '@/modules/rival/rival-copy'
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { canCreateAnyMatchday, isRivalClubEnabled } from '@/modules/rival/rival.flags'
 import { RivalError, type RivalErrorCode } from '@/modules/rival/rival.errors'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { enforce } from '@/shared/rate-limit'
@@ -43,13 +43,13 @@ import { suspensionStop } from '@/modules/rival/suspension.service'
 type Failure = { success: false; error: string; code?: 'welcome_required' | 'stale' }
 type Result<T extends object = Record<never, never>> = ActionResult<T> | Failure
 
-const route = (code: string) => `/rival/cancha/${code}`
+const route = (code: string) => `/rival/p/${code}`
 
 async function guard(
   policy: PolicyName,
   { terms = true, allowSuspended = false } = {},
 ): Promise<{ playerId: string; email: string } | Failure> {
-  if (!(await isMatchdayEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
+  if (!(await isRivalClubEnabled())) return { success: false, error: RIVAL_DISABLED_MESSAGE }
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') return { success: false, error: RIVAL_NO_SESSION_MESSAGE }
   await requireAcceptedTerms(user.playerId, '/rival')

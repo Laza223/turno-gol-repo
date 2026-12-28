@@ -7,7 +7,7 @@ import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getClubInvite, isClubToken } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
-import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { isRivalClubEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { joinClubAction } from '../../club-actions'
 import { acceptCardAction } from '../../matchday-actions'
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
  * RIVAL y no `/ingresar`, que por mail no crea la cuenta: a quien le pasan el link suele no tenerla.
  */
 export default async function FicharPage(props: { params: Promise<{ token: string }> }) {
-  if (!(await isMatchdayEnabled())) notFound()
+  if (!(await isRivalClubEnabled())) notFound()
   const [{ token }, user] = await Promise.all([props.params, extractAuthUser()])
   const back = `/rival/fichar/${encodeURIComponent(token)}`
 

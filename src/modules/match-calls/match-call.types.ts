@@ -47,6 +47,13 @@ export type PublicMatchCall = MatchCallNeed & {
 /** Un aviso en la página del complejo. */
 export type MatchCallFeedItem = MatchCallNeed & { id: string; startsAt: Date; format: number }
 
+/** Un aviso publicado por un complejo para el tablón global unificado `/rival` (IA-RIVAL §3.3). */
+export type GlobalMatchCallFeedItem = MatchCallFeedItem & {
+  tenantId: string
+  tenantName: string
+  tenantSlug: string
+}
+
 /** El aviso visto por quien lo pidió, desde su link privado. */
 export type RequesterMatchCall = MatchCallNeed & {
   startsAt: Date

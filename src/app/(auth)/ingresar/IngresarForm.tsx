@@ -37,20 +37,14 @@ export type StartGoogleLoginFromIngresar = typeof startGoogleLoginFromIngresar
 /** Si se llega desde RIVAL (lo decide page.tsx con `next` ya sanitizado): `partidos` o el resto. */
 export type RivalIngreso = 'partidos' | 'general'
 
-/**
- * A dónde va "armá tu primer partido": la lista de partidos, donde los botones de armar abren el
- * ingreso de RIVAL (ese sí crea la cuenta). `/rival/nuevo` sin sesión vuelve a esta misma pantalla.
- */
-const RIVAL_FIRST_TIME_HREF = '/rival'
-
 const RIVAL_TITLE: Record<RivalIngreso, { h1: string; sub: string }> = {
   partidos: {
     h1: 'Entrá a tus partidos',
-    sub: 'Usá tu cuenta de TurnoGol para ver los partidos que organizás y en los que te sumaste.',
+    sub: 'Entrá o creá tu cuenta en segundos para ver los partidos que organizás y en los que te sumaste.',
   },
   general: {
     h1: 'Entrá a RIVAL',
-    sub: 'Usá tu cuenta de TurnoGol para seguir donde estabas.',
+    sub: 'Entrá o creá tu cuenta en segundos para seguir donde estabas.',
   },
 }
 
@@ -60,12 +54,8 @@ const callLogin = (action: PlayerLoginAction, prev: LoginState, formData: FormDa
     echo: (fd): LoginEcho => ({ email: echoFields(fd, ['email'] as const).email }),
   })
 
-/**
- * El link a Explorar: el mismo en el formulario y en el bloque de primera vez del "enviado".
- * El padding vertical en un elemento EN LÍNEA no cambia el alto del renglón ni el layout, pero
- * agranda el área que recibe el toque a 44 px o más (también en cada fragmento si el link parte).
- */
-const exploreLinkClass = cn(PORTAL_LINK, 'rv-link py-4')
+/** El link a Términos: padding vertical para llegar a 44 px de toque sin mover el renglón. */
+const termsLinkClass = cn(PORTAL_LINK, 'rv-link inline-flex min-h-11 items-center')
 
 /** El botón de Google y el email, en vidrio: el mismo criterio que el ingreso de `/reservar`. */
 const GOOGLE_BUTTON = {
@@ -167,6 +157,7 @@ function GoogleForm({
   return (
     <form action={googleAction}>
       <input type="hidden" name="next" value={next} />
+      <input type="hidden" name="terms" value="on" />
       <SubmitButton {...GOOGLE_BUTTON} pendingLabel="Abriendo Google…">
         <GoogleIcon className="size-5" />
         Continuar con Google
@@ -191,7 +182,7 @@ function FormCard({
     initial,
   )
   const searchParams = useSearchParams()
-  const next = searchParams.get('next') ?? '/mis-reservas'
+  const next = searchParams.get('next') ?? '/hoy'
   // "Usar otro email": useActionState no se puede reiniciar, así que se descarta ese envío.
   const [discarded, setDiscarded] = useState<LoginState | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
@@ -212,7 +203,6 @@ function FormCard({
         action={action}
         googleAction={googleAction}
         inAppBrowser={inAppBrowser}
-        rival={rival}
         onChangeEmail={() => setDiscarded(state)}
       />
     )
@@ -223,6 +213,7 @@ function FormCard({
   const emailForm = (
     <form action={formAction} className="grid gap-3" noValidate>
       <input type="hidden" name="next" value={next} />
+      <input type="hidden" name="terms" value="on" />
       <div className="grid gap-1.5">
         <Label htmlFor="email" className="text-sm font-semibold text-portal-ink">
           Email
@@ -248,7 +239,7 @@ function FormCard({
           </p>
         )}
         <p id="email-help" className="rv-small">
-          Sin contraseña: te mandamos un link para entrar.
+          Sin contraseña: si no tenés cuenta, se crea sola. Te mandamos un link para entrar.
         </p>
       </div>
       <SubmitButton
@@ -275,7 +266,7 @@ function FormCard({
         <p className="pa-auth__lead">
           {rival
             ? RIVAL_TITLE[rival].sub
-            : 'Entrá para ver tus reservas y reservar sin cargar tus datos cada vez.'}
+            : 'Entrá o creá tu cuenta para ver tus partidos y reservas sin cargar tus datos cada vez.'}
         </p>
       </div>
       <section
@@ -296,24 +287,19 @@ function FormCard({
             {emailForm}
           </>
         )}
-        {/* Acá y no en page.tsx: en el "enviado" ese lugar lo ocupa el bloque de primera vez. */}
-        <p className="rv-small mt-3">
-          {rival ? (
-            <>
-              ¿Primera vez? Entrá con Google, o{' '}
-              <Link href={RIVAL_FIRST_TIME_HREF} className={exploreLinkClass}>
-                armá tu primer partido
-              </Link>{' '}
-              y la cuenta se crea sola.
-            </>
-          ) : (
-            <>
-              ¿Primera vez en TurnoGol?{' '}
-              <Link href="/explorar" className={exploreLinkClass}>
-                Buscá complejos y reservá tu cancha
-              </Link>
-            </>
-          )}
+        {/* Clickwrap +18 inline (igual que LoginGate): evita el salto extra por /aceptar-terminos. */}
+        <p className="rv-small mt-1">
+          Al continuar declarás que sos mayor de 18 años y aceptás los{' '}
+          <Link
+            href="/terminos"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={termsLinkClass}
+          >
+            Términos y condiciones
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </Link>
+          .
         </p>
       </section>
       <ComplejoLinks />
@@ -328,7 +314,6 @@ function SentPanel({
   action,
   googleAction,
   inAppBrowser,
-  rival,
   onChangeEmail,
 }: {
   email: string
@@ -337,7 +322,6 @@ function SentPanel({
   action: PlayerLoginAction
   googleAction: StartGoogleLoginFromIngresar
   inAppBrowser: boolean
-  rival?: RivalIngreso
   onChangeEmail: () => void
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -355,11 +339,9 @@ function SentPanel({
         <h1 ref={heading} tabIndex={-1} className="pa-auth__title outline-hidden">
           Revisá tu email
         </h1>
-        {/* La action contesta "sent" aunque ese email no tenga cuenta (no revela quién tiene): el
-            texto no afirma que el mail salió. */}
         <p className="pa-auth__lead break-words">
-          Si <strong className="font-semibold text-portal-ink">{email}</strong> tiene cuenta, te
-          mandamos un link para entrar.
+          Te mandamos un link a <strong className="font-semibold text-portal-ink">{email}</strong>{' '}
+          para entrar.
         </p>
       </div>
       <section aria-label="Si no llegó" className="pa-auth__card glass">
@@ -369,45 +351,22 @@ function SentPanel({
         <div className="flex flex-wrap items-start gap-2">
           <ResendLinkForm
             action={action}
-            fields={{ email, next }}
+            fields={{ email, next, terms: 'on' }}
             sentAt={sentAt}
             scope="ingresar"
             button={GHOST_BUTTON}
-            resentNotice="Listo: si ese email tiene cuenta, te mandamos otro link. Usá el del último mail."
+            resentNotice="Listo: te mandamos otro link. Usá el del último mail."
           />
           <Button type="button" {...GHOST_BUTTON} onClick={onChangeEmail}>
             Usar otro email
           </Button>
         </div>
-        {/* Para el que entra por primera vez: sin cuenta no hay mail, y acá se lo dice. */}
-        <div className="grid gap-4 border-t border-portal-inner-line pt-3.5">
-          <p className="rv-small">
-            {inAppBrowser ? (
-              <>
-                ¿Primera vez?{' '}
-                <Link
-                  href={rival ? RIVAL_FIRST_TIME_HREF : '/explorar'}
-                  className={exploreLinkClass}
-                >
-                  {rival ? 'Armá tu primer partido' : 'Reservá tu primer turno'}
-                </Link>{' '}
-                y la cuenta se crea sola.
-              </>
-            ) : (
-              <>
-                ¿Primera vez? Entrá con Google o{' '}
-                <Link
-                  href={rival ? RIVAL_FIRST_TIME_HREF : '/explorar'}
-                  className={exploreLinkClass}
-                >
-                  {rival ? 'armá tu primer partido' : 'reservá tu primer turno'}
-                </Link>
-                {rival ? ' y la cuenta se crea sola.' : ': la cuenta se crea sola.'}
-              </>
-            )}
-          </p>
-          {!inAppBrowser && <GoogleForm googleAction={googleAction} next={next} />}
-        </div>
+        {!inAppBrowser && (
+          <div className="grid gap-3 border-t border-portal-inner-line pt-3.5">
+            <p className="rv-small">¿Preferís entrar directo con Google?</p>
+            <GoogleForm googleAction={googleAction} next={next} />
+          </div>
+        )}
       </section>
       <ComplejoLinks />
     </div>

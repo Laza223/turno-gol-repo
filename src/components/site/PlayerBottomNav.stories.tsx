@@ -74,18 +74,18 @@ export const RutaExplorar: Story = {
 export const RutaMisReservas: Story = {
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/mis-reservas' } } },
   play: async ({ canvasElement }) => {
-    await expectActivo(canvasElement, 'Reservas')
+    await expectActivo(canvasElement, 'Hoy')
   },
 }
 
 export const RutaConfiguracion: Story = {
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/configuracion' } } },
   play: async ({ canvasElement }) => {
-    await expectActivo(canvasElement, 'Cuenta')
+    await expectActivo(canvasElement, 'Perfil')
   },
 }
 
-/** Fuera de las tres secciones (una ficha, por ejemplo) no hay pestaña activa ni píldora. */
+/** Fuera de las secciones principales (una ficha, por ejemplo) no hay pestaña activa ni píldora. */
 export const SinActiva: Story = {
   parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/el-galpon' } } },
   play: async ({ canvasElement }) => {
@@ -108,18 +108,13 @@ const withRival: Decorator = (Story) => (
   </PortalSessionProvider>
 )
 
-/** Con el flag de RIVAL prendido: cuatro ítems y Rival queda activo en `/rival` y sus subrutas. */
+/** Con el flag de RIVAL prendido: cuatro pestañas fijas y Rival queda activo en `/rival`. */
 export const ConRivalEnRutaRival: Story = {
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/rival/nuevo' } } },
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/rival' } } },
   decorators: [withRival],
   play: async ({ canvasElement }) => {
     const links = within(canvasElement).getAllByRole('link')
-    await expect(links.map((l) => l.textContent)).toEqual([
-      'Canchas',
-      'Rival',
-      'Reservas',
-      'Cuenta',
-    ])
+    await expect(links.map((l) => l.textContent)).toEqual(['Hoy', 'Canchas', 'Rival', 'Perfil'])
     await expect(within(canvasElement).getByRole('link', { name: 'Rival' })).toHaveAttribute(
       'href',
       '/rival',
@@ -152,74 +147,13 @@ export const SeEscondeConUnaHoja: Story = {
   },
 }
 
-const inRivalList: Decorator = (Story) => (
-  <PortalSessionProvider
-    initialValue={{
-      session: null,
-      favoriteTenantIds: new Set(),
-      staffPanelPath: null,
-      rivalEnabled: true,
-      rivalV2: true,
-    }}
-  >
-    <Story />
-  </PortalSessionProvider>
-)
-
-/** Quien está en la lista de RIVAL ve las 4 pestañas nuevas; en el tablón va con el vidrio de hoy. */
-export const ListaDeRivalEnCanchas: Story = {
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/mis-reservas' } } },
-  decorators: [inRivalList],
-  play: async ({ canvasElement }) => {
-    const links = within(canvasElement).getAllByRole('link')
-    await expect(links.map((l) => l.textContent)).toEqual(['Hoy', 'Canchas', 'Equipos', 'Perfil'])
-    await expectActivo(canvasElement, 'Canchas')
-  },
-}
-
-/** En las pantallas completas de RIVAL la barra es fija y Marino eléctrico. */
-export const ListaDeRivalEnHoy: Story = {
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/rival/hoy' } } },
-  decorators: [inRivalList],
+/** En `/hoy` (Fase 2, vidrio Nocturna) la barra usa el mismo vidrio que el resto del portal. */
+export const EnHoy: Story = {
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/hoy' } } },
+  decorators: [withRival],
   play: async ({ canvasElement }) => {
     const nav = within(canvasElement).getByRole('navigation', { name: 'Navegación del jugador' })
-    await expect(nav).toHaveAttribute('data-rival')
-    await expect(getComputedStyle(nav).backgroundColor).toBe('rgb(11, 19, 38)')
-    await expect(within(nav).getByRole('link', { name: 'Hoy' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
-  },
-}
-
-const inClubOnly: Decorator = (Story) => (
-  <PortalSessionProvider
-    initialValue={{
-      session: null,
-      favoriteTenantIds: new Set(),
-      staffPanelPath: null,
-      rivalEnabled: true,
-      rivalClub: true,
-    }}
-  >
-    <Story />
-  </PortalSessionProvider>
-)
-
-/** De un club sin estar en la lista: la barra de siempre con Mi Club, que no marca también Rival. */
-export const DeUnClubSinLista: Story = {
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/rival/club' } } },
-  decorators: [inClubOnly],
-  play: async ({ canvasElement }) => {
-    const links = within(canvasElement).getAllByRole('link')
-    await expect(links.map((l) => l.textContent)).toEqual([
-      'Canchas',
-      'Rival',
-      'Reservas',
-      'Mi Club',
-      'Cuenta',
-    ])
-    const current = links.filter((l) => l.getAttribute('aria-current') === 'page')
-    await expect(current.map((l) => l.textContent)).toEqual(['Mi Club'])
+    await expect(nav).not.toHaveAttribute('data-rival')
+    await expectActivo(canvasElement, 'Hoy')
   },
 }

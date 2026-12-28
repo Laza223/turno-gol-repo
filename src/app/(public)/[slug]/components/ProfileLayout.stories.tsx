@@ -10,7 +10,7 @@ import {
   todayArt,
   weeklyAvailabilityResponse,
 } from '@/test/fixtures/public'
-import type { RivalBoardItem } from '@/modules/rival/rival.types'
+import type { OpenSearchItem } from '@/modules/rival/search.types'
 import ComplexHero from './ComplexHero'
 import ProfileLayout from './ProfileLayout'
 import ProfileRest from './ProfileRest'
@@ -73,35 +73,31 @@ const COURTS = [
 const WITHOUT_PRICES = COURTS.map((court) => ({ ...court, fromPriceCents: null }))
 const trackViewed = fn(async () => {})
 
-// Dos partidos del tablón en este complejo (un "Falta 1" y un "Buscan rival").
-const MATCHES: RivalBoardItem[] = [
+// Dos avisos "Se busca" en este complejo (un "Falta 1" y un "Buscan rival").
+const SEARCHES: OpenSearchItem[] = [
   {
-    id: 'match-1',
+    id: 'search-1',
     tenantId: 'tenant-1',
     tenantName: 'Complejo Fénix',
-    tenantSlug: 'complejo-fenix',
     startsAt: new Date('2026-03-15T00:00:00Z'),
     format: 5,
-    capacity: 10,
-    level: 'parejo',
-    seeking: 'players',
-    seekingPosition: 'any',
-    confirmedCount: 9,
-    hasStamp: true,
+    rival: false,
+    needPlayers: 1,
+    needGoalkeeper: false,
+    clubName: null,
+    href: '/rival/aviso/search-1',
   },
   {
-    id: 'match-2',
+    id: 'search-2',
     tenantId: 'tenant-1',
     tenantName: 'Complejo Fénix',
-    tenantSlug: 'complejo-fenix',
     startsAt: new Date('2026-03-21T23:00:00Z'),
     format: 7,
-    capacity: 7,
-    level: 'tranqui',
-    seeking: 'rival',
-    seekingPosition: null,
-    confirmedCount: 7,
-    hasStamp: false,
+    rival: true,
+    needPlayers: 0,
+    needGoalkeeper: false,
+    clubName: null,
+    href: '/rival/aviso/search-2',
   },
 ]
 
@@ -154,7 +150,7 @@ function Page({
           tenant={tenant}
           courts={complete ? (hidePrices ? WITHOUT_PRICES : COURTS) : []}
           tournaments={[]}
-          openMatches={withMatches ? MATCHES : []}
+          openSearches={withMatches ? SEARCHES : []}
           reviews={{ initial: complete ? reviews() : [], total: complete ? 3 : 0, average: 4.6 }}
         />
       }
@@ -248,7 +244,7 @@ export const ConPartidosAbiertos: Story = {
     if (info) await userEvent.click(info)
     const section = canvas.getByRole('region', { name: 'Partidos abiertos' })
     await expect(
-      within(section).getAllByRole('link', { name: /Quiero sumarme|Anotar a mi equipo/ }),
+      within(section).getAllByRole('link', { name: /Quiero sumarme|Jugarles/ }),
     ).toHaveLength(2)
     await expect(within(section).getByRole('link', { name: 'Ver partidos abiertos' })).toBeVisible()
   },

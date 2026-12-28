@@ -17,11 +17,11 @@ describe('/rival/tablon → /rival', () => {
   it('sin query redirige a /rival', async () => {
     await expect(go({})).rejects.toThrow('PERMANENT:/rival')
   })
-  it('conserva complejo y despues', async () => {
+  it('conserva complejo y descarta cursor v1', async () => {
     await expect(go({ complejo: 'abc' })).rejects.toThrow('PERMANENT:/rival?complejo=abc')
-    await expect(go({ despues: 'x' })).rejects.toThrow('PERMANENT:/rival?despues=x')
+    await expect(go({ despues: 'x' })).rejects.toThrow('PERMANENT:/rival')
     await expect(go({ complejo: 'abc', despues: 'x' })).rejects.toThrow(
-      'PERMANENT:/rival?complejo=abc&despues=x',
+      'PERMANENT:/rival?complejo=abc',
     )
   })
 })

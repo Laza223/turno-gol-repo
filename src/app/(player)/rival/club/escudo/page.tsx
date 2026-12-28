@@ -4,7 +4,7 @@ import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getMyClub, listHomeTenants } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
-import { isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { isRivalClubEnabled } from '@/modules/rival/rival.flags'
 import { setClubVisualAction } from '../../club-actions'
 import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { stadiumDisplayFont } from '../../stadium/stadium-font'
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 /** `/rival/club/escudo`: el capitán cambia escudo, colores, camiseta y complejo local. */
 export default async function CrestPage() {
-  if (!(await isMatchdayEnabled())) notFound()
+  if (!(await isRivalClubEnabled())) notFound()
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') redirect('/ingresar?next=%2Frival%2Fclub%2Fescudo')
   await requireAcceptedTerms(user.playerId, '/rival/club/escudo')

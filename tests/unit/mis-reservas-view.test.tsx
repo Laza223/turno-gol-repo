@@ -469,10 +469,10 @@ describe('MisReservasView — piel de vidrio', () => {
 describe('MisReservasView — "Armar partido" (RIVAL)', () => {
   const armar = (c: HTMLElement) => within(c).queryByRole('link', { name: 'Armar partido' })
 
-  it('con el flag prendido, la próxima reserva lo ofrece hacia /rival/nuevo?reserva=<id>, sin tocar "Avisarle al grupo"', () => {
+  it('con el flag prendido, la próxima reserva lo ofrece hacia /rival/armar?reserva=<id>, sin tocar "Avisarle al grupo"', () => {
     renderView([row()], { rivalEnabled: true })
     const link = armar(card('b-1'))!
-    expect(link.getAttribute('href')).toBe('/rival/nuevo?reserva=b-1')
+    expect(link.getAttribute('href')).toBe('/rival/armar?reserva=b-1')
     expect(within(card('b-1')).getByRole('link', { name: 'Avisarle al grupo' })).toBeTruthy()
   })
 

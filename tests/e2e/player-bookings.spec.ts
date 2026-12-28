@@ -59,7 +59,7 @@ test.describe('Player bookings', () => {
 
     try {
       await page.goto('/mis-reservas')
-      await expect(page.getByRole('heading', { name: 'Mis Reservas' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
       await expect(page.getByText('Confirmada').first()).toBeVisible()
 
       // Click cancel button on the booking row → ConfirmDialog opens
@@ -86,7 +86,7 @@ test.describe('Player bookings', () => {
       // reserva ajena no puede satisfacer el assert por accidente.
       // El locator es perezoso: la misma definición sirve antes y después de
       // navegar de tab.
-      const card = page.getByRole('main').getByRole('listitem').filter({ hasText: '20:00' })
+      const card = page.getByRole('main').locator('article').filter({ hasText: '20:00' })
       await expect(card).toHaveCount(0, { timeout: 8_000 })
 
       await page.goto('/mis-reservas?tab=historial')
@@ -198,7 +198,7 @@ test.describe('Player bookings', () => {
 
     try {
       await page.goto('/mis-reservas')
-      await expect(page.getByRole('heading', { name: 'Mis Reservas' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
       await expect(page.getByText('Confirmada').first()).toBeVisible()
 
       // Click cancel button on the booking row → ConfirmDialog opens.
@@ -259,7 +259,7 @@ test.describe('Player bookings', () => {
 
     try {
       await page.goto('/mis-reservas?tab=historial')
-      await expect(page.getByRole('heading', { name: 'Mis Reservas' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Hoy' })).toBeVisible()
       await expect(page.getByText('Jugada').first()).toBeVisible()
     } finally {
       await ctx.close()

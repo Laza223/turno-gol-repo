@@ -1,10 +1,11 @@
 import Link from 'next/link'
+import { BuildingOfficeIcon } from '@phosphor-icons/react/ssr'
 import { formatLabel } from '@/components/public/courtFacets'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { badgeLabel } from '@/lib/booking/match-call-badge'
 import type { MatchCallFeedItem } from '@/modules/match-calls/match-call.types'
-import { matchTypeLabel, whenLabel } from '@/modules/rival/rival-display'
+import { whenLabel } from '@/modules/rival/rival-display'
 import type { RivalBoardItem } from '@/modules/rival/rival.types'
 import { searchTitle } from '@/modules/rival/search-display'
 import type { OpenSearchItem } from '@/modules/rival/search.types'
@@ -17,40 +18,26 @@ const TAG =
   'inline-flex h-7 items-center rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap'
 
 /**
- * "Partidos abiertos": los partidos de RIVAL publicados en este complejo (portal de vidrio F4,
- * `.match` de `complejo.html`). Presentacional: la página decide si el flag `rival` está prendido y
- * pasa lo que devuelve `listBoard({ tenantId })`; con cero partidos no hay sección. Cada tarjeta
- * lleva a `/rival/partido/<id>`. Los textos son los del tablón (`BoardView`): el tipo y la hora
- * salen de `rival-display`, y el cupo es "Ya son N de M". Sin personas, como el tablón.
- *
- * Server Component, sin cookies ni headers: la ficha es ISR.
+ * "Partidos abiertos": feed unificado del complejo (avisos de jugadores + `match_calls` del
+ * complejo, IA-RIVAL Fase 3). Server Component sin cookies ni headers: preserva ISR en `/[slug]`.
  */
 export default function OpenMatches({
-  items,
   searches = [],
   calls = [],
   slug,
   tenantId,
 }: {
-  items: RivalBoardItem[]
-  /** Los avisos "Se busca" de este complejo: la misma tarjeta, sin cupo. */
+  /** Conservado por compatibilidad con `ProfileRest`; ya no se mezclan partidos v1. */
+  items?: RivalBoardItem[]
+  /** Los avisos "Se busca" publicados por jugadores en este complejo. */
   searches?: OpenSearchItem[]
-  /** Los avisos que publicó el complejo desde su panel (migr. 150). No dependen del flag `rival`. */
+  /** Los avisos publicados por el complejo desde su panel (migr. 150). */
   calls?: MatchCallFeedItem[]
   slug: string
   tenantId: string
 }) {
   const now = new Date()
   const cards = [
-    ...items.map((item) => ({
-      id: item.id,
-      startsAt: item.startsAt,
-      format: item.format,
-      href: `/rival/partido/${item.id}`,
-      label: matchTypeLabel(item),
-      seeksRival: item.seeking === 'rival',
-      cupo: { filled: Math.min(item.confirmedCount, item.capacity), capacity: item.capacity },
-    })),
     ...searches.map((item) => ({
       id: item.id,
       startsAt: item.startsAt,
@@ -58,7 +45,7 @@ export default function OpenMatches({
       href: item.href,
       label: searchTitle(item, item.clubName),
       seeksRival: item.rival,
-      cupo: null,
+      fromComplex: false,
     })),
     ...calls.map((item) => ({
       id: item.id,
@@ -67,7 +54,7 @@ export default function OpenMatches({
       href: `/${slug}/se-busca/${item.id}`,
       label: badgeLabel(item).long,
       seeksRival: item.kind === 'rival',
-      cupo: null,
+      fromComplex: true,
     })),
   ]
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
@@ -80,8 +67,7 @@ export default function OpenMatches({
         <h2 id="partidos-abiertos" className="fr-h2">
           Partidos abiertos
         </h2>
-        {/* Los avisos del panel solos no abren RIVAL: puede estar apagado. */}
-        {items.length + searches.length > 0 && (
+        {searches.length > 0 && (
           <Link
             href={`/rival?complejo=${tenantId}`}
             className={cn(buttonVariants({ variant: 'pill-link', size: 'pill-sm' }))}
@@ -93,7 +79,7 @@ export default function OpenMatches({
 
       <ul className="grid gap-2.5">
         {cards.map((card) => {
-          const { seeksRival, cupo } = card
+          const { seeksRival, fromComplex } = card
           return (
             <li key={card.id}>
               <Link
@@ -111,30 +97,25 @@ export default function OpenMatches({
                   >
                     {card.label}
                   </span>
+                  {fromComplex ? (
+                    <span
+                      className={cn(
+                        TAG,
+                        'gap-1 border-portal-inner-line bg-portal-inner text-portal-soft',
+                      )}
+                    >
+                      <BuildingOfficeIcon className="size-3.5 shrink-0" aria-hidden />
+                      Publicado por el complejo
+                    </span>
+                  ) : null}
                   <span className="text-base font-semibold">
                     {formatLabel(card.format)} ·{' '}
                     <span className="whitespace-nowrap">{whenLabel(card.startsAt, now)}</span>
                   </span>
                 </span>
                 <span className="inline-flex min-h-10 max-w-40 items-center justify-center rounded-full bg-linear-to-b from-(--portal-btn-a) to-(--portal-btn-b) px-4 py-1 text-center text-sm leading-4 font-semibold text-portal-on-green shadow-[inset_0_1px_0_rgb(255_255_255/.45)]">
-                  {seeksRival ? 'Anotar a mi equipo' : 'Quiero sumarme'}
+                  {seeksRival ? 'Jugarles' : 'Quiero sumarme'}
                 </span>
-                {cupo ? (
-                  <>
-                    <span className="col-span-full text-sm text-portal-soft">
-                      Ya son {cupo.filled} de {cupo.capacity}
-                    </span>
-                    <span
-                      aria-hidden
-                      className="col-span-full block h-1.5 overflow-hidden rounded-full bg-portal-inner-line"
-                    >
-                      <span
-                        className="block h-full rounded-full bg-portal-green"
-                        style={{ width: `${(cupo.filled / cupo.capacity) * 100}%` }}
-                      />
-                    </span>
-                  </>
-                ) : null}
               </Link>
             </li>
           )

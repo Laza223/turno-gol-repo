@@ -83,10 +83,11 @@ describe('IngresarPage — acceso jugador', () => {
     expect(screen.getByText(/tu cuenta fue eliminada/i)).toBeTruthy()
   })
 
-  it('ofrece reservar en Explorar para primera vez', async () => {
+  it('muestra clickwrap +18 con link a Términos y condiciones (sin callejón sin salida)', async () => {
     await renderPage()
-    const link = screen.getByRole('link', { name: /Buscá complejos/i })
-    expect(link.getAttribute('href')).toBe('/explorar')
+    const link = screen.getByRole('link', { name: /Términos y condiciones/i })
+    expect(link.getAttribute('href')).toBe('/terminos')
+    expect(screen.getByText(/mayor de 18 años/i)).toBeTruthy()
   })
 
   it('en un navegador común va primero Google; en el de Instagram, el email y después un Google que abre el navegador', async () => {
@@ -107,16 +108,13 @@ describe('IngresarPage — acceso jugador', () => {
 describe('IngresarPage — copy según el destino (next)', () => {
   const h1 = () => screen.getByRole('heading', { level: 1 }).textContent
 
-  it('next=/rival/mis-partidos: "Entrá a tus partidos" y primera vez hacia /rival', async () => {
+  it('next=/rival/mis-partidos: "Entrá a tus partidos" con clickwrap inline', async () => {
     const node = await IngresarPage({
       searchParams: Promise.resolve({ next: '/rival/mis-partidos' }),
     })
     render(node)
     expect(h1()).toBe('Entrá a tus partidos')
-    expect(screen.getByRole('link', { name: 'armá tu primer partido' }).getAttribute('href')).toBe(
-      '/rival',
-    )
-    expect(screen.queryByRole('link', { name: /Buscá complejos/i })).toBeNull()
+    expect(screen.getByRole('link', { name: /Términos y condiciones/i })).toBeTruthy()
   })
 
   it('next=/rival/tablon: "Entrá a RIVAL"', async () => {

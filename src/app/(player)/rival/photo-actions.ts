@@ -46,6 +46,7 @@ async function guard({ allowSuspended = false } = {}): Promise<
 }
 
 function refresh(): void {
+  revalidatePath('/perfil')
   revalidatePath('/configuracion')
   revalidatePath('/rival', 'layout')
 }

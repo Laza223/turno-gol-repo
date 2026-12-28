@@ -5,7 +5,7 @@ import { requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { getMyClub, listHomeTenants } from '@/modules/rival/club.service'
 import { getRivalCard } from '@/modules/rival/fijo.service'
 import { getNicknameDefault } from '@/modules/rival/matchday.service'
-import { canCreateAnyMatchday, isMatchdayEnabled } from '@/modules/rival/rival.flags'
+import { canCreateAnyMatchday, isRivalClubEnabled } from '@/modules/rival/rival.flags'
 import { hasOutdatedRivalTerms } from '@/modules/rival/rival-terms'
 import { checkClubNameAction, foundClubAction } from '../../club-actions'
 import { acceptCardAction } from '../../matchday-actions'
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 /** `/rival/club/fundar`: solo la lista de RIVAL, sin club y sin espera. Si no, a Mi Club. */
 export default async function FoundClubPage() {
-  if (!(await isMatchdayEnabled())) notFound()
+  if (!(await isRivalClubEnabled())) notFound()
   const user = await extractAuthUser()
   if (!user || user.type !== 'player') redirect('/ingresar?next=%2Frival%2Fclub%2Ffundar')
   if (!canCreateAnyMatchday(user.email)) notFound()

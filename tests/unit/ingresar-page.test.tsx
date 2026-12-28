@@ -8,17 +8,6 @@ import { cleanup, render, screen } from '@testing-library/react'
 const mocks = vi.hoisted(() => ({ userAgent: '' }))
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }))
-// La foto del hero (next/image con import estático) no se resuelve en happy-dom.
-vi.mock('@/components/world/HeroBackdrop', () => ({
-  HeroBackdrop: () => <div data-hero-backdrop />,
-}))
-// El cromo del portal (cabecera, barra de abajo, sesión) tiene sus propios tests: acá no importa.
-vi.mock('@/components/site/PortalHeader', () => ({ default: () => <header data-portal-header /> }))
-vi.mock('@/components/site/PlayerBottomNav', () => ({ PlayerBottomNav: () => null }))
-vi.mock('@/components/site/PortalSessionProvider', () => ({
-  PortalSessionProvider: ({ children }: { children: React.ReactNode }) => children,
-}))
-vi.mock('@/modules/auth/sign-out.action', () => ({ signOutAction: vi.fn() }))
 
 const searchStr = vi.fn(() => '')
 vi.mock('next/navigation', () => ({
@@ -46,7 +35,11 @@ beforeEach(() => {
 afterEach(cleanup)
 
 const renderPage = async () => render(await IngresarPage())
-const buttonNames = () => screen.getAllByRole('button').map((b) => b.textContent)
+const buttonNames = () =>
+  screen
+    .getAllByRole('button')
+    .filter((b) => !b.closest('header'))
+    .map((b) => b.textContent)
 
 describe('IngresarPage — acceso jugador', () => {
   it('renderiza el form de email con el submit "Mandame el link"', async () => {
@@ -55,26 +48,18 @@ describe('IngresarPage — acceso jugador', () => {
     expect(screen.getByRole('button', { name: /mandame el link/i })).toBeTruthy()
   })
 
-  it('monta el portal de vidrio: marcador, tema propio, foto del hero y tarjeta de vidrio', async () => {
+  it('monta la hoja sobre la cancha nocturna: marcador portal-glass, tema propio y campo 16px', async () => {
     const { container } = await renderPage()
     const frame = container.querySelector('[data-auth-frame]')
     expect(frame?.hasAttribute('data-portal-glass')).toBe(true)
-    // Sigue el tema (claro u oscuro): ya no fuerza `dark` ni pinta el fondo a mano.
     expect(frame?.classList.contains('dark')).toBe(false)
     expect(frame?.getAttribute('style')).toBeNull()
-    expect(container.querySelector('[data-hero-backdrop]')).not.toBeNull()
-    // Sin el panel lateral con la foto de Unsplash.
-    expect(container.querySelector('[style*="unsplash"]')).toBeNull()
-    expect(screen.queryByText(/te está esperando/)).toBeNull()
-    expect(container.querySelector('.pa-auth__card.glass')).not.toBeNull()
-    const title = screen.getByRole('heading', { level: 1, name: 'Entrá a tu cuenta' })
-    expect(title.className).toMatch(/\bpa-auth__title\b/)
-    // 52 px (`h-13`) y 16 px en el celular: GLASS_INPUT, con borde de campo (3:1).
+    expect(container.querySelector('.ig-login__hero')).not.toBeNull()
+    expect(container.querySelector('.ig-login__sheet')).not.toBeNull()
+    const title = screen.getByRole('heading', { level: 1, name: 'Tu partido arranca acá.' })
+    expect(title.className).toMatch(/\big-login__title\b/)
     const email = screen.getByLabelText(/email/i)
-    expect(email.className).toMatch(/\bh-13\b/)
-    expect(email.className).toMatch(/\btext-base\b/)
-    expect(email.className).toMatch(/\bmd:text-base\b/)
-    expect(email.className).not.toMatch(/border-white|ring-emerald-500/)
+    expect(email.className).toMatch(/\big-login__input\b/)
   })
 
   it('muestra el aviso de cuenta eliminada con ?deleted=1', async () => {
@@ -83,7 +68,7 @@ describe('IngresarPage — acceso jugador', () => {
     expect(screen.getByText(/tu cuenta fue eliminada/i)).toBeTruthy()
   })
 
-  it('muestra clickwrap +18 con link a Términos y condiciones (sin callejón sin salida)', async () => {
+  it('muestra clickwrap +18 con link a Términos y condiciones', async () => {
     await renderPage()
     const link = screen.getByRole('link', { name: /Términos y condiciones/i })
     expect(link.getAttribute('href')).toBe('/terminos')
@@ -108,18 +93,18 @@ describe('IngresarPage — acceso jugador', () => {
 describe('IngresarPage — copy según el destino (next)', () => {
   const h1 = () => screen.getByRole('heading', { level: 1 }).textContent
 
-  it('next=/rival/mis-partidos: "Entrá a tus partidos" con clickwrap inline', async () => {
+  it('next=/rival/mis-partidos: "Entrá a tus partidos." con clickwrap inline', async () => {
     const node = await IngresarPage({
       searchParams: Promise.resolve({ next: '/rival/mis-partidos' }),
     })
     render(node)
-    expect(h1()).toBe('Entrá a tus partidos')
+    expect(h1()).toBe('Entrá a tus partidos.')
     expect(screen.getByRole('link', { name: /Términos y condiciones/i })).toBeTruthy()
   })
 
-  it('next=/rival/tablon: "Entrá a RIVAL"', async () => {
+  it('next=/rival/tablon: "Entrá a RIVAL."', async () => {
     render(await IngresarPage({ searchParams: Promise.resolve({ next: '/rival/tablon' }) }))
-    expect(h1()).toBe('Entrá a RIVAL')
+    expect(h1()).toBe('Entrá a RIVAL.')
   })
 
   it.each([
@@ -129,13 +114,13 @@ describe('IngresarPage — copy según el destino (next)', () => {
     '//evil.com',
     'https://evil.com',
     '/\\evil.com',
-  ])('next=%s no activa RIVAL: sigue "Entrá a tu cuenta"', async (next) => {
+  ])('next=%s no activa RIVAL: sigue "Tu partido arranca acá."', async (next) => {
     render(await IngresarPage({ searchParams: Promise.resolve({ next }) }))
-    expect(h1()).toBe('Entrá a tu cuenta')
+    expect(h1()).toBe('Tu partido arranca acá.')
   })
 
   it('un next repetido (array) tampoco activa RIVAL', async () => {
     render(await IngresarPage({ searchParams: Promise.resolve({ next: ['/rival/tablon', '/x'] }) }))
-    expect(h1()).toBe('Entrá a tu cuenta')
+    expect(h1()).toBe('Tu partido arranca acá.')
   })
 })

@@ -97,20 +97,19 @@ describe('IngresarForm — enviado', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Revisá tu email' })).toBeTruthy()
     expect(screen.getByText('tomas@example.com').closest('p')?.textContent).toBe(
-      'Te mandamos un link a tomas@example.com para entrar.',
+      'Te mandamos un link a tomas@example.com para entrar sin contraseña.',
     )
     expect(screen.getByText(/¿No te llegó\?/)).toBeTruthy()
     expect(button('Usar otro email')).toBeTruthy()
   })
 
-  it('en un navegador común ofrece entrar con Google, con el mismo next y terms=on', async () => {
+  it('en un navegador común el botón de Google envía next y terms=on', async () => {
     searchStr.mockReturnValue('next=%2Fcomplejo-fenix%2Freservar')
     const googleAction = vi.fn(async () => {})
     renderForm(
-      vi.fn<PlayerLoginAction>(async () => sent()),
+      vi.fn<PlayerLoginAction>(async () => ({ status: 'idle' as const })),
       { googleAction },
     )
-    await click('Mandame el link')
 
     await click('Continuar con Google')
     expect(googleAction).toHaveBeenCalledTimes(1)
@@ -126,6 +125,7 @@ describe('IngresarForm — enviado', () => {
     )
     await click('Mandame el link')
 
+    expect(screen.getByRole('heading', { level: 1, name: 'Revisá tu email' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Continuar con Google' })).toBeNull()
   })
 })

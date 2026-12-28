@@ -134,6 +134,9 @@ export const POLICIES = {
   // así que el balde es uno para todos. 60 por día cubre las correcciones de un día movido y acota
   // el daño si el secreto se filtra. Fail closed: sin Upstash no se crea nada.
   setterDraft: { limit: 60, window: '1 d', keyBy: 'service', failMode: 'closed' },
+  // Pedido público de complejo desde /para-jugadores ("¿Tu complejo favorito no está?"): sin
+  // cuenta, acotado por IP para frenar spam sin trabar a un jugador real detrás de NAT móvil.
+  publicVenueRequest: { limit: 5, window: '10 m', keyBy: 'ip', failMode: 'open' },
 } as const satisfies Record<string, Policy>
 
 export type PolicyName = keyof typeof POLICIES

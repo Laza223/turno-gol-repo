@@ -63,6 +63,7 @@ export async function signInWithPlayerMagicLink(
     email,
     options: {
       emailRedirectTo: withVia(redirectTo, 'email'),
+      shouldCreateUser: true,
       data: {
         is_player: true,
         first_name: profile.firstName,
@@ -72,7 +73,17 @@ export async function signInWithPlayerMagicLink(
       },
     },
   })
-  if (error) return { ok: false, error: error.message }
+  if (error) {
+    // Tope por dirección de Supabase (60 s entre mails): el enlace anterior sigue valiendo.
+    if (
+      error.code === 'over_email_send_rate_limit' &&
+      error.message.startsWith('For security purposes')
+    ) {
+      track.auth('magiclink.sent', { flow: 'signup' })
+      return { ok: true }
+    }
+    return { ok: false, error: error.message }
+  }
   // Sin el email ni ningún dato del perfil: solo el hecho de que se mandó.
   track.auth('magiclink.sent', { flow: 'signup' })
   return { ok: true }

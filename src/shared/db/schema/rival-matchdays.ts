@@ -280,12 +280,14 @@ export const rivalVenueRequests = pgTable(
     city: text('city').notNull(),
     instagram: text('instagram'),
     frequency: text('frequency').notNull(),
+    source: text('source').notNull().default('rival'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).notNull().defaultNow(),
   },
   (t) => [
     index('idx_rival_venue_requests_player')
       .on(t.playerId, t.createdAt)
       .where(sql`${t.playerId} IS NOT NULL`),
+    index('idx_rival_venue_requests_created').on(t.createdAt),
   ],
 )
 

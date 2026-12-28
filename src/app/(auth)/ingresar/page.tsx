@@ -1,10 +1,11 @@
 import { headers } from 'next/headers'
-import { signOutAction } from '@/modules/auth/sign-out.action'
-import { PortalAuthFrame } from '@/components/world/PortalAuthFrame'
 import { isInAppBrowser } from '@/lib/in-app-browser'
 import { sanitizeNext } from '@/lib/safe-redirect'
+import { PortalMotionProvider } from '@/components/site/PortalMotionProvider'
 import { playerLoginAction, startGoogleLoginFromIngresar } from './actions'
 import { IngresarForm, type RivalIngreso } from './IngresarForm'
+import './ingresar.css'
+import '@/components/booking/reserva.css'
 
 /** Quien viene de RIVAL (`next` ya sanitizado, mismo helper que la action) ve el ingreso en su idioma. */
 function rivalIngreso(next: unknown): RivalIngreso | undefined {
@@ -24,13 +25,15 @@ export default async function IngresarPage({
   const inAppBrowser = isInAppBrowser((await headers()).get('user-agent'))
 
   return (
-    <PortalAuthFrame signOutAction={signOutAction}>
-      <IngresarForm
-        action={playerLoginAction}
-        googleAction={startGoogleLoginFromIngresar}
-        inAppBrowser={inAppBrowser}
-        rival={rival}
-      />
-    </PortalAuthFrame>
+    <div data-auth-frame data-portal-glass className="ig-login">
+      <PortalMotionProvider>
+        <IngresarForm
+          action={playerLoginAction}
+          googleAction={startGoogleLoginFromIngresar}
+          inAppBrowser={inAppBrowser}
+          rival={rival}
+        />
+      </PortalMotionProvider>
+    </div>
   )
 }

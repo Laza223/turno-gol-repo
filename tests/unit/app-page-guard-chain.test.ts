@@ -57,6 +57,7 @@ const PUBLIC_ROOTS = [
   '(experiencia)',
   '(lanzamientos)',
   'jugador-del-dia',
+  'para-jugadores',
   'reserva',
 ] as const
 const PUBLIC_FILES = ['page.tsx'] as const

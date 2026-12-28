@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // "Usar otra cuenta de Google" (/verify) reutiliza la action de /ingresar y le
 // suma un campo oculto: el selector de cuentas lo pide SOLO ese botón.
+// Con `terms=on` (desde `/ingresar`), además deja la cookie de términos para
+// evitar una pantalla extra en cuentas nuevas.
 
 const {
   signInWithGooglePlayer,
@@ -84,11 +86,11 @@ describe('playerLoginAction — puerta única con alta +18 inline', () => {
   it('envía magic link con alta automática y consentimiento +18, default next=/hoy', async () => {
     const res = await playerLoginAction(
       { status: 'idle' },
-      fd({ email: 'nuevo@example.com', terms: 'on' }),
+      fd({ email: '  NUEVO@Ejemplo.com ', terms: 'on' }),
     )
-    expect(res).toEqual({ status: 'sent', email: 'nuevo@example.com' })
+    expect(res).toEqual({ status: 'sent', email: 'nuevo@ejemplo.com' })
     expect(signInWithPlayerMagicLink).toHaveBeenCalledWith(
-      'nuevo@example.com',
+      'nuevo@ejemplo.com',
       'http://localhost:3000/api/auth/callback?next=%2Fhoy',
       expect.objectContaining({
         agreedTerms: true,

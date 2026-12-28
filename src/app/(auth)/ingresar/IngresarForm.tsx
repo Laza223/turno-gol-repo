@@ -214,7 +214,7 @@ function IngresarInner({
           defaultValue={state.status === 'idle' ? undefined : state.email}
           aria-invalid={state.status === 'error' ? 'true' : undefined}
           aria-describedby={error ? 'email-error' : undefined}
-          className="ig-login__input"
+          className="ig-login__input placeholder:text-portal-soft placeholder:opacity-100"
         />
         {error && (
           <p id="email-error" role="alert" className="rv-err px-1">

@@ -338,7 +338,7 @@ function VenueRequestModal({
                 autoComplete="off"
                 placeholder="Ej: La Cantera F5"
                 defaultValue={state.status === 'error' ? state.values.venueName : undefined}
-                className="pj__input"
+                className="pj__input placeholder:text-portal-soft placeholder:opacity-100"
               />
             </div>
 
@@ -354,7 +354,7 @@ function VenueRequestModal({
                 autoComplete="off"
                 placeholder="Ej: Rosario"
                 defaultValue={state.status === 'error' ? state.values.city : undefined}
-                className="pj__input"
+                className="pj__input placeholder:text-portal-soft placeholder:opacity-100"
               />
             </div>
 
@@ -371,7 +371,7 @@ function VenueRequestModal({
                 autoComplete="off"
                 placeholder="@complejo"
                 defaultValue={state.status === 'error' ? state.values.instagram : undefined}
-                className="pj__input"
+                className="pj__input placeholder:text-portal-soft placeholder:opacity-100"
               />
             </div>
 

@@ -101,12 +101,11 @@ describe('Mi Club: el mensaje para el grupo', () => {
 
 describe('Mi Club: la barra de RIVAL', () => {
   it('Mi Club va con barra; fundar, escudo y fichar tienen su propio pie', async () => {
-    const { rivalScreenMode, isRivalTeamsPath } = await import('@/components/site/rival-nav')
+    const { rivalScreenMode } = await import('@/components/site/rival-nav')
     expect(rivalScreenMode('/rival/club')).toBe('full')
     expect(rivalScreenMode('/rival/club/fundar')).toBe('bare')
     expect(rivalScreenMode('/rival/club/escudo')).toBe('bare')
     expect(rivalScreenMode('/rival/fichar/ABCDEFGHJKMNPQRSTUVWXYZ234567892')).toBe('bare')
     expect(rivalScreenMode('/rival/clubes')).toBeNull()
-    expect(isRivalTeamsPath('/rival/club')).toBe(true)
   })
 })

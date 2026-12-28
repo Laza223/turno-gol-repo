@@ -15,25 +15,10 @@ import { cn } from '@/lib/utils'
 export const RIVAL_ACTION = cn(buttonVariants({ variant: 'pill', size: 'pill' }), 'w-full')
 
 /**
- * La acción de al lado de la principal (Publicar en RIVAL): la
- * píldora de vidrio de 52 px. Variante `pill-glass`/`pill`.
- */
-export const RIVAL_SECONDARY = cn(buttonVariants({ variant: 'pill-glass', size: 'pill' }), 'w-full')
-
-/**
  * La acción chica (Aceptar, Esta vez no, Copiar link, Ahora no): el `.link` del mockup, 44 px, sin
  * ancho fijo. Variante `pill-link`/`pill-sm`.
  */
 export const RIVAL_GHOST = buttonVariants({ variant: 'pill-link', size: 'pill-sm' })
-
-/**
- * Salida de riesgo PROPIA (Cancelar el partido, Me bajo, Cancelar pedido): el link con el tinte de
- * riesgo, para que no se lea igual que "Ahora no". Variante `pill-link`/`pill-sm`.
- */
-export const RIVAL_GHOST_DESTRUCTIVE = cn(
-  RIVAL_GHOST,
-  'border-portal-bad-line bg-portal-bad-bg text-portal-bad hover:bg-portal-bad-bg hover:brightness-105',
-)
 
 /**
  * La moderación (Denunciar): sin borde ni relleno, más chica y apagada que las acciones propias; el

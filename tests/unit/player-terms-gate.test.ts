@@ -81,18 +81,15 @@ vi.mock('@/modules/tenants/public.service', () => ({
   })),
 }))
 
-import ConfiguracionPage from '@/app/(player)/configuracion/page'
 import { updateProfileAction } from '@/app/(player)/configuracion/actions'
+import HoyPage from '@/app/(player)/hoy/page'
 import MisReservasPage from '@/app/(player)/mis-reservas/page'
+import PerfilPage from '@/app/(player)/perfil/page'
 import { joinMatchAction } from '@/app/(player)/rival/actions'
 import ArmarPage from '@/app/(player)/rival/armar/page'
-import CanchaPage from '@/app/(player)/rival/cancha/[code]/page'
 import { joinMatchdayAction } from '@/app/(player)/rival/matchday-actions'
-import MisPartidosPage from '@/app/(player)/rival/mis-partidos/page'
-import NuevoPartidoPage from '@/app/(player)/rival/nuevo/page'
 import RivalMatchPage from '@/app/(player)/rival/p/[code]/page'
 import RivalPage from '@/app/(player)/rival/page'
-import RivalBoardMatchPage from '@/app/(player)/rival/partido/[id]/page'
 import { removeRivalPhotoAction } from '@/app/(player)/rival/photo-actions'
 import {
   createBookingAndCheckout,
@@ -112,7 +109,6 @@ async function outcome(run: () => Promise<unknown>): Promise<string> {
 }
 
 const gate = (next: string) => `/aceptar-terminos?next=${encodeURIComponent(next)}`
-const MATCH_ID = '11111111-1111-4111-8111-111111111111'
 const BOOKING_ID = '22222222-2222-4222-8222-222222222222'
 
 function form(fields: Record<string, string>): FormData {
@@ -129,11 +125,9 @@ beforeEach(() => {
 
 describe('páginas de jugador sin términos aceptados', () => {
   it.each([
-    ['/configuracion', () => ConfiguracionPage()],
+    ['/perfil', () => PerfilPage()],
     ['/rival', () => RivalPage({ searchParams: Promise.resolve({}) })],
     ['/rival/armar', () => ArmarPage({ searchParams: Promise.resolve({}) })],
-    ['/rival/nuevo', () => NuevoPartidoPage({ searchParams: Promise.resolve({}) })],
-    ['/rival/mis-partidos', () => MisPartidosPage()],
     [
       '/rival/p/ABCDEFGHJK',
       () =>
@@ -146,14 +140,10 @@ describe('páginas de jugador sin términos aceptados', () => {
       // El vínculo de intención del "Voy" sobrevive a la pantalla de términos.
       '/rival/p/ABCDEFGHJKMN?rival_intent=tok',
       () =>
-        CanchaPage({
+        RivalMatchPage({
           params: Promise.resolve({ code: 'ABCDEFGHJKMN' }),
           searchParams: Promise.resolve({ rival_intent: 'tok' }),
         }),
-    ],
-    [
-      `/rival/partido/${MATCH_ID}`,
-      () => RivalBoardMatchPage({ params: Promise.resolve({ id: MATCH_ID }) }),
     ],
   ])('%s manda a /aceptar-terminos con su destino', async (path, run) => {
     expect(await outcome(run)).toBe(gate(path))
@@ -175,13 +165,21 @@ describe('páginas de jugador sin términos aceptados', () => {
   })
 })
 
-// Decisión del dueño (2026-12-13): ver y cancelar reservas es libre. La cancelación se cubre en
-// `mis-reservas-cancel-action.test.ts`, que corre entero con un jugador sin aceptar.
-describe('/mis-reservas sin términos aceptados', () => {
-  it.each([{}, { tab: 'historial' }])('no manda a /aceptar-terminos (%o)', async (query) => {
-    const result = await outcome(() => MisReservasPage({ searchParams: Promise.resolve(query) }))
+// Decisión del dueño (2026-12-13): ver y cancelar reservas es libre (ahora en `/hoy`). La
+// cancelación se cubre en `mis-reservas-cancel-action.test.ts`, que corre entero sin aceptar.
+describe('/hoy y /mis-reservas sin términos aceptados', () => {
+  it.each([{}, { tab: 'historial' }])('/hoy no manda a /aceptar-terminos (%o)', async (query) => {
+    const result = await outcome(() => HoyPage({ searchParams: Promise.resolve(query) }))
     expect(result).not.toContain('/aceptar-terminos')
   })
+
+  it.each([{}, { tab: 'historial' }])(
+    '/mis-reservas redirige a /hoy sin pasar por /aceptar-terminos (%o)',
+    async (query) => {
+      const result = await outcome(() => MisReservasPage({ searchParams: Promise.resolve(query) }))
+      expect(result).not.toContain('/aceptar-terminos')
+    },
+  )
 })
 
 describe('needsTermsAcceptance', () => {
@@ -265,7 +263,8 @@ describe('ningún punto de entrada de jugador queda sin el guard', () => {
     // Baja de la cuenta: se puede sin aceptar nada.
     'src/app/(player)/eliminar-cuenta/page.tsx',
     'src/app/(player)/eliminar-cuenta/actions.ts',
-    // Ver y cancelar reservas es libre (decisión del dueño, 2026-12-13).
+    // Ver y cancelar reservas es libre (decisión del dueño, 2026-12-13); las acciones de RIVAL exigen términos.
+    'src/app/(player)/hoy/page.tsx',
     'src/app/(player)/mis-reservas/page.tsx',
     'src/app/(player)/mis-reservas/actions.ts',
   ]

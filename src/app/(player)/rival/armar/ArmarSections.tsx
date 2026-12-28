@@ -13,11 +13,10 @@ import { isoWeekdayOf, matchdayTitle } from '@/modules/rival/matchday-display'
 import type { ArmarBooking, MyFijo } from '@/modules/rival/matchday.types'
 import { addDays } from '@/shared/dates/art'
 import { BackLink } from '../stadium/BackLink'
-import type { useArmarGridLink } from './ArmarGridLink'
 import { GloveIcon } from './ArmarPitch'
 
-/** Qué se arma: un partido suelto, una fecha de un Fijo o un partido de mi club. */
-export type ArmarKind = 'casual' | 'fijo' | 'club'
+/** Qué se arma: un partido suelto o una fecha de un Fijo (Mi Club congelado en IA-RIVAL §3.5). */
+export type ArmarKind = 'casual' | 'fijo'
 
 const SHORT_DOW = new Intl.DateTimeFormat('es-AR', { weekday: 'short', timeZone: 'UTC' })
 
@@ -54,34 +53,33 @@ export function weekdayPluralOf(date: string): string {
   return WEEKDAY_PLURAL[isoWeekdayOf(date)] ?? 'días'
 }
 
-/** Encabezado compacto en 1 sola línea: volver, título y acceso liviano a pegar lista. */
+/** Encabezado compacto en 1 sola línea: volver, título, sello discreto RIVAL y pegar lista. */
 export function ArmarHeader({
   booking,
-  showList,
   listCount,
   onOpenList,
 }: {
   booking: ArmarBooking | null
-  showList: boolean
   listCount: number
   onOpenList: () => void
 }) {
   return (
     <header className="ra-head">
       <div className="ra-head-left">
-        <BackLink {...(booking ? { href: '/mis-reservas' } : {})} />
+        <BackLink {...(booking ? { href: '/hoy' } : {})} />
         <h1 className="ra-title">Armar partido</h1>
+        <span className="ra-brand" aria-hidden="true">
+          RIVAL
+        </span>
       </div>
-      {showList ? (
-        <button
-          type="button"
-          className={cn('ra-paste-btn', listCount > 0 && 'ra-pill--active')}
-          onClick={onOpenList}
-        >
-          <ClipboardTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>{listCount > 0 ? `Lista · ${listCount}` : 'Pegar lista'}</span>
-        </button>
-      ) : null}
+      <button
+        type="button"
+        className={cn('ra-paste-btn', listCount > 0 && 'ra-pill--active')}
+        onClick={onOpenList}
+      >
+        <ClipboardTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
+        <span>{listCount > 0 ? `Lista · ${listCount}` : 'Pegar lista'}</span>
+      </button>
     </header>
   )
 }
@@ -90,45 +88,35 @@ export function ArmarHeader({
 export function PitchControlsBar({
   format,
   maxStarters,
-  formatEditable,
-  isClub,
   rotating,
   onOpenFormat,
   onToggleGoal,
 }: {
   format: number
   maxStarters: number
-  /** Permite abrir el bottom sheet de formato y cupos. */
-  formatEditable: boolean
-  isClub: boolean
   rotating: boolean
   onOpenFormat: () => void
   onToggleGoal: () => void
 }) {
-  const formatText = isClub ? `F${format} · Club` : `F${format} · ${maxStarters} jug.`
   return (
     <div className="ra-bar">
-      {formatEditable ? (
-        <button type="button" className="ra-ctrl-btn" onClick={onOpenFormat}>
-          <span className="sr-only">Formato y cupos: </span>
-          <span>{formatText}</span>
-          <CaretDownIcon className="size-3.5 text-[var(--rs-muted)]" aria-hidden="true" />
-        </button>
-      ) : (
-        <span className="ra-ctrl-btn ra-ctrl-btn--static">{formatText}</span>
-      )}
+      <button type="button" className="ra-ctrl-btn" onClick={onOpenFormat}>
+        <span className="sr-only">Formato y cupos: </span>
+        <span>
+          F{format} · {maxStarters} jug.
+        </span>
+        <CaretDownIcon className="size-3.5 text-[var(--rs-muted)]" aria-hidden="true" />
+      </button>
 
-      {isClub ? null : (
-        <button
-          type="button"
-          className={cn('ra-ctrl-btn', !rotating && 'ra-ctrl-btn--active')}
-          aria-pressed={!rotating}
-          onClick={onToggleGoal}
-        >
-          <GloveIcon className="size-3.5 shrink-0" />
-          <span>{rotating ? 'Rotamos el arco' : 'Con arqueros'}</span>
-        </button>
-      )}
+      <button
+        type="button"
+        className={cn('ra-ctrl-btn', !rotating && 'ra-ctrl-btn--active')}
+        aria-pressed={!rotating}
+        onClick={onToggleGoal}
+      >
+        <GloveIcon className="size-3.5 shrink-0" />
+        <span>{rotating ? 'Rotamos el arco' : 'Con arqueros'}</span>
+      </button>
     </div>
   )
 }
@@ -236,123 +224,26 @@ export function WhenCards({
   )
 }
 
-type ComplexStatus = {
-  badge: string
-  tone: 'green' | 'amber' | 'neutral'
-  sub: string
-  action: string
-}
-
-function complexStatusOf({
-  booking,
-  tenantId,
-  kind,
-  grid,
-}: {
-  booking: ArmarBooking | null
-  tenantId: string
-  kind: ArmarKind
-  grid: ReturnType<typeof useArmarGridLink>
-}): ComplexStatus {
-  if (booking) {
-    return {
-      badge: 'Turno reservado',
-      tone: 'green',
-      sub: booking.courtName,
-      action: '',
-    }
-  }
-  if (!tenantId) {
-    return {
-      badge: 'Pendiente',
-      tone: 'amber',
-      sub: 'Elegí dónde se juega',
-      action: 'Elegir',
-    }
-  }
-  const { phase } = grid
-  if (phase.kind === 'searching') {
-    return {
-      badge: 'Buscando…',
-      tone: 'neutral',
-      sub: 'Consultando turno en la grilla',
-      action: 'Cambiar',
-    }
-  }
-  if (phase.kind === 'found' && phase.options.length === 1) {
-    const opt = phase.options[0]!
-    return {
-      badge: 'Turno confirmado',
-      tone: 'green',
-      sub:
-        opt.source === 'fijo'
-          ? `${opt.courtName} · Turno fijo`
-          : `${opt.courtName} · F${opt.format}`,
-      action: 'Cambiar',
-    }
-  }
-  if (phase.kind === 'found' && phase.options.length > 1) {
-    const picked = phase.options.find((o) => o.courtId === grid.courtId)
-    return picked
-      ? {
-          badge: 'Turno confirmado',
-          tone: 'green',
-          sub: `${picked.courtName} · ${phase.options.length} turnos`,
-          action: 'Elegir',
-        }
-      : {
-          badge: 'Elegir cancha',
-          tone: 'amber',
-          sub: `${phase.options.length} turnos a esa hora`,
-          action: 'Elegir',
-        }
-  }
-  if (phase.kind === 'not_found' && phase.byName) {
-    return {
-      badge: 'Sin turno',
-      tone: 'amber',
-      sub: '¿A otro nombre? Buscalo acá',
-      action: 'Buscar',
-    }
-  }
-  if (phase.kind === 'blocked') {
-    return {
-      badge: 'Sin turno',
-      tone: 'amber',
-      sub: 'Tope diario de búsquedas',
-      action: 'Ver',
-    }
-  }
-  return {
-    badge: 'Sin turno',
-    tone: 'amber',
-    sub: kind === 'club' ? 'Sin turno, no es oficial' : 'Se reserva con el complejo',
-    action: 'Cambiar',
-  }
-}
-
-/** Fila compacta de Complejo con estado del turno y acción Cambiar. */
+/** Fila compacta de Complejo (sin jerga de grilla ni avisos ámbar de "Sin turno"). */
 export function ComplexRow({
   booking,
   name,
+  city,
   tenantId,
-  kind,
-  grid,
   canOpen,
   onOpen,
 }: {
   booking: ArmarBooking | null
   name: string
+  city: string | null
   tenantId: string
-  kind: ArmarKind
-  grid: ReturnType<typeof useArmarGridLink>
   canOpen: boolean
   onOpen: () => void
 }) {
-  const status = complexStatusOf({ booking, tenantId, kind, grid })
   const title = booking
     ? matchdayTitle({ tenantName: booking.tenantName, courtName: booking.courtName })
     : name || 'Elegí tu complejo'
+  const action = !tenantId ? 'Elegir' : 'Cambiar'
 
   const content = (
     <>
@@ -363,14 +254,22 @@ export function ComplexRow({
         <div className="ra-row-copy">
           <span className="ra-row-title">{title}</span>
           <span className="ra-row-meta">
-            <span className={cn('ra-badge', `ra-badge--${status.tone}`)}>{status.badge}</span>
-            <span className="ra-row-sub">{status.sub}</span>
+            {booking ? (
+              <>
+                <span className="ra-badge ra-badge--green">Turno reservado</span>
+                <span className="ra-row-sub">{booking.courtName}</span>
+              </>
+            ) : !tenantId ? (
+              <span className="ra-row-sub">Elegí dónde se juega</span>
+            ) : (
+              <span className="ra-row-sub">{city || 'Complejo seleccionado'}</span>
+            )}
           </span>
         </div>
       </div>
-      {canOpen && status.action ? (
+      {canOpen ? (
         <span className="ra-row-action">
-          <span>{status.action}</span>
+          <span>{action}</span>
           <CaretRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
         </span>
       ) : null}
@@ -390,14 +289,13 @@ export function ComplexRow({
 
 /**
  * Fila de Turno fijo: switch directo cuando solo alterna Suelto / Fijo nuevo, o selector de hoja
- * cuando el usuario tiene Fijos existentes o Mi Club.
+ * cuando el usuario ya tiene Fijos existentes.
  */
 export function TurnoFijoRow({
   canCreateAny,
   kind,
   fijo,
   fijos,
-  club,
   date,
   time,
   onToggleSimple,
@@ -407,13 +305,12 @@ export function TurnoFijoRow({
   kind: ArmarKind
   fijo: MyFijo | null
   fijos: MyFijo[]
-  club: { name: string } | null
   date: string
   time: string
   onToggleSimple: () => void
   onOpenKindSheet: () => void
 }) {
-  const simpleSwitch = canCreateAny && fijos.length === 0 && club === null
+  const simpleSwitch = canCreateAny && fijos.length === 0
   const scheduleSummary = `Todos los ${weekdayPluralOf(date)}${time ? ` · ${time} hs` : ''}`
 
   if (simpleSwitch) {
@@ -446,26 +343,18 @@ export function TurnoFijoRow({
 
   const canChange = canCreateAny || fijos.length > 1
   const isFijo = kind === 'fijo'
-  const isClub = kind === 'club' && club !== null
-  const title = isClub ? `Mi Club · ${club.name}` : isFijo && fijo ? fijo.name : 'Turno fijo'
-  const sub = isClub
-    ? 'Contra otro club · resultado oficial'
-    : isFijo
-      ? scheduleSummary
-      : 'Repetir cada semana o elegir un Fijo'
+  const title = isFijo && fijo ? fijo.name : 'Turno fijo'
+  const sub = isFijo ? scheduleSummary : 'Repetir cada semana o elegir un Fijo'
 
   const inner = (
     <>
       <div className="ra-row-main">
-        <span
-          className={cn('ra-row-ico', (isFijo || isClub) && 'ra-row-ico--on')}
-          aria-hidden="true"
-        >
+        <span className={cn('ra-row-ico', isFijo && 'ra-row-ico--on')} aria-hidden="true">
           <ArrowsClockwiseIcon className="size-4" />
         </span>
         <div className="ra-row-copy">
           <span className="ra-row-title">{title}</span>
-          <span className={cn('ra-row-sub', (isFijo || isClub) && 'ra-row-sub--on')}>{sub}</span>
+          <span className={cn('ra-row-sub', isFijo && 'ra-row-sub--on')}>{sub}</span>
         </div>
       </div>
       {canChange ? (
@@ -494,8 +383,6 @@ export function StatusMicroLine({
   error,
   leftOut,
   canAddRoom,
-  isClub,
-  format,
   playing,
   listCount,
   maxStarters,
@@ -504,8 +391,6 @@ export function StatusMicroLine({
   error: string | null
   leftOut: number
   canAddRoom: boolean
-  isClub: boolean
-  format: number
   playing: boolean
   listCount: number
   maxStarters: number
@@ -524,9 +409,6 @@ export function StatusMicroLine({
         {canAddRoom ? 'Sumá lugares en Formato.' : 'No entran más en esta cancha.'}
       </p>
     )
-  }
-  if (isClub) {
-    return <p className="ra-micro">Juegan hasta {format + 2} por club, con suplentes.</p>
   }
   const total = listCount + (playing ? 1 : 0)
   const remaining = Math.max(0, maxStarters - total)

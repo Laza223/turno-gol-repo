@@ -23,7 +23,8 @@ vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: vi.fn() }))
 
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { closeSql, getSql } from '@/shared/db/client'
-import MisReservasPage, { MIS_RESERVAS_PAGE_SIZE } from '@/app/(player)/mis-reservas/page'
+import HoyPage from '@/app/(player)/hoy/page'
+import { HOY_PAGE_SIZE as MIS_RESERVAS_PAGE_SIZE } from '@/app/(player)/hoy/hoy-unified'
 import { countUpcomingPlayable } from '@/app/(player)/mis-reservas/upcoming-count'
 import { formatDayHeader } from '@/lib/format'
 import type { MisReservasBookingRow } from '@/app/(player)/mis-reservas/MisReservasView'
@@ -109,14 +110,27 @@ const asPlayer = (): AuthUser =>
 
 async function render(params: { tab?: string; pagina?: string }): Promise<ViewProps> {
   vi.mocked(extractAuthUser).mockResolvedValue(asPlayer())
-  // La page devuelve `<RefundDialogProvider><MisReservasView …/></RefundDialogProvider>`:
-  // el diálogo de la devolución tiene que vivir POR ENCIMA de la lista, porque
-  // la cancelación revalida esta ruta y la tarjeta cancelada —con todo lo que
-  // cuelgue de ella— se desmonta. De ahí el `.children` para llegar al view.
-  const el = (await MisReservasPage({ searchParams: Promise.resolve(params) })) as {
-    props: { children: { props: ViewProps } }
+  const el = (await HoyPage({ searchParams: Promise.resolve(params) })) as {
+    props: {
+      children: {
+        props: {
+          bookings: MisReservasBookingRow[]
+          tab: 'proximos' | 'historial'
+          page: number
+          totalBookings: number
+          upcomingBookingsCount: number
+        }
+      }
+    }
   }
-  return el.props.children.props
+  const p = el.props.children.props
+  return {
+    bookings: p.bookings,
+    tab: p.tab,
+    page: p.page,
+    total: p.totalBookings,
+    upcomingCount: p.upcomingBookingsCount,
+  }
 }
 
 beforeAll(async () => {

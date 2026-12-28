@@ -18,7 +18,7 @@ vi.mock('@/modules/auth/auth.middleware', () => ({ extractAuthUser: vi.fn() }))
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { closeSql, getSql, getWorkerSql, withPlayerContext } from '@/shared/db/client'
 import { nextPlayerBooking } from '@/modules/bookings/booking.player-list'
-import MisReservasPage from '@/app/(player)/mis-reservas/page'
+import HoyPage from '@/app/(player)/hoy/page'
 import type { MisReservasBookingRow } from '@/app/(player)/mis-reservas/MisReservasView'
 import { adminSql } from '../helpers/admin-db'
 import {
@@ -151,7 +151,7 @@ async function renderFor(playerId: string): Promise<MisReservasBookingRow[]> {
     email: 'p@test.local',
     playerId,
   } as AuthUser)
-  const el = (await MisReservasPage({ searchParams: Promise.resolve({}) })) as {
+  const el = (await HoyPage({ searchParams: Promise.resolve({}) })) as {
     props: { children: { props: { bookings: MisReservasBookingRow[] } } }
   }
   return el.props.children.props.bookings

@@ -1,0 +1,127 @@
+/* `/perfil` unificado en vidrio Nocturna (IA-RIVAL.md §3.4). Extiende `portal-app.css`. */
+@layer components {
+  .pf-hero {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 28px;
+  }
+
+  .pf-avatar-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    overflow: visible;
+    cursor: pointer;
+  }
+
+  .pf-avatar-btn:focus-visible {
+    outline: 2px solid var(--portal-green);
+    outline-offset: 3px;
+  }
+
+  .pf-avatar-img {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--portal-inner-line);
+  }
+
+  .pf-avatar-cam {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid var(--portal-bg);
+    background: var(--portal-ink);
+    color: var(--portal-bg);
+  }
+
+  /* Tres números en una sola fila, también a 390 px (el `.pa-stats` base cae a 2 + 1). */
+  .pf-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pf-stats .pa-stat {
+    padding: 14px 12px;
+    border-radius: 22px;
+  }
+
+  .pf-stats .pa-stat dd {
+    font-size: 28px;
+  }
+
+  .pf-stats .pa-stat dt {
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+
+  .pf-carta {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 28px;
+    border-color: var(--portal-slot-line);
+  }
+
+  .pf-menu {
+    display: grid;
+    padding: 6px 16px;
+    border-radius: 28px;
+  }
+
+  .pf-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    padding: 6px 0;
+    color: var(--portal-ink);
+    font-size: 16px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pf-row + .pf-row,
+  .pf-menu > form {
+    border-top: 1px solid var(--portal-inner-line);
+  }
+
+  .pf-row:focus-visible {
+    outline: 2px solid var(--portal-green);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+
+  .pf-preview {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    max-width: 280px;
+    margin-inline: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: 24px;
+    overflow: hidden;
+    border: 1px solid var(--portal-inner-line);
+    background: var(--portal-inner);
+  }
+
+  .pf-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}

@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { expect, fn, screen, userEvent, within } from 'storybook/test'
+import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { SearchPublic } from '@/modules/rival/search.types'
 import { LOOK } from '../../club/club-fixtures'
-import { StadiumRoot } from '../../stadium/StadiumRoot'
 import { SearchView } from './SearchView'
 
 const NOW = new Date('2026-12-15T15:00:00Z') // martes 15 dic, 12:00 ART
@@ -47,7 +46,6 @@ const meta = {
     now: NOW,
     whatsappHref: null,
     nickname: 'Nico',
-    canBrowse: true,
     gates: null,
     actions: {
       applyAction: fn(ok),
@@ -58,9 +56,9 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <StadiumRoot>
+      <div data-portal-glass className="portal-ambient min-h-dvh text-portal-ink">
         <Story />
-      </StadiumRoot>
+      </div>
     ),
   ],
 } satisfies Meta<typeof SearchView>
@@ -137,7 +135,12 @@ export const BuscanRivalNoSoyCapitan: Story = {
 
 export const DenunciarElAviso: Story = {
   play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Denunciar aviso' }))
-    await expect(await screen.findByRole('button', { name: 'El partido no existe' })).toBeVisible()
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Más opciones' }))
+    const reportBtn = await screen.findByRole('button', { name: 'Denunciar aviso' })
+    await waitFor(() => expect(reportBtn).toBeVisible())
+    await userEvent.click(reportBtn)
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'El partido no existe' })).toBeVisible(),
+    )
   },
 }

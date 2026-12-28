@@ -39,7 +39,7 @@ test.describe('Player data export (ARCO)', () => {
     const page = await ctx.newPage()
 
     try {
-      await page.goto('/configuracion#mis-datos')
+      await page.goto('/perfil#mis-datos')
       // exact:true — the page also renders <h2>Eliminar mi cuenta</h2> which
       // substring-matches "Mi cuenta" by default (strict-mode violation).
       await expect(page.getByRole('dialog', { name: 'Privacidad y cuenta' })).toBeVisible()

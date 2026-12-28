@@ -81,18 +81,15 @@ describe('BookingSuccessCard — "Armar partido" (RIVAL)', () => {
       />,
     )
 
-  it('con el flag prendido suma el link a /rival/nuevo?reserva=<id> y conserva "Avisarle al grupo"', () => {
+  it('con el flag prendido suma el link a /rival/armar?reserva=<id> y conserva "Avisarle al grupo"', () => {
     const { container } = renderWith(true)
     const link = [...container.querySelectorAll('a')].find(
-      (a) => a.textContent?.trim() === 'Armar partido',
+      (a) => a.textContent?.trim() === 'Armar lista para el grupo',
     )
-    expect(link?.getAttribute('href')).toBe(`/rival/nuevo?reserva=${BOOKING_ID}`)
+    expect(link?.getAttribute('href')).toBe(`/rival/armar?reserva=${BOOKING_ID}`)
     expect(container.textContent).toContain('Avisarle al grupo')
-    // Una línea dice qué hace, y describe al link.
     const hint = container.querySelector(`#${link?.getAttribute('aria-describedby')}`)
-    expect(hint?.textContent).toBe(
-      'Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.',
-    )
+    expect(hint?.textContent).toBe('Armás el link y cada uno confirma con un toque.')
   })
 
   it('solo hasta hoy+7 (ART): +7 lo ofrece, +8 no', () => {
@@ -107,7 +104,7 @@ describe('BookingSuccessCard — "Armar partido" (RIVAL)', () => {
             complexUrl="https://t.test/el-galpon"
             rivalEnabled
           />,
-        ).container.textContent?.includes('Armar partido')
+        ).container.textContent?.includes('Armar lista para el grupo')
       expect(armar('2026-10-29')).toBe(true)
       cleanup()
       expect(armar('2026-10-30')).toBe(false)
@@ -118,7 +115,7 @@ describe('BookingSuccessCard — "Armar partido" (RIVAL)', () => {
 
   it.each([false, undefined])('con el flag en %s no renderiza nada de RIVAL', (flag) => {
     const { container } = renderWith(flag)
-    expect(container.textContent).not.toContain('Armar partido')
+    expect(container.textContent).not.toContain('Armar lista para el grupo')
     expect(container.querySelector('a[href^="/rival"]')).toBeNull()
   })
 })

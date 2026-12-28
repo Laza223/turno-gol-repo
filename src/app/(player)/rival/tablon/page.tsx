@@ -5,12 +5,12 @@ import { permanentRedirect } from 'next/navigation'
  * `?despues=`): redirige conservando la query.
  */
 export default async function RivalTablonRedirect(props: {
-  searchParams: Promise<{ complejo?: string; despues?: string }>
+  searchParams: Promise<{ complejo?: string; rol?: string }>
 }) {
-  const { complejo, despues } = await props.searchParams
+  const { complejo, rol } = await props.searchParams
   const params = new URLSearchParams()
   if (complejo !== undefined) params.set('complejo', complejo)
-  if (despues !== undefined) params.set('despues', despues)
+  if (rol !== undefined) params.set('rol', rol)
   const query = params.toString()
   permanentRedirect(query ? `/rival?${query}` : '/rival')
 }

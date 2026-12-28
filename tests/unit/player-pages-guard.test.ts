@@ -3,6 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // Sin sesión de jugador: cada page del grupo `(player)` tiene que mandar a /ingresar con SU `next`
 // (el layout no puede: no conoce el pathname y antes mandaba todo a /mis-reservas).
 vi.mock('next/navigation', () => ({
+  notFound: vi.fn(() => {
+    throw new Error('NOT_FOUND')
+  }),
+  permanentRedirect: vi.fn((url: string) => {
+    throw new Error(`REDIRECT:${url}`)
+  }),
   redirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`)
   }),
@@ -36,9 +42,13 @@ vi.mock('@/app/(player)/rival/actions', () => ({
   acceptRivalWelcomeAction: vi.fn(),
   createMatchAction: vi.fn(),
 }))
+vi.mock('@/app/(player)/rival/stadium/stadium-font', () => ({
+  stadiumDisplayFont: { variable: 'font-test' },
+}))
 
 import ConfiguracionPage from '@/app/(player)/configuracion/page'
 import EliminarCuentaPage from '@/app/(player)/eliminar-cuenta/page'
+import HoyPage from '@/app/(player)/hoy/page'
 import MisReservasPage from '@/app/(player)/mis-reservas/page'
 import PerfilPage from '@/app/(player)/perfil/page'
 import MisPartidosPage from '@/app/(player)/rival/mis-partidos/page'
@@ -58,41 +68,44 @@ const next = (path: string) => `/ingresar?next=${encodeURIComponent(path)}`
 beforeEach(() => vi.clearAllMocks())
 
 describe('(player): cada ruta sin sesión conserva su destino', () => {
-  it('/configuracion -> next=/configuracion', async () => {
-    expect(await destino(() => ConfiguracionPage())).toBe(next('/configuracion'))
+  it('/hoy -> next=/hoy, y el historial conserva su pestaña', async () => {
+    expect(await destino(() => HoyPage())).toBe(next('/hoy'))
+    expect(
+      await destino(() => HoyPage({ searchParams: Promise.resolve({ tab: 'historial' }) })),
+    ).toBe(next('/hoy?tab=historial'))
+  })
+
+  it('/perfil -> next=/perfil', async () => {
+    expect(await destino(() => PerfilPage())).toBe(next('/perfil'))
+  })
+
+  it('/configuracion redirige 308 a /perfil', async () => {
+    expect(await destino(() => Promise.resolve(ConfiguracionPage()))).toBe('/perfil')
   })
 
   it('/eliminar-cuenta -> next=/eliminar-cuenta', async () => {
     expect(await destino(() => EliminarCuentaPage())).toBe(next('/eliminar-cuenta'))
   })
 
-  it('/mis-reservas -> next=/mis-reservas, y el historial conserva su pestaña', async () => {
-    expect(await destino(() => MisReservasPage({ searchParams: Promise.resolve({}) }))).toBe(
-      next('/mis-reservas'),
-    )
+  it('/mis-reservas redirige a /hoy preservando ?tab=historial', async () => {
+    expect(await destino(() => MisReservasPage({ searchParams: Promise.resolve({}) }))).toBe('/hoy')
     expect(
       await destino(() => MisReservasPage({ searchParams: Promise.resolve({ tab: 'historial' }) })),
-    ).toBe(next('/mis-reservas?tab=historial'))
+    ).toBe('/hoy?tab=historial')
   })
 
-  // `/rival` y `/rival/p/[code]` se ven sin sesión a propósito (spec §12): no entran acá.
-  it('/rival/nuevo -> next=/rival/nuevo, y la reserva a precargar sobrevive al login', async () => {
+  // `/rival/nuevo` y `/rival/mis-partidos` redirigen a `/rival/armar` y `/hoy` (que hacen su propio guard).
+  it('/rival/nuevo redirige a /rival/armar conservando ?reserva=', async () => {
     expect(await destino(() => NuevoPartidoPage({ searchParams: Promise.resolve({}) }))).toBe(
-      next('/rival/nuevo'),
+      '/rival/armar',
     )
     expect(
       await destino(() => NuevoPartidoPage({ searchParams: Promise.resolve({ reserva: 'b-1' }) })),
-    ).toBe(next('/rival/nuevo?reserva=b-1'))
+    ).toBe('/rival/armar?reserva=b-1')
   })
 
-  it('/rival/mis-partidos -> next=/rival/mis-partidos', async () => {
-    expect(await destino(() => MisPartidosPage())).toBe(next('/rival/mis-partidos'))
-  })
-
-  it('/perfil redirige a /configuracion, que es la que guarda el destino', async () => {
-    expect(await destino(() => PerfilPage({ searchParams: Promise.resolve({}) }))).toBe(
-      '/configuracion',
-    )
+  it('/rival/mis-partidos redirige a /hoy', async () => {
+    expect(await destino(() => MisPartidosPage())).toBe('/hoy')
   })
 })
 

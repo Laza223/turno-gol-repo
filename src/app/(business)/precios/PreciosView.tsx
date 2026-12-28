@@ -18,6 +18,7 @@ import { courtCountListPricesCents, type PricingParams } from '@/modules/billing
 import { NO_SHOW_SOFTBAN_DAYS, NO_SHOW_STRIKE_WINDOW_DAYS } from '@/shared/constants'
 import CalculadoraClavo from './CalculadoraClavo'
 import PlanSelector from './PlanSelector'
+import { StartTrialLink } from '../_components/StartTrialLink'
 import './precios.css'
 
 const FEATURES = [
@@ -144,9 +145,9 @@ export function PreciosView({ pricing }: { pricing: PricingParams | null }) {
               >
                 <WhatsappIcon aria-hidden /> Consultar por WhatsApp
               </a>
-              <Link className="pr-link" href="/para-complejos/armar">
+              <StartTrialLink source="precios" className="pr-link">
                 Probar 30 días gratis
-              </Link>
+              </StartTrialLink>
             </div>
           )}
         </div>
@@ -210,9 +211,9 @@ export function PreciosView({ pricing }: { pricing: PricingParams | null }) {
             y te ayudamos a cargarlos en TurnoGol.
           </p>
         </div>
-        <Link href="/para-complejos/armar" className="pr-button">
+        <StartTrialLink source="precios" className="pr-button">
           Probar 30 días gratis <ArrowRightIcon aria-hidden />
-        </Link>
+        </StartTrialLink>
       </section>
     </div>
   )

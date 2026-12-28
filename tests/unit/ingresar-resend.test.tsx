@@ -91,7 +91,7 @@ describe('IngresarForm — un solo envío por toque', () => {
 })
 
 describe('IngresarForm — enviado', () => {
-  it('muestra el email al que salió el link, la ayuda de spam y "Usar otro email"', async () => {
+  it('confirma el envío directo (alta o ingreso) y muestra acciones de reenvío', async () => {
     renderForm(vi.fn<PlayerLoginAction>(async () => sent()))
     await click('Mandame el link')
 
@@ -118,7 +118,7 @@ describe('IngresarForm — enviado', () => {
     expect(formData.get('terms')).toBe('on')
   })
 
-  it('en el navegador interno el estado enviado no muestra botón de Google', async () => {
+  it('en el navegador interno no ofrece Google en el panel enviado', async () => {
     renderForm(
       vi.fn<PlayerLoginAction>(async () => sent()),
       { inAppBrowser: true },

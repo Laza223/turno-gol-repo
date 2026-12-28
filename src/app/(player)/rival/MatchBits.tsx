@@ -1,12 +1,7 @@
-import Link from 'next/link'
-import { CalendarXIcon, PlusIcon, SealCheckIcon } from '@phosphor-icons/react/ssr'
+import { SealCheckIcon } from '@phosphor-icons/react/ssr'
 import type { Icon } from '@phosphor-icons/react'
 import type { CSSProperties, ReactNode } from 'react'
-import { formatLabel } from '@/components/public/courtFacets'
 import { cn } from '@/lib/utils'
-import { RIVAL_LEVEL_LABELS, whenLabel } from '@/modules/rival/rival-display'
-import type { RivalLevel } from '@/modules/rival/rival.types'
-import { RIVAL_ACTION } from './rival-classes'
 import '@/components/booking/reserva.css'
 import '@/components/world/portal-app.css'
 import './rival.css'
@@ -19,11 +14,6 @@ export function StampBadge({ className }: { className?: string }) {
       Reservada en TurnoGol
     </span>
   )
-}
-
-/** Un chip de dato (formato, nivel): la etiqueta neutra (`.tag--rival`), sin color de estado. */
-function FactPill({ children }: { children: string }) {
-  return <span className="pa-tag ri-tag--neutral">{children}</span>
 }
 
 /**
@@ -47,46 +37,9 @@ export function CupoBar({
   )
 }
 
-/** La cabecera del partido (complejo, día y hora, formato, nivel y sello). Sin personas. */
-export function MatchHeader({
-  tenantName,
-  startsAt,
-  format,
-  level,
-  hasStamp,
-  ended = false,
-  now,
-}: {
-  tenantName: string
-  startsAt: Date
-  format: number
-  level: RivalLevel
-  hasStamp: boolean
-  ended?: boolean
-  now: Date
-}) {
-  return (
-    <section aria-labelledby="rival-partido" className="ri-mhead rv-rise">
-      <div className="flex flex-wrap items-center gap-2">
-        <FactPill>{formatLabel(format)}</FactPill>
-        <FactPill>{RIVAL_LEVEL_LABELS[level]}</FactPill>
-        {hasStamp && <StampBadge />}
-        {ended && <FactPill>Jugado</FactPill>}
-      </div>
-      <h1 id="rival-partido" className="rv-h1 break-words">
-        {tenantName}
-      </h1>
-      <p className="text-xl font-semibold tabular-nums text-portal-ink">
-        {whenLabel(startsAt, now)}
-      </p>
-    </section>
-  )
-}
-
 /**
- * El callejón sin salida DENTRO de una página (partido caído, Mis partidos vacío): el vacío de
- * vidrio (`.empty`) con la insignia neutra, una línea y la salida. Un solo tratamiento para todos
- * los vacíos.
+ * El callejón sin salida DENTRO de una página: el vacío de vidrio (`.empty`) con la insignia
+ * neutra, una línea y la salida. Un solo tratamiento para todos los vacíos.
  */
 export function RivalDeadEnd({
   icon: Icon,
@@ -108,30 +61,5 @@ export function RivalDeadEnd({
       {children && <div className="rv-sub max-w-[36ch]">{children}</div>}
       <div className="mt-3 grid w-full max-w-sm gap-3">{actions}</div>
     </section>
-  )
-}
-
-/**
- * "Este partido se cayó." con la salida a "Armar otro partido". Sin sesión, `/rival/nuevo` manda a
- * `/ingresar`, que por email no crea cuenta: la salida es el tablón, que tiene el ingreso de RIVAL.
- */
-export function CanceledCard({ signedIn }: { signedIn: boolean }) {
-  return (
-    <RivalDeadEnd
-      icon={CalendarXIcon}
-      title="Este partido se cayó."
-      actions={
-        signedIn ? (
-          <Link href="/rival/nuevo" className={RIVAL_ACTION}>
-            <PlusIcon className="size-4" aria-hidden />
-            Armar otro partido
-          </Link>
-        ) : (
-          <Link href="/rival" className={RIVAL_ACTION}>
-            Ver partidos abiertos
-          </Link>
-        )
-      }
-    />
   )
 }

@@ -197,29 +197,21 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
 
 ---
 
-## TG-HP-005 — Landing B2B `/para-complejos` → CTA a `/para-complejos/armar`
+## TG-HP-005 — Landing B2B `/para-complejos` → Demo interactiva y modal a WhatsApp
 - **Rol:** Visitante (no autenticado)
 - **Prerrequisitos:** Ninguno.
 - **Flujo de navegación (UI steps):**
   1. Navegar a `http://localhost:3000/para-complejos`.
   2. Esperar el render del h1 "Juegan en la cancha que contesta primero." (`Hero` en `src/app/(business)/para-complejos/page.tsx`).
-  3. Verificar que "Escribinos por WhatsApp" apunta a `wa.me` con el mensaje cargado y abre en pestaña nueva (`Ctas` en `para-complejos/page.tsx`). No se navega: es externo.
-  4. Click en el CTA "Probar 30 días gratis" del hero → navega a `/para-complejos/armar` (`Ctas`).
-  5. Scroll y verificar el h2 "Sí, los fijos se cargan." (`para-complejos/Fijos.tsx`).
-  6. Verificar que existe el ancla `#features` a la que apunta "Funciones" del header (`Noche` en `para-complejos/page.tsx`).
-  7. Scroll al bloque de precio y click en "Ver precios" → `/precios` (`Precio` en `para-complejos/Cierres.tsx`). El "Probar 30 días gratis" del cierre va al mismo `/para-complejos/armar` del paso 4.
-- **Comportamiento de componentes:**
-  - Loading: no aplica — página 100% estática (`export default function ParaComplejosPage()`, sin fetch/DB, sin `loading.tsx` propio en `(business)/para-complejos/`).
-  - Anti-doble-submit: no aplica — los CTAs son `<Link>` de navegación, no forms.
-  - Feedback: sin toast; el resultado es la navegación del browser a `/para-complejos/armar` o `/precios`.
+  3. En la demo interactiva (`InteractiveDemo`), tocar una hora libre (ej. 20:00) y tocar "Reservar" → aparece "¡Reserva confirmada!".
+  4. Click en el CTA "Probar 30 días gratis" del hero → abre el modal de pre-alta (`LeadWhatsappModal`), elegir canchas y sistema, y verificar el link "Seguir por WhatsApp" (`wa.me/<digits>?text=...`).
+  5. Verificar que existe el ancla `#features` a la que apunta "Funciones" del header.
+  6. Scroll al bloque de precio y click en "Ver precios" → `/precios` (`Precio` en `Cierres.tsx`).
 - **Validación de datos:**
-  - DB: ninguna.
-  - API/Action: ninguna.
-  - Externos: ninguno.
-  - UI-sin-reload: no aplica (navegación completa a otra ruta).
+  - DB: upsert en `lead_inquiries` vía `POST /api/public/leads` al completar datos o tocar WhatsApp.
 - **Evidencia:**
-  - `src/app/(business)/para-complejos/page.tsx` — `Hero` (h1) y `Ctas` (`/para-complejos/armar` y WhatsApp).
-  - `src/app/(business)/para-complejos/Cierres.tsx` — `Precio` ("Ver precios") y `MandaseloAlDueno`.
+  - `src/app/(business)/para-complejos/{page,StartTrialCtas,InteractiveDemo,OwnerAudios,Cierres}.tsx`
+  - `src/app/(business)/_components/{LeadModalProvider,LeadWhatsappModal}.tsx`
 
 ---
 
@@ -232,7 +224,7 @@ Reescrito en la F3 del portal de vidrio (2026-11-14): el buscador pide solo Loca
   3. En el grupo "¿Cuántas canchas tenés?" tocar "3" y verificar "Total para 3 canchas" con el precio por mes y "Precio final.".
   4. Elegir "Anual" (−20%) y verificar el total por año y "Ahorrás $X al año.".
   5. Tocar "8+": "Precio a medida" y "Pedir cotización" (WhatsApp).
-  6. Volver a una cantidad de 1 a 7: "Probar 30 días gratis" → `/para-complejos/armar`.
+  6. Volver a una cantidad de 1 a 7: "Probar 30 días gratis" abre el modal de pre-alta (con fallback `/para-complejos?empezar=1&canchas=...`).
   7. En "Preguntas frecuentes", abrir "¿Qué pasa si un equipo no se presenta?" (adentro está la calculadora).
 - **Validación de datos:** solo lectura de `plans`; si la lectura falla o el complejo es a cotizar, la caja dice "Consultá el precio para tu complejo".
 - **Evidencia:** `src/app/(business)/precios/{page,PreciosView,PlanSelector}.tsx`, `src/modules/billing/pricing.ts`, `tests/e2e/qa-happy-paths/publico/TG-HP-006.spec.ts`.

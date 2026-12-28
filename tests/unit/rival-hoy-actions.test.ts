@@ -95,7 +95,7 @@ describe('ackTurnChangeAction', () => {
     const at = '2026-12-22T01:00:00.000Z'
     expect(await ackTurnChangeAction('ABCDEFGHJKMN', at, 'court')).toEqual({ success: true })
     expect(m.ack).toHaveBeenCalledWith('p-secreto', 'ABCDEFGHJKMN', new Date(at), 'court')
-    expect(m.revalidate).toHaveBeenCalledWith('/rival/cancha/ABCDEFGHJKMN')
+    expect(m.revalidate).toHaveBeenCalledWith('/rival/p/ABCDEFGHJKMN')
   })
 
   it('sin sesión de jugador no hace nada', async () => {

@@ -45,6 +45,7 @@ vi.mock('@/shared/db/client', () => ({
 }))
 vi.mock('@/modules/payments/mp-oauth', () => ({ resolveTenantGateway: vi.fn() }))
 vi.mock('@/modules/bookings/booking.cancellation', () => ({ cancelByPlayer: vi.fn() }))
+vi.mock('@/modules/rival/matchday.service', () => ({ cancelMatchday: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 // `after` fuera de un request tira; acá solo registra el callback para correrlo a mano.
 vi.mock('next/server', () => ({ after: vi.fn() }))
@@ -60,6 +61,7 @@ vi.mock('next/navigation', () => ({
 import { revalidatePath } from 'next/cache'
 import { after } from 'next/server'
 import { cancelByPlayer } from '@/modules/bookings/booking.cancellation'
+import { cancelMatchday } from '@/modules/rival/matchday.service'
 import { dispatchEmail } from '@/modules/notifications/notification.service'
 import { captureMessage } from '@/lib/sentry'
 import { cancelMyBookingAction } from '@/app/(player)/mis-reservas/actions'
@@ -414,5 +416,56 @@ describe('cancelMyBookingAction — replay y despacho del mail', () => {
 
     expect((await cancelMyBookingAction(VALID_UUID, 'other')).success).toBe(true)
     expect(after).not.toHaveBeenCalled()
+  })
+})
+
+describe('cancelMyBookingAction — cancelación coordinada de partido RIVAL', () => {
+  const canceled = {
+    id: 'booking-1',
+    status: 'canceled_refunded',
+    date: new Date('2026-08-20'),
+    timeStart: '10:00:00',
+    timeEnd: '11:00:00',
+    depositStatus: 'refunded',
+    depositAmount: 150000,
+    priceSnapshot: 500000,
+    canceledReason: null,
+    canceledAt: new Date('2026-08-19'),
+  }
+
+  it('cancela también el partido RIVAL vinculado cuando se pasa cancelMatchdayCode', async () => {
+    vi.mocked(cancelByPlayer).mockResolvedValueOnce({
+      booking: canceled,
+      notificationIds: [],
+    } as never)
+    vi.mocked(cancelMatchday).mockResolvedValueOnce(undefined)
+
+    const result = await cancelMyBookingAction(VALID_UUID, 'other', {
+      cancelMatchdayCode: 'K7M2PQRSTVWX',
+    })
+
+    expect(result.success).toBe(true)
+    if (result.success) expect(result.canceledMatchday).toBe(true)
+    expect(cancelMatchday).toHaveBeenCalledWith('player-1', 'K7M2PQRSTVWX')
+    expect(revalidatePath).toHaveBeenCalledWith('/hoy')
+  })
+
+  it('si falla cancelar el partido RIVAL, la cancelación de la reserva sigue siendo éxito', async () => {
+    vi.mocked(cancelByPlayer).mockResolvedValueOnce({
+      booking: canceled,
+      notificationIds: [],
+    } as never)
+    vi.mocked(cancelMatchday).mockRejectedValueOnce(new Error('already canceled'))
+
+    const result = await cancelMyBookingAction(VALID_UUID, 'other', {
+      cancelMatchdayCode: 'K7M2PQRSTVWX',
+    })
+
+    expect(result.success).toBe(true)
+    if (result.success) expect(result.canceledMatchday).toBe(false)
+    expect(captureMessage).toHaveBeenCalledWith(
+      'linked rival matchday cancel failed after booking cancellation',
+      expect.objectContaining({ level: 'warning' }),
+    )
   })
 })

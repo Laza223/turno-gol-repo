@@ -368,6 +368,6 @@ describe('turno de la grilla (Sprint 2)', () => {
     expect(revalidatePath).not.toHaveBeenCalled()
     h.linkGrid.mockResolvedValueOnce({ outcome: 'linked', options: [], byName: true })
     await linkGridBookingAction(CODE, { courtId: null, name: null, commit: true })
-    expect(revalidatePath).toHaveBeenCalledWith(`/rival/cancha/${CODE}`)
+    expect(revalidatePath).toHaveBeenCalledWith(`/rival/p/${CODE}`)
   })
 })

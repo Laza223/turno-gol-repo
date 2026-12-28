@@ -3,10 +3,8 @@
 import type { ReactNode } from 'react'
 import { usePortalPathname } from '@/hooks/use-portal-pathname'
 import { cn } from '@/lib/utils'
-import { CanchasSwitch } from './CanchasSwitch'
 import { PlayerBottomNav, useBottomNavVisible } from './PlayerBottomNav'
 import { PortalMotionProvider } from './PortalMotionProvider'
-import { usePortalSession } from './PortalSessionProvider'
 import { rivalHead, rivalScreenMode } from './rival-nav'
 
 type Props = {
@@ -28,13 +26,7 @@ type Props = {
 export default function PortalFrame({ header, footer, children }: Props) {
   const bottomNav = useBottomNavVisible()
   const pathname = usePortalPathname()
-  const { rivalV2 } = usePortalSession()
-  // Solo para quien está en la lista de RIVAL: la barra de sus pantallas completas y el selector de
-  // Canchas. El encabezado del celu y que no haya pie
-  // (`data-rival-head`, globals.css) son iguales para todos.
-  const mode = rivalScreenMode(pathname)
-  // Sin barra (`bare`) es igual para todos; la barra de Marino eléctrico, solo para la lista.
-  const rivalScreen = rivalV2 || mode === 'bare' ? mode : null
+  const rivalScreen = rivalScreenMode(pathname)
   return (
     <div
       data-portal-glass
@@ -62,9 +54,6 @@ export default function PortalFrame({ header, footer, children }: Props) {
       <PortalMotionProvider>
         {header}
         <main id="main-content" className="flex-1">
-          {rivalV2 && (pathname === '/explorar' || pathname === '/mis-reservas') ? (
-            <CanchasSwitch current={pathname} />
-          ) : null}
           {children}
         </main>
         {footer}

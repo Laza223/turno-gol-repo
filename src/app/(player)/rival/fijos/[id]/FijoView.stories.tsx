@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 import type { FijoPage } from '@/modules/rival/fijo.types'
-import { StadiumRoot } from '../../stadium/StadiumRoot'
+import { GlassRivalRoot } from '../../stadium/GlassRivalRoot'
 import { FijoView } from './FijoView'
 
 const NOW = new Date('2026-12-16T15:00:00Z')
@@ -93,7 +93,7 @@ const meta = {
   args: {
     data,
     now: NOW,
-    backHref: '/rival',
+    backHref: '/hoy',
     renameAction: fn(async () => ok),
     setSlotAction: fn(async () => ok),
     setAdminAction: fn(async () => ok),
@@ -103,9 +103,11 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <StadiumRoot>
-        <Story />
-      </StadiumRoot>
+      <div data-portal-glass="" className="min-h-dvh bg-portal-bg">
+        <GlassRivalRoot>
+          <Story />
+        </GlassRivalRoot>
+      </div>
     ),
   ],
 } satisfies Meta<typeof FijoView>
@@ -146,7 +148,8 @@ export const TablaEnCero: Story = {
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByRole('link', { name: 'Buscar nuestro turno' })).toBeVisible()
+    await expect(c.getByRole('heading', { name: 'La tabla todavía está en cero' })).toBeVisible()
+    await expect(c.queryByRole('link', { name: 'Buscar nuestro turno' })).not.toBeInTheDocument()
   },
 }
 
@@ -187,7 +190,7 @@ export const FechaSinTurno: Story = {
   },
   play: async ({ canvasElement }) => {
     const c = within(canvasElement)
-    await expect(c.getByRole('link', { name: 'Buscar nuestro turno' })).toBeVisible()
+    await expect(c.queryByRole('link', { name: 'Buscar nuestro turno' })).not.toBeInTheDocument()
     await expect(c.getByRole('table')).toBeVisible()
   },
 }

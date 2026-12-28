@@ -1,10 +1,14 @@
 ---
 tema: Alta del complejo y onboarding
-verificado: 2026-12-26
+verificado: 2026-12-27
 codigo:
   - src/app/(auth)/register
   - src/app/(auth)/entrega
+  - src/app/(business)/para-complejos
+  - src/app/(business)/_components
   - src/app/(experiencia)
+  - src/app/api/public/leads
+  - src/app/(super-admin)/super-admin/interesados
   - src/modules/leads
   - src/app/onboarding
   - src/modules/onboarding
@@ -30,19 +34,12 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - El alta ofrece "Entrar con Google" y deja siempre el mail como opción: Google bloquea su login dentro del navegador de Instagram (`disallowed_useragent`), por donde llega el tráfico de la bio y los anuncios. Eso es una restricción del proveedor, no se puede comprobar desde el repo. (src/app/(auth)/register/actions.ts)
 - Si el complejo no se puede crear, se deshace la cuenta recién creada.
 
-### La experiencia de venta (/para-complejos/armar)
-- Pantalla completa, sin menú ni scroll, pensada para el celular. Es un recorrido en el que el dueño hace cada argumento él mismo: arranca a las 21:30 con un mensaje que, conteste o no, termina en un turno perdido; arma sus canchas, su horario y uno de sus fijos (que se ve cargado en las cuatro fechas que vienen); reserva como si fuera su cliente en tres toques y ve entrar el turno "sin tocar nada"; ve RIVAL completar un equipo y su gente cargando todo desde sus usuarios; abre las dudas de "¿Qué te frena?" y cierra por WhatsApp con el mensaje ya escrito. No guarda nada en la base: el borrador queda en el `localStorage` del dueño y retoma donde quedó. (src/app/(experiencia)/para-complejos/armar/Experience.tsx y escenas-*.tsx, src/modules/leads/)
-- El nombre del complejo es opcional y va al final, en el cierre. El mensaje de WhatsApp lleva canchas, horario, el fijo y, si abrió una duda, una frase con esa duda.
-- **Llegó de Instagram** (`?o=ig`): suma una frase al mensaje ("Los vi en Instagram.") y va como `origen` en la medición. Da lo mismo en mayúsculas; cualquier otro valor se ignora. Queda en el borrador del navegador (aguanta recargar y "Empezar de nuevo") y viaja en el link de "Mandáselo al dueño". Es una sola marca a propósito: de qué video vino se sabe por la palabra que comentó en Instagram. (src/modules/leads/lead.schema.ts: `LEAD_ORIGIN`)
-- **Mandáselo al dueño**: para el encargado que no decide. Abre WhatsApp sin destinatario con un mensaje y un link a la misma experiencia que trae canchas, horario, el fijo y el origen en la dirección (nunca el nombre). El dueño que lo abre arranca en "Ya te dejaron el complejo armado" y sigue desde la reserva de Nico. (src/modules/leads/lead-message.ts: `sharedLeadSearch`, `parseSharedLead`)
-- Voz del personaje opcional: arranca en silencio y suena solo si el dueño la prende, desde el interruptor "Activar voz" de la primera pantalla o desde el parlante de arriba en las demás. Una frase por archivo en `public/audios/guia/`, con el mismo texto que el globo; un test chequea que estén todas.
-- En dos momentos (la reserva que entra y "tu casa") aparece el testimonio de un dueño, con audio y texto, sin su nombre ni el de su complejo. No arranca solo. (src/app/(experiencia)/para-complejos/armar/parts.tsx, public/audios/dueno/)
-- Cómo se ve ("Cancha de noche"): el turno perdido de las 21:30 y "Entró el turno" van de noche, con el círculo central de una cancha de fondo, y el resto va en claro. Tres reglas de color: lo oscuro habla (el globo del personaje), lo blanco se toca (teclas que se hunden al apretarlas) y lo verde es lo que avanza o lo ya elegido. Lo elegido queda marcado si el dueño vuelve atrás. En el celular va apilado, con lo que se toca abajo, al alcance del pulgar; en pantallas anchas (desde 960 px, o con el celular acostado) va a dos columnas: lo que se ve de un lado y lo que se toca del otro. (src/app/(experiencia)/para-complejos/armar/experiencia.css)
-- Medición (Vercel Analytics, nunca con el nombre del complejo): `experiencia_paso` por cada pantalla y parte de escena (muestra dónde se van), `experiencia_duda` con la duda que abren, `experiencia_mandar_dueno` y `experiencia_whatsapp`. Las cuatro llevan `origen` cuando llegó de Instagram. Además, sin `origen`: `experiencia_voz` (prende o apaga la voz) y `experiencia_testimonio_play` (escucha el audio de un dueño). Hasta el 2026-12-24 el primer `experiencia_paso` de cada visita se perdía (salía antes de que montara la medición): los números de la primera pantalla anteriores a esa fecha no sirven para comparar.
-- Todos los botones "Probar 30 días gratis" del sitio para dueños (cabecera, pie, `/para-complejos` y `/precios`) llevan ahí. Crear la cuenta solo queda a un toque, en la primera y en la última pantalla, y `/login`, `/ingresar` y `/r/[code]` siguen yendo directo a `/register`.
-- El cierre dice el precio de las canchas que tocó, chico y después de la prueba gratis. Sale de `courtCountListPricesCents()` (`src/modules/billing/pricing.ts`), nunca escrito a mano; con más de 7 no muestra número.
-- Si el dueño llegó recomendado, el mensaje de WhatsApp lleva el código de referido para cargarlo en el alta asistida.
-- Tiene `noindex`: en Google compite `/para-complejos`.
+### Landing para complejos y pre-alta por WhatsApp (/para-complejos)
+- Conserva la identidad visual de **"La cancha pintada"** (pasto, líneas y títulos de cal, hero con arco y penal) e integra en el mismo recorrido la **demo interactiva opcional de 10 segundos** (dos pestañas: "Cómo reserva tu cliente" en tres toques con el turno fijo bloqueado, y "Cómo lo ves vos" con grilla y cobro de un turno en rojo), los **audios reales de un dueño** (`public/audios/dueno/reserva.mp3` y `caja.mp3`) dentro de `PensabaLoMismo`, y barra fija inferior en celular al scrollear. (`src/app/(business)/para-complejos/page.tsx`, `StartTrialCtas.tsx`, `InteractiveDemo.tsx`, `OwnerAudios.tsx`)
+- Todos los botones "Probar 30 días gratis" del sitio comercial (`/para-complejos`, `/precios`, cabecera y pie) abren el **modal / hoja inferior de pre-alta** (`LeadWhatsappModal`), que en una sola pantalla pide: cantidad de canchas (`1` a `7` u `8+`, mostrando en vivo el precio después de la prueba), cómo lleva los turnos hoy (`cuaderno`, `excel_whatsapp` u `otro_sistema`) y nombre del complejo/localidad (opcional), y abre WhatsApp con el mensaje en primera persona ya nutrido (canchas, sistema actual, origen Instagram, precio confirmado y código de referido si existe). Crear la cuenta solo (`/register`) queda como salida discreta al pie del modal. (`src/app/(business)/_components/LeadModalProvider.tsx`, `LeadWhatsappModal.tsx`, `src/modules/leads/lead-message.ts`)
+- **Captura en base de datos y SuperAdmin (`/super-admin/interesados`)**: cada interacción relevante del modal (elegir canchas, sistema, nombre o tocar WhatsApp) hace upsert en `lead_inquiries` (migr. 152, tabla de sistema deny-all para `turnogol_app`, escrita vía `/api/public/leads` con rate-limit `publicLeadCapture` y token hasheado en SHA-256) para ver en SuperAdmin cuántos empezaron sin enviar el WhatsApp, cuántos hicieron clic en WhatsApp, cuántos vinieron de Instagram (`?o=ig`) y gestionar su estado (`new`, `contacted`, `converted`, `discarded`). El wipe semanal purga filas con más de 180 días sin actividad. (`src/modules/leads/lead-inquiry.service.ts`, `src/app/(super-admin)/super-admin/interesados/page.tsx`)
+- **Compatibilidad de links viejos (`/para-complejos/armar`)**: la experiencia anterior de la mascota fue retirada; `/para-complejos/armar` redirige a `/para-complejos` conservando `?o=ig` y `?canchas=`. (`src/app/(experiencia)/para-complejos/armar/page.tsx`)
+- **Llegó de Instagram** (`?o=ig`): suma una frase al mensaje ("Los vi en Instagram."), se persiste en `localStorage` (`tg_lead_draft_v3`) entre páginas comerciales y viaja en `lead_inquiries.origin` y en los eventos de Vercel Analytics (`complejos_landing_view`, `complejos_demo_interact`, `complejos_audio_play`, `complejos_modal_open`, `complejos_whatsapp_click`, `complejos_mandar_dueno`). (`src/modules/leads/lead.schema.ts`, `src/app/(business)/_components/lead-draft-store.ts`)
 
 ### Alta por toques (/register y /onboarding)
 - Una pregunta por pantalla, con valores por defecto. El dueño arma el complejo primero (borrador guardado en el celular, `localStorage`) y al final crea la cuenta con mail o Google. No hay mail bloqueante ni paso obligatorio de primera reserva. (src/app/(auth)/register/SignupFlow.tsx, src/modules/onboarding/signup-draft.schema.ts)
@@ -95,8 +92,8 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 
 ## Por qué
 
-- **La experiencia hace vivir el turno perdido** (2026-12-18, guion del 2026-12-17): en las visitas a complejos el miedo era que cambiar de sistema haga perder turnos y que los clientes no se acostumbren. El recorrido le hace ver que hoy ya los pierde por no contestar a tiempo, que sus fijos se cargan una vez y que un cliente reserva solo en tres toques. Se sacaron el cobro dividido y las preguntas del inicio; el horario se quedó y el nombre pasó al final, opcional.
-- **Los botones de prueba llevan a la experiencia y no al formulario** (2026-11-30, aplicado 2026-12-15): el dueño no busca en Google ni completa altas; toca un anuncio, quiere ver algo suyo y prefiere hablar por WhatsApp.
+- **Reestructuración del embudo a WhatsApp sin fricción** (2026-12-27): la experiencia anterior de 9 escenas con una mascota hablando (`/para-complejos/armar`) metía demasiados pasos obligatorios antes del botón de WhatsApp. Se conserva "La cancha pintada" en `/para-complejos` y se suman la demo tocable opcional de 10 segundos, los audios reales y un desplegable inferior de 3 toques que guarda cada intento en `lead_inquiries` (visible en `/super-admin/interesados`) y abre WhatsApp ya nutrido para el alta asistida.
+- **Los botones de prueba llevan al modal de alta asistida y no al formulario** (2026-11-30, actualizado 2026-12-27): el dueño suele preferir que se lo dejen armado por WhatsApp y entrar luego por link de entrega (`/entrega/[token]`).
 - **Una sola marca de Instagram** (2026-12-24): reemplazó a la lista de una palabra por video, que obligaba a tocar código con cada video.
 - **Alta por toques (2026-11-08):** antes pedía 13 campos obligatorios en 6 pantallas; ahora una pregunta por pantalla y cuenta al final.
 - **Onboarding invertido (2026-08-07):** solo lo mínimo para ver la grilla y anotar un turno en menos de 10 minutos; MercadoPago, foto y portal son misiones posteriores en la checklist. Se vuelve a pedir MP en el wizard si, de los primeros 5 onboardings, la mayoría no lo conecta en 7 días. Ya está implementado: el alta no pide MP y `requires_deposit` arranca en false.
@@ -106,6 +103,7 @@ El dueño crea su complejo en TurnoGol respondiendo una pregunta por pantalla, c
 - **Fuera de alcance de v1 (2026-12-11):** importar datos de otro sistema, varios complejos en un wizard, verificar identidad del dueño, app nativa, onboarding guiado con video.
 
 ## Lo que ya no es así
+- Experiencia interactiva de 9 escenas en `/para-complejos/armar` ("Cancha de noche", personaje pelota `Mascot`, audios de guía en `public/audios/guia/` y estado `lead-machine.ts`): retirada el 2026-12-27 por alta fricción; la URL redirige a `/para-complejos` conservando `?o=ig` y `?canchas=`.
 - `?o=` con una palabra por video ("Vi el video del asado."): desde 2026-12-24 solo existe `ig`.
 - El mensaje perdido llegaba a las 23:40: desde 2026-12-18 la experiencia arranca a las 21:30.
 - Experiencia con entrada "Armá tu complejo", pregunta de las 23:40, nombre del complejo antes de la noche, momento de "Cobrar" un turno dividido y preguntas frecuentes en el cierre: superada por el recorrido del 2026-12-18.

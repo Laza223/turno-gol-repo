@@ -64,6 +64,9 @@ export const Idle: Story = {
   args: { action: fn(async () => ({ status: 'idle' as const })) },
   play: async ({ canvasElement }) => {
     await expect(buttonNames(canvasElement)).toEqual(['Continuar con Google', 'Mandame el link'])
+    const terms = within(canvasElement).getByRole('link', { name: /Términos y condiciones/ })
+    await expect(terms).toHaveAttribute('href', '/terminos')
+    await expectTouchTarget(terms)
     await expectComplejoLinks(canvasElement)
     const email = within(canvasElement).getByLabelText('Email')
     await expect(email).toHaveAttribute('placeholder', 'vos@email.com')
@@ -152,6 +155,21 @@ export const Enviado: Story = {
   },
 }
 
+/** En el navegador interno el bloque de enviado no ofrece Google: puede no abrir. */
+export const EnviadoNavegadorInterno: Story = {
+  args: {
+    action: fn(async () => ({ status: 'sent' as const, email: 'tomas.ibanez@example.com' })),
+    inAppBrowser: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByRole('button', { name: 'Mandame el link' }))
+    await canvas.findByRole('heading', { level: 1, name: 'Revisá tu email' })
+    await expect(canvas.queryByRole('button', { name: 'Continuar con Google' })).toBeNull()
+  },
+}
+
+/** Sin conexión la action rechaza: mensaje en el formulario, email conservado, sin cartel de error. */
 export const SinConexion: Story = {
   args: {
     action: fn(async () => {

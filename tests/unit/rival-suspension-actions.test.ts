@@ -20,6 +20,7 @@ vi.mock('@/shared/db/client', () => ({ getWorkerDb: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/modules/rival/rival.flags', () => ({
   isRivalEnabled: vi.fn(async () => true),
   isMatchdayEnabled: vi.fn(async () => true),
+  isRivalClubEnabled: vi.fn(async () => true),
   isMatchdayPublic: vi.fn(() => true),
   canCreateAnyMatchday: vi.fn(() => true),
 }))

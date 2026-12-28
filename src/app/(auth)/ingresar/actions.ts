@@ -34,10 +34,9 @@ const loginSchema = z.object({
 })
 
 /**
- * Magic link de ingreso y alta de jugador en `/ingresar`.
- * Crea la cuenta si el email es nuevo (mismo clickwrap +18 y Términos que `/reservar` y RIVAL,
- * ADR-012) para que también funcione desde navegadores embebidos como Instagram, donde Google
- * está bloqueado. Si la cuenta ya existe, `getOrCreatePlayer` conserva su nombre y consentimiento.
+ * Puerta única por email para jugadores (`/ingresar`): sirve tanto para cuentas existentes como
+ * para altas nuevas, con clickwrap +18 y términos inline (`terms=on`, ADR-012) para que funcione
+ * de primera desde navegadores embebidos como Instagram y sin salto extra por `/aceptar-terminos`.
  */
 export async function playerLoginAction(
   _prev: PlayerLoginState,
@@ -62,7 +61,7 @@ export async function playerLoginAction(
   }
 
   const nextRaw = formData.get('next')
-  const safeNext = sanitizeNext(typeof nextRaw === 'string' ? nextRaw : null, '/mis-reservas')
+  const safeNext = sanitizeNext(typeof nextRaw === 'string' ? nextRaw : null, '/hoy')
   const redirectTo = `${await callbackOrigin()}/api/auth/callback?next=${encodeURIComponent(safeNext)}`
 
   const result = await signInWithPlayerMagicLink(parsed.data.email, redirectTo, {
@@ -82,19 +81,20 @@ export async function playerLoginAction(
 }
 
 /**
- * Google en `/ingresar`: cuando llega `terms=on` (clickwrap del formulario), deja la cookie
- * firmada de términos para que un jugador nuevo no pase por una pantalla extra.
+ * Google en `/ingresar`: cuando llega desde el formulario con clickwrap (`terms=on`), setea la
+ * cookie firmada de términos para que un jugador nuevo entre directo sin pasar por
+ * `/aceptar-terminos`.
  *
- * También la usa el botón "Usar otra cuenta de Google" de `/verify` (sin `terms=on`, con
- * `select_account=1`): ahí la cookie no se setea y `/aceptar-terminos` sigue actuando si hace falta.
+ * También la usa el botón "Usar otra cuenta de Google" de `/verify` (sin `terms`, con
+ * `select_account=1`): borra cualquier cookie previa para no heredar un consentimiento viejo.
  */
 export async function startGoogleLoginFromIngresar(formData: FormData): Promise<void> {
   const nextRaw = formData.get('next')
-  const safeNext = sanitizeNext(typeof nextRaw === 'string' ? nextRaw : null)
+  const safeNext = sanitizeNext(typeof nextRaw === 'string' ? nextRaw : null, '/hoy')
   const redirectTo = `${await callbackOrigin()}/api/auth/callback?next=${encodeURIComponent(safeNext)}`
 
+  const cookieStore = await cookies()
   if (formData.get('terms') === 'on') {
-    const cookieStore = await cookies()
     // Flags literales en el bloque (los exige `cookie-flags.test.ts`).
     cookieStore.set({
       httpOnly: true,
@@ -105,6 +105,8 @@ export async function startGoogleLoginFromIngresar(formData: FormData): Promise<
       value: buildGoogleTermsCookie(CURRENT_TERMS_VERSION),
       maxAge: Math.floor(GOOGLE_TERMS_COOKIE_TTL_MS / 1000),
     })
+  } else {
+    cookieStore.delete(GOOGLE_TERMS_COOKIE_NAME)
   }
 
   const result = await signInWithGooglePlayer(redirectTo, {

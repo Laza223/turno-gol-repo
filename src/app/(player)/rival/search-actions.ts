@@ -41,7 +41,7 @@ type Failure = { success: false; error: string; code?: 'welcome_required' }
 type Result = { success: true } | Failure
 
 const AVISO_ROUTE = (id: string) => `/rival/aviso/${id}`
-const MATCH_ROUTE = (code: string) => `/rival/cancha/${code}`
+const MATCH_ROUTE = (code: string) => `/rival/p/${code}`
 
 /** `terms: false` = no exige las reglas de RIVAL vigentes: irse, dejar de buscar o denunciar. */
 async function guard(

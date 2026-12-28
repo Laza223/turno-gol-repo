@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('next/font/google', () => ({ Archivo: () => ({ variable: '' }) }))
+
 // Con el flag `rival` apagado, las 5 páginas son 404 ANTES de mirar sesión o tocar el service.
 const mocks = vi.hoisted(() => ({
   isRivalEnabled: vi.fn(async () => false),
@@ -78,13 +80,7 @@ const PAGES: Array<[string, () => Promise<unknown>]> = [
         searchParams: Promise.resolve({}),
       }),
   ],
-  [
-    '/rival/partido/[id]',
-    () =>
-      RivalBoardMatchPage({
-        params: Promise.resolve({ id: '11111111-1111-4111-8111-111111111111' }),
-      }),
-  ],
+  ['/rival/partido/[id]', () => RivalBoardMatchPage()],
   ['/rival/baja', () => BajaPage({ searchParams: Promise.resolve({ t: 'tok.sig' }) })],
 ]
 

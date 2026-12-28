@@ -114,14 +114,11 @@ export const SolidDeslogueado: Story = {
 export const SolidLogueado: Story = {
   args: { variant: 'solid' },
   globals: DESKTOP,
-  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/mis-reservas' } } },
+  parameters: { nextjs: { appDirectory: true, navigation: { pathname: '/hoy' } } },
   decorators: withSession(SESSION, { rivalEnabled: true }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(canvas.getByRole('link', { name: 'Mis reservas' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    )
+    await expect(canvas.getByRole('link', { name: 'Hoy' })).toHaveAttribute('aria-current', 'page')
     await expect(canvas.getByRole('link', { name: 'Rival' })).toBeVisible()
     await expectPildora(canvasElement)
   },

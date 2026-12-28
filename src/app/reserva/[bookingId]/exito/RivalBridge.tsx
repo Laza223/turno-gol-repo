@@ -7,16 +7,14 @@ import { quotaLabel } from '@/modules/rival/matchday-display'
 import type { BookingBridge } from '@/modules/rival/matchday.types'
 
 /**
- * El puente de RIVAL Fase 1 en la reserva confirmada: ocupa el lugar de las acciones
- * (`primaryAction` de `BookingSuccessCard`), con el vidrio de la pantalla, no Dark Stadium. Lo
- * arma la página solo con el modelo nuevo prendido y para quien puede armar; si no, la pantalla
- * queda como siempre.
+ * Puente post-reserva hacia RIVAL (IA-RIVAL.md §3.9): ocupa `primaryAction` de `BookingSuccessCard`
+ * en vidrio Nocturna para todo jugador con RIVAL activo (sin allowlist).
  *
- * - Sin partido: "Armar partido" pasa a ser la acción principal y "Avisarle al grupo" queda abajo.
- * - Con partido del modelo nuevo: el cupo real, "Ver partido" y "Pasar link".
- * - Con partido de v1: el link a ese (no se arma otro sobre la misma reserva).
- *
- * Los links de WhatsApp van armados (`href`), nunca con una ventana abierta después de esperar.
+ * - Sin partido: CTA primario único "Armar lista para el grupo" (`/rival/armar?reserva=[id]`) y
+ *   secundarios discretos ("Ver en Hoy" + "Avisar datos del turno por WhatsApp").
+ * - Con partido armado: CTA primario "Pasar link por WhatsApp" (`<a href="https://wa.me/...">`
+ *   sincrónico compatible con iOS Safari) + secundario "Ver partido" + "Ver en Hoy".
+ * - Con partido de v1 (compatibilidad pasiva): "Ver tu partido" + "Ver en Hoy".
  */
 export function RivalBridge({
   bridge,
@@ -26,9 +24,9 @@ export function RivalBridge({
 }: {
   bridge: BookingBridge
   bookingId: string
-  /** "Avisarle al grupo": el mismo link de la pantalla sin RIVAL. */
+  /** Datos planos del turno por WhatsApp (secundario discreto). */
   groupShareHref: string
-  /** El mensaje del partido para "Pasar link" (solo con partido del modelo nuevo). */
+  /** Mensaje prearmado con el link interactivo del partido (sincrónico en `<a href>`). */
   inviteMessage: string | null
 }) {
   if (bridge.kind === 'matchday') {
@@ -38,22 +36,29 @@ export function RivalBridge({
         <p className="rv-small px-2 text-center">
           <span className="font-semibold">Ya armaste el partido.</span> {quotaLabel(match)}
         </p>
-        <Link href={`/rival/p/${match.code}`} className={RESULT_GO}>
-          Ver partido
-          <ArrowRightIcon className="size-5 shrink-0" aria-hidden />
-        </Link>
         {inviteMessage ? (
-          <a
-            href={buildGroupShareHref(inviteMessage)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={RESULT_ALT}
-          >
-            <WhatsappIcon className="size-5 shrink-0" aria-hidden />
-            Pasar link
-          </a>
-        ) : null}
-        <MyBookings />
+          <>
+            <a
+              href={buildGroupShareHref(inviteMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={RESULT_GO}
+            >
+              <WhatsappIcon className="size-5 shrink-0" aria-hidden />
+              Pasar link por WhatsApp
+            </a>
+            <Link href={`/rival/p/${match.code}`} className={RESULT_ALT}>
+              Ver partido
+              <ArrowRightIcon className="size-5 shrink-0" aria-hidden />
+            </Link>
+          </>
+        ) : (
+          <Link href={`/rival/p/${match.code}`} className={RESULT_GO}>
+            Ver partido
+            <ArrowRightIcon className="size-5 shrink-0" aria-hidden />
+          </Link>
+        )}
+        <GoToHoy />
       </>
     )
   }
@@ -67,9 +72,9 @@ export function RivalBridge({
         </Link>
         <a href={groupShareHref} target="_blank" rel="noopener noreferrer" className={RESULT_ALT}>
           <WhatsappIcon className="size-5 shrink-0" aria-hidden />
-          Avisarle al grupo
+          Avisar datos del turno por WhatsApp
         </a>
-        <MyBookings />
+        <GoToHoy />
       </>
     )
   }
@@ -82,29 +87,40 @@ export function RivalBridge({
         className={RESULT_GO}
       >
         <SwordIcon className="size-5 shrink-0" aria-hidden />
-        Armar partido
+        Armar lista para el grupo
       </Link>
       <p id="rival-hint" className="rv-small px-2 text-center">
-        Mandás un link y cada uno confirma con un toque. Ves quién viene y cuántos faltan.
+        Armás el link y cada uno confirma con un toque.
       </p>
-      <a href={groupShareHref} target="_blank" rel="noopener noreferrer" className={RESULT_ALT}>
-        <WhatsappIcon className="size-5 shrink-0" aria-hidden />
-        Avisarle al grupo
-      </a>
-      <MyBookings />
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-1 text-sm">
+        <Link
+          href="/hoy"
+          className="inline-flex min-h-11 items-center px-2 font-semibold text-portal-slot-ink underline underline-offset-4"
+        >
+          Ver en Hoy
+        </Link>
+        <a
+          href={groupShareHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-1.5 px-2 text-portal-muted underline underline-offset-4"
+        >
+          <WhatsappIcon className="size-4 shrink-0" aria-hidden />
+          Avisar datos del turno por WhatsApp
+        </a>
+      </div>
     </>
   )
 }
 
-/** En la lista la barra no tiene "Reservas": quedaron dentro de Canchas. */
-function MyBookings() {
+function GoToHoy() {
   return (
     <p className="text-center">
       <Link
-        href="/mis-reservas"
-        className="inline-flex min-h-11 items-center px-2 underline underline-offset-4"
+        href="/hoy"
+        className="inline-flex min-h-11 items-center px-2 font-semibold text-portal-slot-ink underline underline-offset-4"
       >
-        Ver mis reservas
+        Ver en Hoy
       </Link>
     </p>
   )

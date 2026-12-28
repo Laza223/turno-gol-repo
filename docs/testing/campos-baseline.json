@@ -25,9 +25,6 @@
     "src/app/(auth)/reset-password/reset-form.tsx": {
       "crudo-input:dinamico": 2
     },
-    "src/app/(experiencia)/para-complejos/armar/escenas-cierre.tsx": {
-      "crudo-input:text": 1
-    },
     "src/app/(player)/mis-reservas/LeaveReviewButton.tsx": {
       "crudo-textarea": 1
     },
@@ -47,9 +44,6 @@
     "src/app/(player)/rival/fijos/[id]/FijoSheets.tsx": {
       "crudo-input:text": 1,
       "crudo-input:time": 1
-    },
-    "src/app/(player)/rival/hoy/VenueRequestSheet.tsx": {
-      "crudo-input:text": 3
     },
     "src/app/(player)/rival/RivalCheckbox.tsx": {
       "crudo-input:checkbox": 1

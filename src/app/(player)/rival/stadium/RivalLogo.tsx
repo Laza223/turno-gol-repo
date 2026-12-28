@@ -8,7 +8,7 @@ import { usePortalSession } from '@/components/site/PortalSessionProvider'
  * está en la lista va a Hoy al tocarlo; el resto, a los partidos. En el celu es el único logo.
  */
 export function RivalLogo() {
-  const { rivalV2 } = usePortalSession()
+  const { session } = usePortalSession()
   const logo = (
     // SVG estático de public/: next/image no optimiza SVG y acá no hace falta.
     // eslint-disable-next-line @next/next/no-img-element
@@ -22,8 +22,8 @@ export function RivalLogo() {
   )
   return (
     <Link
-      href={rivalV2 ? '/rival/hoy' : '/rival'}
-      aria-label={rivalV2 ? 'Ir a Hoy' : 'Ir a los partidos'}
+      href={session ? '/hoy' : '/rival'}
+      aria-label={session ? 'Ir a Hoy' : 'Ir a los partidos'}
       className="inline-flex min-h-11 items-center"
     >
       {logo}

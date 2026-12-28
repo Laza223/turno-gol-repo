@@ -305,7 +305,9 @@ export const RivalArmar: Story = {
   play: async () => {
     const root = await dialog()
     const modal = within(root)
-    await expect(modal.getByRole('heading', { name: 'Entrá para armar tu partido' })).toBeVisible()
+    await waitFor(() =>
+      expect(modal.getByRole('heading', { name: 'Entrá para armar tu partido' })).toBeVisible(),
+    )
     await expect(
       modal.getByText(
         'Entrás con Google o con tu email. Si no tenés cuenta, se crea en unos segundos. Después de entrar, armás tu partido.',

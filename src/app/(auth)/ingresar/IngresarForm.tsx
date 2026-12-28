@@ -42,11 +42,11 @@ export type RivalIngreso = 'partidos' | 'general'
 const RIVAL_COPY: Record<RivalIngreso, { h1: string; sub: string }> = {
   partidos: {
     h1: 'Entrá a tus partidos.',
-    sub: 'Usá tu cuenta de TurnoGol para ver los partidos que organizás y en los que te sumaste.',
+    sub: 'Entrá o creá tu cuenta en segundos para ver los partidos que organizás y en los que te sumaste.',
   },
   general: {
     h1: 'Entrá a RIVAL.',
-    sub: 'Usá tu cuenta de TurnoGol para seguir donde estabas.',
+    sub: 'Entrá o creá tu cuenta en segundos para seguir donde estabas.',
   },
 }
 
@@ -173,7 +173,7 @@ function IngresarInner({
     initial,
   )
   const searchParams = useSearchParams()
-  const next = searchParams.get('next') ?? '/mis-reservas'
+  const next = searchParams.get('next') ?? '/hoy'
   const [discarded, setDiscarded] = useState<LoginState | null>(null)
   const emailRef = useRef<HTMLInputElement>(null)
   const sentHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -334,12 +334,15 @@ function IngresarInner({
               Al continuar declarás que sos mayor de 18 años y aceptás los{' '}
               <Link
                 href="/terminos"
+                target="_blank"
+                rel="noopener noreferrer"
                 className={cn(
                   PORTAL_LINK,
-                  'font-semibold text-portal-ink underline underline-offset-4',
+                  'inline-flex min-h-11 items-center font-semibold text-portal-ink underline underline-offset-4',
                 )}
               >
                 Términos y condiciones
+                <span className="sr-only"> (se abre en otra pestaña)</span>
               </Link>
               .
             </p>

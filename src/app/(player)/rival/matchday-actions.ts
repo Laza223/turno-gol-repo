@@ -96,7 +96,7 @@ type Guarded = { playerId: string; email: string }
  * La ruta de verdad de La cancha: `/rival/p/<12>` se reescribe a `/rival/cancha/<12>`
  * (`next.config.ts`) y `revalidatePath` pide el destino del rewrite, no la URL del navegador.
  */
-const matchdayRoute = (code: string) => `/rival/cancha/${code}`
+const matchdayRoute = (code: string) => `/rival/p/${code}`
 
 /**
  * `terms: false` = no exige las reglas de RIVAL vigentes: leer, bajarse, sacar o desvincular (es

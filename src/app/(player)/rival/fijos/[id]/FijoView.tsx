@@ -4,7 +4,7 @@ import { SlidersHorizontalIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import { unstable_rethrow } from 'next/navigation'
 import { startTransition, useState, useTransition } from 'react'
-import { fijoEmptyTableText, fijoHeading } from '@/modules/rival/fijo-display'
+import { fijoHeading } from '@/modules/rival/fijo-display'
 import type { FijoMember, FijoPage } from '@/modules/rival/fijo.types'
 import { RIVAL_OFFLINE_MESSAGE } from '@/modules/rival/rival-copy'
 import type {
@@ -34,9 +34,9 @@ const HISTORY_PAGE = 20
 type Props = {
   data: FijoPage
   now: Date
-  /** La próxima fecha y si ya dije "Voy" (la misma línea que en Mis Fijos). */
+  /** La próxima fecha y si ya dije "Voy". */
   next?: { text: string; pending: boolean } | null
-  /** A dónde va la flecha si no hay una pantalla anterior. */
+  /** A dónde va la flecha si no hay una pantalla anterior (`/hoy`). */
   backHref: string
   renameAction: RenameFijoAction
   setSlotAction: SetFijoSlotAction
@@ -44,11 +44,14 @@ type Props = {
   removeAction: RemoveFijoMemberAction
   leaveAction: LeaveFijoAction
   historyAction: LoadFijoHistoryAction
-  /** Bloquear y denunciar (Sprint 4). */
+  /** Bloquear y denunciar. */
   safety?: SafetyActions | undefined
 }
 
-/** La pantalla del grupo (maquetas 1B a 1J): tabla, historial, plantel y ajustes. */
+/**
+ * La pantalla del Fijo en vidrio Nocturna (IA-RIVAL §3.8): tabla, historial, plantel, ajustes y
+ * dock único abajo. Sin avisos ámbar de "Buscar nuestro turno" ni jerga de grilla.
+ */
 export function FijoView(props: Props) {
   const { data, now } = props
   const { summary } = data
@@ -57,7 +60,6 @@ export function FijoView(props: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [member, setMember] = useState<FijoMember | null>(null)
   const [naming, setNaming] = useState(false)
-  // Las tandas pedidas con "Ver más" van aparte: la primera la trae el servidor y se refresca.
   const [older, setOlder] = useState<FijoPage['history']>([])
   const [hasMore, setHasMore] = useState(data.history.length === HISTORY_PAGE)
   const [error, setError] = useState<string | null>(null)
@@ -116,25 +118,10 @@ export function FijoView(props: Props) {
         summary.countedDates === 0 ? (
           <div className="rs-empty">
             <h2>La tabla todavía está en cero</h2>
-            <p>{fijoEmptyTableText(summary.pending)}</p>
-            {summary.pending ? (
-              <Link href={`/rival/p/${summary.pending.code}`} className="rs-cta">
-                Buscar nuestro turno
-              </Link>
-            ) : null}
+            <p>Cuando jueguen y carguen el resultado de la primera fecha, la tabla aparece acá.</p>
           </div>
         ) : (
-          <>
-            {summary.pending ? (
-              <div className="rs-amber mb-3">
-                {fijoEmptyTableText(summary.pending)}
-                <Link href={`/rival/p/${summary.pending.code}`} className="rs-link block">
-                  Buscar nuestro turno
-                </Link>
-              </div>
-            ) : null}
-            <FijoTable rows={data.table} />
-          </>
+          <FijoTable rows={data.table} />
         )
       ) : null}
       {tab === 'history' ? (
@@ -193,7 +180,6 @@ export function FijoView(props: Props) {
         )}
       </div>
 
-      {/* Se montan al abrir: cada apertura arranca de los datos de ahora. */}
       {settingsOpen ? (
         <SettingsSheet
           summary={summary}

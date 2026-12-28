@@ -25,7 +25,7 @@ test.describe('TG-HP-006 — Precios', () => {
     )
     await expect(offer.getByRole('link', { name: 'Probar 30 días gratis' })).toHaveAttribute(
       'href',
-      '/para-complejos/armar',
+      '/para-complejos?empezar=1&canchas=8%2B',
     )
 
     await page.getByText('¿Qué pasa si un equipo no se presenta?').click()

@@ -149,9 +149,16 @@ export async function middleware(req: NextRequest): Promise<NextResponse | Respo
     return res
   }
 
-  let policy: 'publicAvailability' | 'publicStory' | 'publicGeo' | 'authVerify' | null = null
+  let policy:
+    | 'publicAvailability'
+    | 'publicLeadCapture'
+    | 'publicStory'
+    | 'publicGeo'
+    | 'authVerify'
+    | null = null
   if (path === '/api/public/story' || path === '/api/public/match-call-image')
     policy = 'publicStory'
+  else if (path === '/api/public/leads') policy = 'publicLeadCapture'
   else if (path.startsWith('/api/public/geo/')) policy = 'publicGeo'
   else if (path.startsWith('/api/public/')) policy = 'publicAvailability'
   else if (path.startsWith('/api/auth/') || path === '/verify') policy = 'authVerify'

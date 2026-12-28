@@ -1,230 +1,124 @@
-import { readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { leadDraftSchema, type LeadDraft } from '@/modules/leads/lead.schema'
+import { courtCountListPricesCents } from '@/modules/billing/pricing'
 import {
-  firstIncompleteStep,
-  markSeen,
-  nextStep,
-  prevStep,
-  stepSegment,
-} from '@/modules/leads/lead-machine'
+  leadCapturePayloadSchema,
+  leadDraftSchema,
+  type LeadDraft,
+} from '@/modules/leads/lead.schema'
 import {
   buildLeadWhatsappMessage,
   buildOwnerShareMessage,
   courtsLabel,
-  fixedLabel,
-  hourLabel,
-  openHours,
+  parseCourtBucket,
   parseLeadOrigin,
-  parseSharedLead,
-  priceLabel,
-  scheduleLabel,
-  sharedLeadSearch,
+  priceSummaryLine,
 } from '@/modules/leads/lead-message'
-import { courtCountListPricesCents } from '@/modules/billing/pricing'
-import { GUIDE_LINES } from '@/app/(experiencia)/para-complejos/armar/guide-player'
+
+const prices = courtCountListPricesCents()
 
 const full: LeadDraft = {
   courts: '3',
-  schedule: { openHour: 17, closeHour: 1 },
-  fixed: { day: 2, hour: 21 },
-  name: 'La Bombonerita',
-  seen: ['perder', 'nico', 'rival', 'casa', 'dudas'],
+  currentSystem: 'cuaderno',
+  complexName: 'La Esquina, Pilar',
 }
 
-describe('mensaje de WhatsApp de la experiencia', () => {
-  it('arma el mensaje completo en primera persona, con el fijo y la pregunta del cuaderno', () => {
-    expect(buildLeadWhatsappMessage(full)).toBe(
-      'Hola, tengo el complejo La Bombonerita. Son 3 canchas y abrimos de las 17 a la 1 de la mañana. Quiero probar TurnoGol los 30 días gratis. Tengo fijos, por ejemplo los martes a las 21. ¿Les mando la foto del cuaderno?',
+describe('mensaje de WhatsApp del modal de pre-alta', () => {
+  it('arma el mensaje nutrido en primera persona con canchas, sistema y precio confirmado', () => {
+    expect(buildLeadWhatsappMessage(full, prices)).toBe(
+      'Hola, tengo el complejo La Esquina, Pilar. Son 3 canchas y hoy llevo los turnos en cuaderno / papel. Vi que después de los 30 días gratis sale $80.000 por mes y quiero probarlo. ¿Qué datos les paso para que me lo armen?',
     )
   })
 
-  it('suma la duda que abrió, dicha por el dueño', () => {
-    expect(buildLeadWhatsappMessage({ courts: '2', doubt: 'acostumbran' })).toBe(
-      'Hola, tengo un complejo de fútbol. Son 2 canchas. Quiero probar TurnoGol los 30 días gratis. Me quedó la duda de si mis clientes van a reservar por el link. ¿Les mando la foto del cuaderno?',
+  it('suma la frase de Instagram cuando llegó con ?o=ig', () => {
+    expect(buildLeadWhatsappMessage({ ...full, origin: 'ig' }, prices)).toBe(
+      'Hola, tengo el complejo La Esquina, Pilar. Son 3 canchas y hoy llevo los turnos en cuaderno / papel. Los vi en Instagram. Vi que después de los 30 días gratis sale $80.000 por mes y quiero probarlo. ¿Qué datos les paso para que me lo armen?',
     )
+    expect(buildLeadWhatsappMessage(full, prices)).not.toContain('Instagram')
   })
 
-  it('no nombra a nadie de TurnoGol ni usa separadores prohibidos', () => {
-    const msg = buildLeadWhatsappMessage({ ...full, doubt: 'encargado' })
-    expect(msg).not.toMatch(/Lazar|—|–|--/)
-  })
-
-  it('con el borrador vacío igual sale un mensaje que se entiende', () => {
-    expect(buildLeadWhatsappMessage({})).toBe(
-      'Hola, tengo un complejo de fútbol. Quiero probar TurnoGol los 30 días gratis. ¿Les mando la foto del cuaderno?',
+  it('con una cancha va en singular y con 8+ pide cotización sin inventar precio', () => {
+    expect(buildLeadWhatsappMessage({ courts: '1', currentSystem: 'excel_whatsapp' }, prices)).toBe(
+      'Hola, tengo un complejo de fútbol. Es 1 cancha y hoy llevo los turnos en Excel / WhatsApp. Vi que después de los 30 días gratis sale $45.000 por mes y quiero probarlo. ¿Qué datos les paso para que me lo armen?',
     )
-  })
-
-  it('con una sola cancha el mensaje va en singular', () => {
-    expect(buildLeadWhatsappMessage({ courts: '1' })).toContain('Es 1 cancha.')
-    expect(courtsLabel({ courts: '8+' })).toBe('más de 7 canchas')
-  })
-
-  it('las horas y los fijos se dicen como los dice un dueño', () => {
-    expect(hourLabel(0)).toBe('medianoche')
-    expect(hourLabel(1)).toBe('la 1 de la mañana')
-    expect(hourLabel(2)).toBe('las 2 de la mañana')
-    expect(hourLabel(23)).toBe('las 23')
-    expect(hourLabel(25)).toBe('la 1 de la mañana')
-    expect(scheduleLabel({ schedule: { openHour: 18, closeHour: 0 } })).toBe(
-      'de las 18 a medianoche',
+    expect(buildLeadWhatsappMessage({ courts: '8+', currentSystem: 'otro_sistema' }, prices)).toBe(
+      'Hola, tengo un complejo de fútbol. Son más de 7 canchas y hoy llevo los turnos en otro sistema. Quiero probar TurnoGol los 30 días gratis y consultar el precio para más de 7 canchas. ¿Qué datos les paso para que me lo armen?',
     )
-    expect(fixedLabel({ day: 2, hour: 21 })).toBe('los martes a las 21')
-    expect(fixedLabel({ day: 6, hour: 0 })).toBe('los sábados a medianoche')
-    expect(fixedLabel({ day: 3, hour: 1 })).toBe('los miércoles a la 1 de la mañana')
+    expect(courtsLabel('8+')).toBe('más de 7 canchas')
   })
 
-  it('las horas abiertas siguen pasada la medianoche sin cortar la noche', () => {
-    expect(openHours({ openHour: 20, closeHour: 1 })).toEqual([20, 21, 22, 23, 24])
-    expect(openHours({ openHour: 18, closeHour: 23 })).toEqual([18, 19, 20, 21, 22])
-    expect(openHours({ openHour: 21, closeHour: 0 })).toEqual([21, 22, 23])
+  it('con el borrador vacío igual arma un mensaje claro y nunca nombra personas ni frases prohibidas', () => {
+    const emptyMsg = buildLeadWhatsappMessage({}, prices)
+    expect(emptyMsg).toBe(
+      'Hola, tengo un complejo de fútbol. Quiero probar TurnoGol los 30 días gratis. ¿Qué datos les paso para que me lo armen?',
+    )
+    expect(emptyMsg).not.toMatch(/Lazar|sin tarjeta|sin compromiso|sin contratos|—|–|--/i)
+  })
+
+  it('agrega el código de referido al final cuando existe', () => {
+    expect(buildLeadWhatsappMessage({}, prices, 'AH2K9MZP')).toBe(
+      'Hola, tengo un complejo de fútbol. Quiero probar TurnoGol los 30 días gratis. ¿Qué datos les paso para que me lo armen? Me recomendaron con el código AH2K9MZP.',
+    )
+    expect(buildLeadWhatsappMessage({}, prices, undefined)).not.toContain('código')
   })
 })
 
-describe('precio del cierre', () => {
-  const prices = courtCountListPricesCents()
-  // formatArs separa el signo con un espacio duro.
-  const label = (draft: LeadDraft) => priceLabel(draft, prices)?.replace(/\u00a0/g, ' ')
+describe('línea de precio en el modal', () => {
+  const line = (courts: LeadDraft['courts']) =>
+    priceSummaryLine(courts, prices)?.replace(/\u00a0/g, ' ')
 
-  it('dice el precio de la lista para las canchas que tocó', () => {
-    expect(label({ courts: '1' })).toBe('Después de la prueba, $ 45.000 por mes.')
-    expect(label({ courts: '3' })).toBe(
-      'Después de la prueba, $ 80.000 por mes por tus 3 canchas. Por cancha, menos de lo que sale un turno.',
+  it('usa el catálogo real y distingue 1 cancha, 2–7 y 8+', () => {
+    expect(line('1')).toBe('30 días gratis · después $ 45.000 por mes (precio final).')
+    expect(line('3')).toBe(
+      '30 días gratis · después $ 80.000 por mes · por cancha, menos que un turno.',
     )
-    expect(label({ courts: '7' })).toBe(
-      'Después de la prueba, $ 135.000 por mes por tus 7 canchas. Por cancha, menos de lo que sale un turno.',
-    )
-  })
-
-  it('con más de 7 se cotiza y sin dato no inventa un número', () => {
-    expect(label({ courts: '8+' })).toBe('Con más de 7 canchas, te pasamos el precio por WhatsApp.')
-    expect(label({})).toBeUndefined()
-    expect(priceLabel({ courts: '3' }, [])).toBeNull()
+    expect(line('8+')).toBe('30 días gratis · te pasamos cotización por WhatsApp.')
+    expect(line(undefined)).toBeUndefined()
   })
 })
 
-describe('código de referido en el mensaje', () => {
-  it('va al final cuando llegó recomendado, y no aparece si no', () => {
-    expect(buildLeadWhatsappMessage({}, 'AH2K9MZP')).toBe(
-      'Hola, tengo un complejo de fútbol. Quiero probar TurnoGol los 30 días gratis. ¿Les mando la foto del cuaderno? Me recomendaron con el código AH2K9MZP.',
-    )
-    expect(buildLeadWhatsappMessage({}, undefined)).not.toContain('código')
-  })
-})
-
-describe('llegó de Instagram', () => {
-  it('lee la marca, también en mayúsculas', () => {
+describe('origen Instagram, canchas en URL y reenvío al dueño', () => {
+  it('lee ?o=ig sin importar mayúsculas e ignora cualquier otro valor', () => {
     expect(parseLeadOrigin('?o=ig')).toBe('ig')
     expect(parseLeadOrigin('?canchas=3&o=IG')).toBe('ig')
-  })
-
-  it('ignora cualquier otro valor y la dirección sin origen', () => {
-    for (const search of ['', '?canchas=3', '?o=', '?o=otra', '?o=toString', '?o=asado']) {
-      expect(parseLeadOrigin(search)).toBeUndefined()
+    for (const s of ['', '?o=', '?o=asado', '?o=toString']) {
+      expect(parseLeadOrigin(s)).toBeUndefined()
     }
   })
 
-  it('suma su frase al mensaje, antes de pedir la prueba', () => {
-    expect(buildLeadWhatsappMessage({ ...full, origin: 'ig' })).toBe(
-      'Hola, tengo el complejo La Bombonerita. Son 3 canchas y abrimos de las 17 a la 1 de la mañana. Los vi en Instagram. Quiero probar TurnoGol los 30 días gratis. Tengo fijos, por ejemplo los martes a las 21. ¿Les mando la foto del cuaderno?',
+  it('lee ?canchas= válido y descarta valores inválidos', () => {
+    expect(parseCourtBucket('3')).toBe('3')
+    expect(parseCourtBucket('8+')).toBe('8+')
+    expect(parseCourtBucket('9')).toBeUndefined()
+    expect(parseCourtBucket('')).toBeUndefined()
+  })
+
+  it('el mensaje para reenviar al dueño termina en el link', () => {
+    const url = 'https://turnogol.app/para-complejos?o=ig'
+    const msg = buildOwnerShareMessage(url)
+    expect(msg).toContain('30 días gratis')
+    expect(msg.endsWith(url)).toBe(true)
+  })
+})
+
+describe('validación del payload de captura', () => {
+  const token = 'a'.repeat(48)
+
+  it('acepta un borrador con al menos una señal o clic en WhatsApp', () => {
+    expect(leadCapturePayloadSchema.safeParse({ sessionToken: token, courts: '3' }).success).toBe(
+      true,
     )
-    expect(buildLeadWhatsappMessage(full)).not.toContain('Instagram')
+    expect(
+      leadCapturePayloadSchema.safeParse({ sessionToken: token, whatsappClicked: true }).success,
+    ).toBe(true)
   })
 
-  it('viaja en el link que recibe el dueño, y sin origen el link queda igual', () => {
-    const search = sharedLeadSearch({ ...full, origin: 'ig' })
-    expect(search).toBe('?canchas=3&abre=17&cierra=1&dia=2&hora=21&o=ig')
-    expect(parseLeadOrigin(search)).toBe('ig')
-    expect(parseSharedLead(search)).toEqual(parseSharedLead(sharedLeadSearch(full)))
-  })
-})
-
-describe('mandáselo al dueño', () => {
-  it('el link lleva canchas, horario y fijo, y nunca el nombre', () => {
-    const search = sharedLeadSearch(full)
-    expect(search).toBe('?canchas=3&abre=17&cierra=1&dia=2&hora=21')
-    expect(search).not.toContain('Bombonerita')
-    expect(parseSharedLead(search)).toEqual({
-      courts: '3',
-      schedule: { openHour: 17, closeHour: 1 },
-      fixed: { day: 2, hour: 21 },
-    })
-  })
-
-  it('un link roto o incompleto no arma nada', () => {
-    expect(parseSharedLead('')).toBeNull()
-    expect(parseSharedLead('?canchas=3')).toBeNull()
-    expect(parseSharedLead('?canchas=9&dia=2&hora=21')).toBeNull()
-    expect(parseSharedLead('?canchas=3&dia=8&hora=21')).toBeNull()
-    expect(parseSharedLead('?canchas=3&dia=2&hora=21.5')).toBeNull()
-    // Sin horario válido igual se arma, con el horario de ejemplo.
-    expect(parseSharedLead('?canchas=2&dia=2&hora=21&abre=22&cierra=10')).toEqual({
-      courts: '2',
-      fixed: { day: 2, hour: 21 },
-    })
-  })
-
-  it('el mensaje dice el fijo y termina en el link', () => {
-    const msg = buildOwnerShareMessage(full, 'https://x.test/para-complejos/armar?canchas=3')
-    expect(msg).toContain('Ya está cargado el fijo de los martes a las 21.')
-    expect(msg.endsWith('https://x.test/para-complejos/armar?canchas=3')).toBe(true)
-    expect(msg).not.toContain('Bombonerita')
-  })
-})
-
-describe('pasos de la experiencia', () => {
-  it('sin nada hecho arranca por el mensaje de las 21:30', () => {
-    expect(firstIncompleteStep({})).toBe('perder')
-  })
-
-  it('retoma en lo primero que falta', () => {
-    expect(firstIncompleteStep({ seen: ['perder'] })).toBe('canchas')
-    expect(firstIncompleteStep({ courts: '3' })).toBe('horario')
-    expect(firstIncompleteStep({ ...full, schedule: undefined })).toBe('horario')
-    expect(firstIncompleteStep({ ...full, fixed: undefined })).toBe('fijo')
-    expect(firstIncompleteStep({ ...full, seen: ['perder'] })).toBe('nico')
-    expect(firstIncompleteStep({ ...full, seen: ['perder', 'nico', 'rival'] })).toBe('casa')
-    expect(firstIncompleteStep(full)).toBe('cierre')
-  })
-
-  it('avanza y retrocede sin salirse de los extremos', () => {
-    expect(nextStep('perder')).toBe('canchas')
-    expect(nextStep('fijo')).toBe('nico')
-    expect(nextStep('cierre')).toBe('cierre')
-    expect(prevStep('perder')).toBe('perder')
-    expect(prevStep('nico')).toBe('fijo')
-    expect(stepSegment('perder')).toBe(0)
-    expect(stepSegment('cierre')).toBe(4)
-  })
-
-  it('marcar una escena vista no la repite', () => {
-    expect(markSeen({ seen: ['perder'] }, 'perder')).toEqual(['perder'])
-    expect(markSeen({}, 'nico')).toEqual(['nico'])
-  })
-})
-
-describe('schema del borrador', () => {
-  it('rechaza fijos, canchas, nombres y horarios imposibles', () => {
-    const shape = leadDraftSchema.shape
-    expect(shape.fixed.safeParse({ day: 7, hour: 21 }).success).toBe(false)
-    expect(shape.fixed.safeParse({ day: 2, hour: 24 }).success).toBe(false)
-    expect(shape.schedule.safeParse({ openHour: 18, closeHour: 10 }).success).toBe(false)
-    expect(shape.courts.safeParse('9').success).toBe(false)
-    expect(shape.name.safeParse(' a ').success).toBe(false)
-    expect(shape.doubt.safeParse('otra').success).toBe(false)
-    expect(shape.origin.safeParse('otra').success).toBe(false)
-  })
-})
-
-describe('voz del personaje', () => {
-  it('hay un audio por cada frase y no sobra ninguno', () => {
-    const dir = join(process.cwd(), 'public', 'audios', 'guia')
-    const files = readdirSync(dir)
-      .filter((f) => f.endsWith('.mp3'))
-      .map((f) => f.replace(/\.mp3$/, ''))
-      .sort()
-    expect(files).toEqual([...GUIDE_LINES].sort())
+  it('rechaza payloads sin señal, tokens cortos y valores fuera de enum', () => {
+    expect(leadCapturePayloadSchema.safeParse({ sessionToken: token }).success).toBe(false)
+    expect(leadCapturePayloadSchema.safeParse({ sessionToken: 'corto', courts: '3' }).success).toBe(
+      false,
+    )
+    expect(leadDraftSchema.shape.courts.safeParse('9').success).toBe(false)
+    expect(leadDraftSchema.shape.currentSystem.safeParse('otro').success).toBe(false)
+    expect(leadDraftSchema.shape.origin.safeParse('tiktok').success).toBe(false)
   })
 })

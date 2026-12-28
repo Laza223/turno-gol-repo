@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Reveal from '@/components/site/Reveal'
 import { ExampleTag } from './ExampleTag'
+import { OwnerAudios } from './OwnerAudios'
 import tally from './cal/nueve.webp'
 import playMobile from './cal/medio-celular.webp'
 import playDesktop from './cal/medio-compu.webp'
@@ -110,6 +111,7 @@ export function PensabaLoMismo() {
           </blockquote>
           <figcaption>Dueño de un complejo de fútbol</figcaption>
         </figure>
+        <OwnerAudios />
       </Reveal>
     </section>
   )

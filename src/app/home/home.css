@@ -989,8 +989,8 @@ html.dark .home-search button[type='submit'] {
   .home-chapa {
     position: absolute;
     z-index: 3;
-    left: 51.6%;
-    top: 45.7%;
+    left: 49.9%;
+    top: 49.6%;
     translate: -50% -50%;
     white-space: nowrap;
     padding: 7px 14px;
@@ -1244,8 +1244,8 @@ html.dark .home-search button[type='submit'] {
       display: block;
     }
     .home-chapa {
-      left: 67.8%;
-      top: 42.6%;
+      left: 67%;
+      top: 46.5%;
       padding: 9px 18px;
       font-size: 17px;
     }

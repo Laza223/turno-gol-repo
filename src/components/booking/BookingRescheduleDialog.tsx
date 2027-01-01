@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import Link from 'next/link'
 import { ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
@@ -128,7 +128,7 @@ export function BookingRescheduleDialog({
         setSlots(res.slots)
         setRange({ minDate: res.minDate, maxDate: res.maxDate })
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         if (!alive) return
         setSlots([])
         setError('No pudimos cargar los horarios. Revisá tu internet y probá de nuevo.')
@@ -204,7 +204,7 @@ export function BookingRescheduleDialog({
         })
         onSuccess()
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         startTransition(() =>
           setError('No pudimos mover el turno. Revisá tu internet y probá de nuevo.'),
         )

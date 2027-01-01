@@ -2,7 +2,7 @@
 
 import { useTransition, useState, useMemo, useRef, useEffect } from 'react'
 import { unstable_rethrow } from 'next/navigation'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import type {
   NewAbonadoState,
   PreviewAbonadoSlotsInput,
@@ -483,7 +483,7 @@ export default function AbonadoForm({
         } catch (err) {
           // Sin esto el corte desarmaba la pantalla, y con ella se iba la clave del alta.
           unstable_rethrow(err)
-          Sentry.captureException(err)
+          captureClientException(err)
           startPreviewTransition(() =>
             setPreviewError('No pudimos revisar el horario. Revisá tu conexión.'),
           )
@@ -535,7 +535,7 @@ export default function AbonadoForm({
       } catch (err) {
         // El alta que sale bien termina en `redirect()`, que acá llega como excepción.
         unstable_rethrow(err)
-        Sentry.captureException(err)
+        captureClientException(err)
         startConfirmTransition(() =>
           setConfirmError(lostAltaMessage('turno fijo', formValues.contactName, cajaCents)),
         )

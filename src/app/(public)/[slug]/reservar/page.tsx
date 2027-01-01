@@ -100,7 +100,10 @@ export default async function ReservarPage(props: Props) {
 
   // keepPrices: la seña se calcula con el precio real aunque el complejo los
   // oculte; con `hidePrices` el monto no se muestra (BookingSummary).
-  const availability = await getPublicAvailability(tenant, date, { keepPrices: true })
+  const [availability, user] = await Promise.all([
+    getPublicAvailability(tenant, date, { keepPrices: true }),
+    extractAuthUser(),
+  ])
   // Lo que eligió en la ficha vive en la URL; inválido = el default (sin filtro).
   const formato = parseFormato(searchParams.formato, [
     ...new Set(availability.courts.map((c) => c.format)),
@@ -132,7 +135,6 @@ export default async function ReservarPage(props: Props) {
   // respeta el de un link viejo, y ausente o inválido es `null`. Es lo que firma el vínculo.
   const pay = parsePay(searchParams.pay, payMethods)
 
-  const user = await extractAuthUser()
   const player = user?.type === 'player' ? user : null
   const isPlayer = player !== null
   // Antes de cualquier rebote o dato del turno: sin términos aceptados no se reserva.

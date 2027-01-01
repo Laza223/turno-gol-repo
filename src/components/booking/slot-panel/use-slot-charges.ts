@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { newChargeLine, type ChargeLine } from '@/components/admin/SplitPaymentFields'
 import type { MethodKey } from '@/lib/payment-method'
 import { toast } from '@/hooks/use-toast'
@@ -202,7 +202,7 @@ export function useSlotCharges({
         }
       })
       .catch((err: unknown) => {
-        Sentry.captureException(err)
+        captureClientException(err)
         if (alive) setConsumosFailedFor(bookingId)
       })
     return () => {
@@ -238,7 +238,7 @@ export function useSlotCharges({
         }
       })
       .catch((err: unknown) => {
-        Sentry.captureException(err)
+        captureClientException(err)
         if (alive) setHistoryFailedFor(bookingId)
       })
     return () => {
@@ -278,7 +278,7 @@ export function useSlotCharges({
       notifyMutated()
       return { success: true }
     } catch (err) {
-      Sentry.captureException(err)
+      captureClientException(err)
       reloadHistory()
       return {
         success: false,
@@ -455,7 +455,7 @@ export function useSlotCharges({
         resetLastId?.()
         notifyMutated()
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         keepUnconfirmed(null)
       }
     })
@@ -499,7 +499,7 @@ export function useSlotCharges({
         ? await writeOff({ bookingId, expectedPendingCents: rest })
         : { success: false, error: 'No está disponible.' }
     } catch (err) {
-      Sentry.captureException(err)
+      captureClientException(err)
       res = { success: false, error: 'Revisá tu conexión.' }
     }
     if (!res.success) {
@@ -532,7 +532,7 @@ export function useSlotCharges({
                     notifyMutated()
                   })
                   .catch((err: unknown) => {
-                    Sentry.captureException(err)
+                    captureClientException(err)
                     toast({ title: 'No se pudo deshacer.', variant: 'destructive' })
                   })
               },
@@ -587,7 +587,7 @@ export function useSlotCharges({
           reloadConsumos()
         })
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         startTransition(() => setError('No se pudo quitar. Revisá tu conexión y probá de nuevo.'))
       }
     })
@@ -770,7 +770,7 @@ export function useSlotCharges({
                     notifyMutated()
                   })
                   .catch((err: unknown) => {
-                    Sentry.captureException(err)
+                    captureClientException(err)
                     toast({ title: 'No se pudo deshacer la ausencia.', variant: 'destructive' })
                   })
               },

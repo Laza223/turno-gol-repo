@@ -7,7 +7,7 @@ import {
   CheckIcon,
   SpinnerGapIcon,
 } from '@phosphor-icons/react/ssr'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { cn } from '@/lib/utils'
 import type { ActionResult } from '@/shared/types/action-result'
 
@@ -75,7 +75,7 @@ async function runConfirm(
   } catch (err) {
     // El texto no manda a reintentar a ciegas: si lo que se perdió fue la respuesta, la acción
     // pudo haberse hecho igual (mismo criterio que `useConfirmAction`).
-    Sentry.captureException(err)
+    captureClientException(err)
     return CONFIRM_UNKNOWN_ERROR
   }
 }

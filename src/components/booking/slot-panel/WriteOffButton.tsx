@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { MinusCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -53,7 +53,7 @@ export function WriteOffConfirm({
       toast({ title: 'Se deshizo', variant: 'success' })
       onDone(0)
     } catch (err) {
-      Sentry.captureException(err)
+      captureClientException(err)
       toast({ title: 'No se pudo deshacer.', variant: 'destructive' })
     }
   }

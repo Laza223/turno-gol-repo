@@ -341,7 +341,7 @@ export function WeekGrid({
                   <div
                     key={day}
                     style={{ gridColumn: di + 2, gridRow: 1 }}
-                    className="sticky top-0 z-20 flex min-w-0 snap-start scroll-ml-10 flex-col items-center justify-center border-b border-border bg-card/95 px-1 leading-tight backdrop-blur-sm lg:scroll-ml-14"
+                    className="sticky top-0 z-20 flex min-w-0 snap-start scroll-ml-10 flex-col items-center justify-center border-b border-border bg-card px-1 leading-tight lg:scroll-ml-14"
                   >
                     <span
                       className={cn(

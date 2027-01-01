@@ -4,7 +4,7 @@ import { FormField } from '@/components/ui/form-field'
 import { Textarea } from '@/components/ui/textarea'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { XIcon } from '@phosphor-icons/react/ssr'
 import { SlideToConfirm } from '@/components/actions/slide-to-confirm'
 import { Button } from '@/components/ui/button'
@@ -86,7 +86,7 @@ export function StreetMoneyCancelTabDialog({
           }
         } catch (err) {
           resolve(false)
-          Sentry.captureException(err)
+          captureClientException(err)
           startTransition(() =>
             setError('No pudimos anular el fiado. Revisá tu internet y probá de nuevo.'),
           )

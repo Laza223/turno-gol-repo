@@ -96,25 +96,25 @@ export default async function GrillaPage(props: {
   // La semana arranca en el día elegido (hoy, si no vino fecha), no en el lunes (G5).
   const weekStart = dateStr
 
-  const { courts, dayBookings, weekCourt } = await withTenantContext(tenant.id, async (tx) => {
-    const courtList = await listCourts(tenant.id, tx)
-    const weekCourt = wantsWeek
-      ? (courtList.find((c) => c.id === searchParams.court) ??
-        courtList.find((c) => c.status === 'online') ??
-        courtList[0])
-      : undefined
-    const bookingRows = weekCourt
-      ? await listCourtRangeGridBookings(
-          tenant.id,
-          weekCourt.id,
-          weekStart,
-          addDays(weekStart, 6),
-          tx,
-        )
-      : await listDayGridBookings(tenant.id, dateStr, tx)
-    return { courts: courtList, dayBookings: bookingRows, weekCourt }
-  })
-  const [storyDays, matchCallsEnabled] = await Promise.all([
+  const [{ courts, dayBookings, weekCourt }, storyDays, matchCallsEnabled] = await Promise.all([
+    withTenantContext(tenant.id, async (tx) => {
+      const courtList = await listCourts(tenant.id, tx)
+      const weekCourt = wantsWeek
+        ? (courtList.find((c) => c.id === searchParams.court) ??
+          courtList.find((c) => c.status === 'online') ??
+          courtList[0])
+        : undefined
+      const bookingRows = weekCourt
+        ? await listCourtRangeGridBookings(
+            tenant.id,
+            weekCourt.id,
+            weekStart,
+            addDays(weekStart, 6),
+            tx,
+          )
+        : await listDayGridBookings(tenant.id, dateStr, tx)
+      return { courts: courtList, dayBookings: bookingRows, weekCourt }
+    }),
     getStoryShareAdvanceDays(tenant),
     isMatchCallsEnabled(),
   ])

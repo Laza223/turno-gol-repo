@@ -28,6 +28,12 @@ vi.mock('@/shared/db/client', () => ({
   getDb: vi.fn(),
 }))
 
+vi.mock('next/server', () => ({
+  after: (cb: () => unknown) => {
+    void cb()
+  },
+}))
+
 vi.mock('next/headers', () => ({
   headers: () => ({
     get: (name: string) =>

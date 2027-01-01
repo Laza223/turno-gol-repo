@@ -710,11 +710,9 @@ html:has([data-fixed-cta]) {
 }
 
 .dark .card-premium {
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: rgba(255, 255, 255, 0.04);
   border-color: rgba(255, 255, 255, 0.08);
   border-top-color: rgba(16, 185, 129, 0.25);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.03) inset,
     0 24px 50px -34px rgba(0, 0, 0, 0.9);
@@ -1253,6 +1251,13 @@ html.dark:has([data-portal-fields]) {
     /* Lo que ocupa la barra de abajo del celu: 12 px de aire + 66 px de píldora + área segura.
        Lo reservan `PortalFrame`, la home, `ConfirmBookingButton` y el scroll-padding de abajo. */
     --portal-tabbar-space: calc(78px + env(safe-area-inset-bottom));
+  }
+
+  /* Apaga el filtro SVG feTurbulence en dispositivos táctiles/móviles para aliviar GPU. */
+  @media (pointer: coarse), (max-width: 767px) {
+    html:has([data-portal-glass]) {
+      --glass-grain: none;
+    }
   }
 
   html.dark:has([data-portal-glass]) {

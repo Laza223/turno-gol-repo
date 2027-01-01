@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { XCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
@@ -116,7 +116,7 @@ export function CancelBookingButton({
       // de ConfirmDialog (envuelto en `startTransition`) esperaría al RSC y el diálogo
       // se quedaba en "Procesando…" con "Volver" deshabilitado (convenciones-stack,
       // "Server Actions y forms"). El store del toast no pasa por React: pinta ya.
-      Sentry.captureException(err)
+      captureClientException(err)
       toast({ title: LOST_RESPONSE_ERROR, variant: 'destructive' })
       router.refresh()
       return { success: true as const }

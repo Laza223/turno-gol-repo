@@ -212,6 +212,7 @@ export function PlayerBottomNav() {
           <Link
             key={href}
             href={href}
+            prefetch={false}
             aria-current={active ? 'page' : undefined}
             data-just-activated={active && justActivated ? '' : undefined}
             className="portal-tabbar__item"

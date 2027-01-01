@@ -1,9 +1,27 @@
 import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
+import { logger } from '@/shared/lib/logger'
 import { tagSession } from '@/shared/middleware/observability'
 import { resolveImpersonatedStaffContextFor } from '@/modules/auth/impersonation.server'
 import { isPlayerAccount } from './account-kind'
 import type { AuthUser } from './types'
+
+const AUTH_GET_USER_TIMEOUT_MS = 5_000
+
+async function getUserWithTimeout(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  timeoutMs: number,
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Auth getUser timeout')), timeoutMs)
+  })
+  try {
+    return await Promise.race([supabase.auth.getUser(), timeout])
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
+}
 
 /**
  * Identidad REAL de la sesión (lo que dice el JWT de Supabase), sin aplicar
@@ -15,7 +33,18 @@ import type { AuthUser } from './types'
  */
 export const extractRealAuthUser = cache(async (): Promise<AuthUser | null> => {
   const supabase = await createClient()
-  const { data, error } = await supabase.auth.getUser()
+  let result: Awaited<ReturnType<typeof supabase.auth.getUser>>
+  try {
+    result = await getUserWithTimeout(supabase, AUTH_GET_USER_TIMEOUT_MS)
+  } catch (err) {
+    // Fail-closed: nunca dejar pasar una request ni colgar el RSC si GoTrue no responde.
+    logger.warn('auth.get_user_failed', {
+      module: 'auth',
+      error: err instanceof Error ? err.message : String(err),
+    })
+    return null
+  }
+  const { data, error } = result
   if (error || !data?.user) return null
   const user = data.user
 

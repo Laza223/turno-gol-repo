@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { eq } from 'drizzle-orm'
 import { extractRealAuthUser } from '@/modules/auth/auth.middleware'
@@ -75,7 +76,7 @@ export async function isSystemAdminActiveAndAllowlisted(systemAdminId: string): 
  * chequeo pero no encajan en el patrón redirect (páginas) ni ok/error
  * (Server Actions) de los dos guards de abajo.
  */
-export async function resolveSystemAdmin(): Promise<SystemAdminAuth | null> {
+export const resolveSystemAdmin = cache(async (): Promise<SystemAdminAuth | null> => {
   // 1) Claim JWT. Identidad REAL: mientras se impersona, la cookie hace que
   //    extractAuthUser devuelva un staff sintético; el guard de SuperAdmin debe
   //    seguir viendo al system_admin para no auto-bloquearse (poder volver al
@@ -125,7 +126,7 @@ export async function resolveSystemAdmin(): Promise<SystemAdminAuth | null> {
       lastName: row.lastName,
     },
   }
-}
+})
 
 /**
  * Guard para páginas/layouts de /super-admin/*. Cualquier fallo redirige a

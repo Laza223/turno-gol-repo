@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { ArrowsClockwiseIcon, WarningIcon } from '@phosphor-icons/react/ssr'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 
 /**
  * Global error boundary. Replaces the root layout when an error is thrown in
@@ -17,7 +17,7 @@ export default function GlobalError({
   reset: () => void
 }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    captureClientException(error)
   }, [error])
 
   return (

@@ -1,6 +1,6 @@
 import { MapPinIcon, SoccerBallIcon, ClockIcon, CaretRightIcon } from '@phosphor-icons/react/ssr'
 import SlotChoice from './SlotChoice'
-import { ViewTransition, type CSSProperties } from 'react'
+import { type CSSProperties } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import type { PublicTenantCard } from '@/modules/tenants/search.service'
@@ -68,35 +68,32 @@ export default function TenantCard({
           compact ? 'h-20 w-28 rounded-2xl' : 'aspect-3/2 w-full',
         )}
       >
-        {/* La foto lleva su nombre de transición: F9 la conecta con la portada de la ficha. */}
-        <ViewTransition name={`complejo-foto-${tenant.slug}`} share="complejo-foto" default="none">
-          {photo ? (
-            <Image
-              src={photo}
-              alt={`Cancha de ${tenant.name}`}
-              fill
-              sizes={
-                compact
-                  ? '112px'
-                  : '(width >= 1200px) 300px, (width >= 768px) 33vw, (width >= 640px) 290px, 50vw'
-              }
-              className="ex-card__img object-cover"
-            />
-          ) : (
-            <div
-              aria-hidden
-              className="ex-placeholder flex size-full items-center justify-center bg-linear-to-br from-portal-slot to-portal-inner text-3xl font-bold tracking-tight text-portal-slot-ink"
-            >
-              {tenant.name
-                .trim()
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((word) => word[0])
-                .join('')
-                .toUpperCase()}
-            </div>
-          )}
-        </ViewTransition>
+        {photo ? (
+          <Image
+            src={photo}
+            alt={`Cancha de ${tenant.name}`}
+            fill
+            sizes={
+              compact
+                ? '112px'
+                : '(width >= 1200px) 300px, (width >= 768px) 33vw, (width >= 640px) 290px, 50vw'
+            }
+            className="ex-card__img object-cover"
+          />
+        ) : (
+          <div
+            aria-hidden
+            className="ex-placeholder flex size-full items-center justify-center bg-linear-to-br from-portal-slot to-portal-inner text-3xl font-bold tracking-tight text-portal-slot-ink"
+          >
+            {tenant.name
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((word) => word[0])
+              .join('')
+              .toUpperCase()}
+          </div>
+        )}
         {!compact && tenant.distanceKm != null && (
           <span className="ex-distance">
             <MapPinIcon aria-hidden />

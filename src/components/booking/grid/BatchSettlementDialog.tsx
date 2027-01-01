@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from 'react'
 import { CheckCircleIcon, CheckIcon } from '@phosphor-icons/react/ssr'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import {
   Dialog,
   DialogBody,
@@ -186,7 +186,7 @@ export function BatchSettlementDialog({
       } catch (err) {
         // Sin esto, un corte de red tira el error hasta el borde de la pantalla y la grilla entera
         // se cambia por la de error. Mismo texto que el deslizable: la acción pudo haberse hecho.
-        Sentry.captureException(err)
+        captureClientException(err)
         startTransition(() => setError(CONFIRM_UNKNOWN_ERROR))
       }
     })

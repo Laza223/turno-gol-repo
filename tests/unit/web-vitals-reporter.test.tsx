@@ -68,7 +68,7 @@ describe('WebVitalsReporter', () => {
     vi.restoreAllMocks()
   })
 
-  it('calls Sentry.captureMessage with correct args when in production and random <= 0.25 (sample hit)', () => {
+  it('calls Sentry.captureMessage with correct args when in production and random <= 0.25 (sample hit)', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     vi.spyOn(Math, 'random').mockReturnValue(0.1)
 
@@ -76,7 +76,9 @@ describe('WebVitalsReporter', () => {
     expect(capturedCb).toBeDefined()
     capturedCb!(sampleMetric)
 
-    expect(mockCaptureMessage).toHaveBeenCalledOnce()
+    await vi.waitFor(() => {
+      expect(mockCaptureMessage).toHaveBeenCalledOnce()
+    })
     expect(mockCaptureMessage).toHaveBeenCalledWith('web-vital:LCP', {
       level: 'info',
       tags: { metric: 'LCP', rating: 'good' },

@@ -113,6 +113,12 @@ describe('middleware raíz', () => {
     expect(refreshSessionCookies).toHaveBeenCalledTimes(1)
   })
 
+  it('no llama al refresco en requests de prefetch RSC', async () => {
+    await middleware(req('/dashboard', { headers: { 'next-router-prefetch': '1' } }))
+    await middleware(req('/grilla', { headers: { purpose: 'prefetch' } }))
+    expect(refreshSessionCookies).not.toHaveBeenCalled()
+  })
+
   it('la placa de historias tiene su propio balde de rate limit; el resto de /api/public/ conserva el suyo', async () => {
     await middleware(
       req('/api/public/story?slug=m10&date=2026-09-29', {

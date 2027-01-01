@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
@@ -54,38 +55,42 @@ async function boardMatches(playerId: string, now: Date): Promise<HomeBoardMatch
   }
 }
 
-/**
- * `/rival/hoy`: la primera pestaña de quien está en la lista de RIVAL. 404 para el resto. Sin
- * loading.tsx en /rival: el notFound() quedaría en 200.
- */
-export default async function HoyPage() {
-  if (!(await isMatchdayEnabled())) notFound()
-  const user = await extractAuthUser()
-  if (!user || user.type !== 'player') redirect('/ingresar?next=%2Frival%2Fhoy')
-  if (!canCreateAnyMatchday(user.email)) notFound()
-  await requireAcceptedTerms(user.playerId, '/rival/hoy')
+function HoySkeleton() {
+  return (
+    <div className="rs-screen space-y-4" role="status" aria-label="Cargando…" aria-busy="true">
+      <div className="h-12 w-40 animate-pulse rounded-xl bg-white/10" aria-hidden="true" />
+      <div className="h-36 w-full animate-pulse rounded-2xl bg-white/5" aria-hidden="true" />
+      <div className="grid gap-3">
+        <div className="h-24 w-full animate-pulse rounded-2xl bg-white/5" aria-hidden="true" />
+        <div className="h-24 w-full animate-pulse rounded-2xl bg-white/5" aria-hidden="true" />
+        <div className="h-24 w-full animate-pulse rounded-2xl bg-white/5" aria-hidden="true" />
+      </div>
+    </div>
+  )
+}
 
+async function HoyContent({ playerId }: { playerId: string }) {
   const now = new Date()
   const [home, board, card, nickname, club, searches, applied] = await Promise.all([
-    getHome(user.playerId),
-    boardMatches(user.playerId, now),
-    getRivalCard(user.playerId),
-    getNicknameDefault(user.playerId),
+    getHome(playerId),
+    boardMatches(playerId, now),
+    getRivalCard(playerId),
+    getNicknameDefault(playerId),
     // Lo de club no frena Hoy: si falla, la pantalla sale sin esa parte.
-    getClubHome(user.playerId).catch((err: unknown) => {
+    getClubHome(playerId).catch((err: unknown) => {
       captureException(err, { tags: { module: 'rival-club-match' } })
       return []
     }),
     // Lo mismo con los avisos.
-    listSearches(user.playerId).catch((err: unknown) => {
+    listSearches(playerId).catch((err: unknown) => {
       captureException(err, { tags: { module: 'rival-search' } })
       return []
     }),
-    listAppliedSearches(user.playerId),
+    listAppliedSearches(playerId),
   ])
 
   return (
-    <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
+    <>
       <HoyView
         home={home}
         board={board}
@@ -101,7 +106,27 @@ export default async function HoyPage() {
         skipProfileAction={skipProfileAction}
         requestVenueAction={requestVenueAction}
       />
-      <RivalCardPrompts playerId={user.playerId} card={card} />
+      <RivalCardPrompts playerId={playerId} card={card} />
+    </>
+  )
+}
+
+/**
+ * `/rival/hoy`: la primera pestaña de quien está en la lista de RIVAL. 404 para el resto. Sin
+ * loading.tsx en /rival: los `notFound()` corren ANTES del `<Suspense>` para conservar HTTP 404 real.
+ */
+export default async function HoyPage() {
+  if (!(await isMatchdayEnabled())) notFound()
+  const user = await extractAuthUser()
+  if (!user || user.type !== 'player') redirect('/ingresar?next=%2Frival%2Fhoy')
+  if (!canCreateAnyMatchday(user.email)) notFound()
+  await requireAcceptedTerms(user.playerId, '/rival/hoy')
+
+  return (
+    <StadiumRoot fontClassName={stadiumDisplayFont.variable}>
+      <Suspense fallback={<HoySkeleton />}>
+        <HoyContent playerId={user.playerId} />
+      </Suspense>
     </StadiumRoot>
   )
 }

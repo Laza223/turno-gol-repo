@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { SignInIcon } from '@phosphor-icons/react/ssr'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { ErrorState } from '@/components/ui/error-state'
 
 /** Error boundary del grupo (auth): login, register, forgot/reset-password, verify. */
@@ -14,7 +14,7 @@ export default function AuthError({
   reset: () => void
 }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    captureClientException(error)
   }, [error])
 
   return (

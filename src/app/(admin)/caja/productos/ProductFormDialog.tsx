@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition, type ReactNode } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import { choiceChipClass } from '@/components/ui/segmented-control'
 import {
@@ -227,7 +227,7 @@ export function ProductFormDialog({
           startTransition(() => setError(res.error))
         }
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         startTransition(() =>
           setError('No pudimos guardar el producto. Revisá tu internet y probá de nuevo.'),
         )

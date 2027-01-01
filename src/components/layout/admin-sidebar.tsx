@@ -295,7 +295,7 @@ function TrialRailItem({ daysLeft, canChoosePlan }: { daysLeft: number; canChoos
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Link href={BILLING_HREF} className={className}>
+        <Link href={BILLING_HREF} prefetch={false} className={className}>
           {content}
           <span className="sr-only">. Activar plan</span>
         </Link>
@@ -347,7 +347,12 @@ function TrialDrawerRow({
   )
   if (!canChoosePlan) return <div className={cn(className, 'text-muted-foreground')}>{content}</div>
   return (
-    <Link href={BILLING_HREF} onClick={onNavigate} className={cn(className, NAV_IDLE)}>
+    <Link
+      href={BILLING_HREF}
+      prefetch={false}
+      onClick={onNavigate}
+      className={cn(className, NAV_IDLE)}
+    >
       {content}
     </Link>
   )
@@ -455,6 +460,7 @@ function SidebarRail({
     >
       <Link
         href="/dashboard"
+        prefetch={false}
         aria-label="TurnoGol"
         className="mb-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-slate-950 outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
@@ -493,6 +499,7 @@ function SidebarRail({
             <Link
               key={label}
               href={href}
+              prefetch={false}
               data-tour-id={tourId}
               aria-current={isActive ? 'page' : undefined}
               className={cn(RAIL_ITEM, RAIL_ITEM_HOVERABLE, isActive ? NAV_ACTIVE : NAV_IDLE)}
@@ -523,6 +530,7 @@ function SidebarRail({
       {canConfigure ? (
         <Link
           href={CONFIG_ITEM.href}
+          prefetch={false}
           aria-label={configAlert ? `${CONFIG_ITEM.label} ${ALERT_LABEL}` : CONFIG_ITEM.label}
           aria-current={configActive ? 'page' : undefined}
           className={cn(RAIL_ITEM, RAIL_ITEM_HOVERABLE, configActive ? NAV_ACTIVE : NAV_IDLE)}
@@ -631,6 +639,7 @@ function SidebarDrawerContent({
             <Link
               key={label}
               href={href}
+              prefetch={false}
               aria-current={isActive ? 'page' : undefined}
               onClick={onClose}
               className={cn(rowClass, isActive ? NAV_ACTIVE : NAV_IDLE)}
@@ -660,6 +669,7 @@ function SidebarDrawerContent({
         {canConfigure ? (
           <Link
             href={CONFIG_ITEM.href}
+            prefetch={false}
             aria-current={configActive ? 'page' : undefined}
             onClick={onClose}
             className={cn(rowClass, configActive ? NAV_ACTIVE : NAV_IDLE)}

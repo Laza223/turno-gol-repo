@@ -60,7 +60,94 @@ type SessionPayload = {
   }
 }
 
+const SESSION_FETCH_TIMEOUT_MS = 8_000
+
+const ANON_SESSION: PortalSessionContextValue = {
+  session: null,
+  favoriteTenantIds: EMPTY_FAVORITES,
+  staffPanelPath: null,
+  rivalEnabled: false,
+  rivalWelcomed: false,
+  rivalV2: false,
+  rivalClub: false,
+}
+
 let cachedSessionValue: PortalSessionContextValue | null = null
+
+type InFlightSessionFetch = {
+  promise: Promise<PortalSessionContextValue>
+  controller: AbortController
+  subscribers: number
+}
+let inFlightFetch: InFlightSessionFetch | null = null
+
+function isSameFavorites(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a === b) return true
+  if (a.size !== b.size) return false
+  for (const id of a) {
+    if (!b.has(id)) return false
+  }
+  return true
+}
+
+function isSameSession(a: PortalSession | null, b: PortalSession | null): boolean {
+  if (a === b) return true
+  if (!a || !b) return false
+  return (
+    a.playerId === b.playerId &&
+    a.firstName === b.firstName &&
+    a.lastName === b.lastName &&
+    a.avatarUrl === b.avatarUrl &&
+    a.email === b.email
+  )
+}
+
+function isSameSessionValue(a: PortalSessionContextValue, b: PortalSessionContextValue): boolean {
+  return (
+    a === b ||
+    (isSameSession(a.session, b.session) &&
+      a.staffPanelPath === b.staffPanelPath &&
+      a.rivalEnabled === b.rivalEnabled &&
+      a.rivalWelcomed === b.rivalWelcomed &&
+      a.rivalV2 === b.rivalV2 &&
+      a.rivalClub === b.rivalClub &&
+      isSameFavorites(a.favoriteTenantIds, b.favoriteTenantIds))
+  )
+}
+
+function acquireSessionFetch(): InFlightSessionFetch {
+  if (inFlightFetch) {
+    inFlightFetch.subscribers += 1
+    return inFlightFetch
+  }
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), SESSION_FETCH_TIMEOUT_MS)
+  const promise = fetch('/api/player/session', {
+    cache: 'no-store',
+    signal: controller.signal,
+  })
+    .then(async (res): Promise<PortalSessionContextValue> => {
+      if (!res.ok) return ANON_SESSION
+      const json = (await res.json()) as SessionPayload
+      return {
+        session: json.data?.session ?? null,
+        favoriteTenantIds: new Set(json.data?.favoriteTenantIds ?? []),
+        staffPanelPath: json.data?.staffPanelPath ?? null,
+        rivalEnabled: json.data?.rivalEnabled === true,
+        rivalWelcomed: json.data?.rivalWelcomed === true,
+        rivalV2: json.data?.rivalV2 === true,
+        rivalClub: json.data?.rivalClub === true,
+      }
+    })
+    .catch((): PortalSessionContextValue => ANON_SESSION)
+    .finally(() => {
+      clearTimeout(timer)
+      if (inFlightFetch === flight) inFlightFetch = null
+    })
+  const flight: InFlightSessionFetch = { promise, controller, subscribers: 1 }
+  inFlightFetch = flight
+  return flight
+}
 
 /**
  * Hidrata la sesión del jugador client-side. El shell del portal renderiza el
@@ -86,77 +173,32 @@ export function PortalSessionProvider({
         rivalV2: initialValue.rivalV2 ?? false,
         rivalClub: initialValue.rivalClub ?? false,
       }) ??
-      cachedSessionValue ?? {
-        session: null,
-        favoriteTenantIds: EMPTY_FAVORITES,
-        staffPanelPath: null,
-        rivalEnabled: false,
-        rivalWelcomed: false,
-        rivalV2: false,
-        rivalClub: false,
-      }
+      cachedSessionValue ??
+      ANON_SESSION
     )
   })
 
   useEffect(() => {
     if (initialValue) {
-      // Quien está en la lista pasa de sus pantallas a las públicas sin que la barra parpadee a la
-      // de siempre mientras vuelve el fetch. Para el resto no cambia nada.
-      if (initialValue.rivalV2 || initialValue.rivalClub) cachedSessionValue = value
+      // Quien ya viene sembrado con sesión desde `(player)/layout.tsx` evita el parpadeo a
+      // anónimo al pasar a rutas públicas mientras se revalida la sesión.
+      if (initialValue.session) cachedSessionValue = value
       return
     }
     let active = true
-    fetch('/api/player/session', { cache: 'no-store' })
-      .then(async (res) => {
-        if (!res.ok) {
-          if (active) {
-            const fallback = {
-              session: null,
-              favoriteTenantIds: EMPTY_FAVORITES,
-              staffPanelPath: null,
-              rivalEnabled: false,
-              rivalWelcomed: false,
-              rivalV2: false,
-              rivalClub: false,
-            }
-            cachedSessionValue = fallback
-            setValue(fallback)
-          }
-          return
-        }
-        const json = (await res.json()) as SessionPayload
-        if (!active) return
-
-        const newValue = {
-          session: json.data?.session ?? null,
-          favoriteTenantIds: new Set(json.data?.favoriteTenantIds ?? []),
-          staffPanelPath: json.data?.staffPanelPath ?? null,
-          rivalEnabled: json.data?.rivalEnabled === true,
-          rivalWelcomed: json.data?.rivalWelcomed === true,
-          rivalV2: json.data?.rivalV2 === true,
-          rivalClub: json.data?.rivalClub === true,
-        }
-        cachedSessionValue = newValue
-        setValue(newValue)
-      })
-      .catch(() => {
-        // Anónimo por defecto: el portal funciona igual sin sesión.
-        if (active) {
-          const fallback = {
-            session: null,
-            favoriteTenantIds: EMPTY_FAVORITES,
-            staffPanelPath: null,
-            rivalEnabled: false,
-            rivalWelcomed: false,
-            rivalV2: false,
-            rivalClub: false,
-          }
-          cachedSessionValue = fallback
-          setValue(fallback)
-        }
-      })
+    const flight = acquireSessionFetch()
+    void flight.promise.then((next) => {
+      if (!active) return
+      cachedSessionValue = next
+      setValue((prev) => (isSameSessionValue(prev, next) ? prev : next))
+    })
     return () => {
       active = false
+      flight.subscribers -= 1
+      if (flight.subscribers <= 0 && inFlightFetch === flight) {
+        flight.controller.abort()
+        inFlightFetch = null
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- initialValue es un seed de una sola vez (Storybook/tests), no debe re-disparar el fetch si el caller pasa un objeto nuevo por render.
   }, [])

@@ -34,6 +34,8 @@ type Catalog = { products: CanteenProductRow[]; topProductIds: string[] }
 const CATALOG_TTL_MS = 60_000
 /** Tras un error, apuntar el botón no reintenta: solo abrir o "Reintentar". */
 const ERROR_COOLDOWN_MS = 30_000
+/** Tope para evitar que `inFlight` quede trabado si la Server Action cuelga sin rechazar. */
+const CATALOG_LOAD_TIMEOUT_MS = 15_000
 
 /** Diálogos y menús desplegables abiertos (Radix, `modal={false}`: la V es su búsqueda por letra). */
 const OPEN_OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
@@ -85,7 +87,11 @@ export function VenderProvider({
     loadedAt.current = 0
     setCatalog(null)
     setLoadError(null)
-    loadCatalogAction()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Catalog load timeout')), CATALOG_LOAD_TIMEOUT_MS)
+    })
+    Promise.race([loadCatalogAction(), timeout])
       .then((result) => {
         if (result.success) {
           loadedAt.current = Date.now()
@@ -100,6 +106,7 @@ export function VenderProvider({
         setLoadError('No se pudieron cargar los productos. Probá de nuevo.')
       })
       .finally(() => {
+        if (timer !== undefined) clearTimeout(timer)
         inFlight.current = false
       })
   }, [loadCatalogAction])

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { SIGNUP_BUTTON_CLASS, SIGNUP_TITLE_CLASS } from './components/signup-style'
@@ -20,7 +20,7 @@ export default function OnboardingError({
   reset: () => void
 }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    captureClientException(error)
   }, [error])
 
   return (

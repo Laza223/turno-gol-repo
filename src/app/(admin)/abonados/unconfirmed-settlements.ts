@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { unstable_rethrow } from 'next/navigation'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import {
   countAlsoOnRefresh,
   countUnresolved,
@@ -137,7 +137,7 @@ export async function sendSettlement(
       store(abonadoId, previous)
       throw err
     }
-    Sentry.captureException(err)
+    captureClientException(err)
     keep(null)
     return null
   }

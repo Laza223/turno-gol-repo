@@ -229,6 +229,7 @@ export function getWorkerDb(): Db {
   return _workerDb
 }
 
+const DISPOSABLE_POOL_MAX = 1
 const DISPOSABLE_CONNECT_TIMEOUT_SECONDS = 10
 
 /**
@@ -242,8 +243,9 @@ const DISPOSABLE_CONNECT_TIMEOUT_SECONDS = 10
  * instancia, dos cuelgues dejan al dashboard sin lugar y además le comen el
  * pool a `getStaffRole`, que lo usa en cada request del panel de los
  * complejos. Acá, si `fn` no termina en `timeoutMs`, se rechaza con
- * `TimeoutError` y `end({ timeout: 0 })` corta los sockets: el cuelgue muere
- * con este cliente y no envenena a nadie más.
+ * `TimeoutError` y `await end({ timeout: 2 })` cierra el socket antes de que
+ * la función serverless se suspenda (si la query ya terminó cierra en ~1–2 ms;
+ * si quedó colgada, postgres-js destruye el socket a los 2 s sin propagar).
  */
 export async function withDisposableWorkerDb<T>(
   timeoutMs: number,
@@ -252,17 +254,19 @@ export async function withDisposableWorkerDb<T>(
   const url = process.env.WORKER_DATABASE_URL ?? process.env.DATABASE_URL ?? DEFAULT_URL
   const client = postgres(url, {
     ...dbConnectionOptions('super-admin', dbSslOptions(url)),
-    max: DEFAULT_POOL_MAX,
+    max: DISPOSABLE_POOL_MAX,
+    idle_timeout: IDLE_TIMEOUT_SECONDS,
+    max_lifetime: MAX_LIFETIME_SECONDS,
     connect_timeout: DISPOSABLE_CONNECT_TIMEOUT_SECONDS,
     prepare: false,
     onnotice: () => {},
   })
-  const db = drizzle(client, { schema })
-  restoreJsonSerializers(client)
   try {
+    const db = drizzle(client, { schema })
+    restoreJsonSerializers(client)
     return await withTimeout(fn(db), timeoutMs, `withDisposableWorkerDb exceeded ${timeoutMs}ms`)
   } finally {
-    void client.end({ timeout: 0 }).catch(() => {})
+    await client.end({ timeout: 2 }).catch(() => {})
   }
 }
 

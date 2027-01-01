@@ -189,6 +189,7 @@ export function MatchdayView(props: Props) {
   const [joinAfter, setJoinAfter] = useState<MatchdayRole | null>(null)
   const autoStarted = useRef(false)
   const autoClaimStarted = useRef(false)
+  const lastRefreshAtRef = useRef(0)
 
   const full = match.startersCount >= match.maxStarters
   const past = match.startsAt.getTime() <= now.getTime()
@@ -209,10 +210,16 @@ export function MatchdayView(props: Props) {
     return () => window.clearTimeout(timer)
   }, [notice])
 
-  // Volver a la pestaña (de WhatsApp, por ejemplo) trae el plantel al día.
+  // Volver a la pestaña (de WhatsApp, por ejemplo) trae el plantel al día,
+  // con cooldown y chequeo de conexión para no bombardear al router.
   useEffect(() => {
+    const VISIBILITY_REFRESH_COOLDOWN_MS = 10_000
     function onVisible() {
-      if (document.visibilityState === 'visible') router.refresh()
+      if (document.visibilityState !== 'visible' || navigator.onLine === false) return
+      const nowMs = Date.now()
+      if (nowMs - lastRefreshAtRef.current < VISIBILITY_REFRESH_COOLDOWN_MS) return
+      lastRefreshAtRef.current = nowMs
+      router.refresh()
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)

@@ -8,7 +8,7 @@ import type { ActionResult } from '@/shared/types/action-result'
 import type { CourtRow, PricingRule } from '@/modules/courts/court.types'
 import type { OpeningHours } from '@/modules/tenants/tenant.types'
 import { countEmptyCells, expandRulesToGrid } from '@/modules/courts/pricing-grid'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientMessage } from '@/lib/sentry-client'
 import { track } from '@/shared/observability/breadcrumbs'
 import type { CourtActionResult, CourtPhotoActionResult } from '../actions'
 import {
@@ -264,7 +264,7 @@ export function CourtForm({
       // excepción posterior no llega a ningún lado. Este corte es justo el que
       // dejó a un complejo trabado una semana sin que nos enteráramos, así que
       // además se emite un evento propio con el SDK del navegador.
-      Sentry.captureMessage('courts.pricing_save_blocked', {
+      captureClientMessage('courts.pricing_save_blocked', {
         level: 'warning',
         tags: { tenantId },
         extra: { emptyCount },

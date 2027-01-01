@@ -10,7 +10,7 @@ import PlayerError from '@/app/(player)/error'
 afterEach(cleanup)
 
 describe('(player) error boundary', () => {
-  it('dice qué pantalla no cargó y no abre un <main> dentro del <main> del cascarón', () => {
+  it('dice qué pantalla no cargó y no abre un <main> dentro del <main> del cascarón', async () => {
     const { container } = render(
       <PlayerError
         error={Object.assign(new Error('boom'), { digest: 'abc123' })}
@@ -22,6 +22,8 @@ describe('(player) error boundary', () => {
     ).toBeTruthy()
     expect(container.querySelector('main')).toBeNull()
     expect(screen.getByText('abc123')).toBeTruthy()
-    expect(vi.mocked(Sentry.captureException)).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => {
+      expect(vi.mocked(Sentry.captureException)).toHaveBeenCalledTimes(1)
+    })
   })
 })

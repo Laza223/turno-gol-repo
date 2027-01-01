@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { DecisionButtons } from '@/components/actions/decision-buttons'
 import {
   Dialog,
@@ -88,7 +88,7 @@ export function BookingMoveDialog({
           listed: slot !== undefined,
         })
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         if (alive) {
           setLookup({
             status: 'error',
@@ -134,7 +134,7 @@ export function BookingMoveDialog({
         })
         onSuccess()
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         startTransition(() =>
           setError('No se pudo mover el turno. Revisá tu conexión e intentá de nuevo.'),
         )

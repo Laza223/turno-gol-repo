@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { WarningIcon } from '@phosphor-icons/react/ssr'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { buttonVariants } from '@/components/ui/button'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
 import { cn } from '@/lib/utils'
@@ -19,7 +19,7 @@ export default function Error({
   reset: () => void
 }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    captureClientException(error)
   }, [error])
   return (
     <div data-portal-glass className="portal-ambient min-h-dvh text-portal-ink">

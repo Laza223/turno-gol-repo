@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { Notice } from '@/components/ui/notice'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import type { ActionResult } from '@/shared/types/action-result'
@@ -39,7 +39,7 @@ export function UndoSettlementDialog({
         if (res.success) setCopy(undoSettlementCopy(res.scope))
         else setLoadError(res.error)
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         if (!alive) return
         setLoadError('No pudimos revisar qué se va a deshacer. Cerrá y probá de nuevo.')
       }

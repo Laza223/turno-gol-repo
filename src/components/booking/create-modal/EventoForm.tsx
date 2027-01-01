@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { CalendarPlusIcon, MoneyIcon, PlusIcon, RepeatIcon, XIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -291,7 +291,7 @@ export function EventoForm({
             })
             onSuccess(result.bookings[0])
           } catch (err) {
-            Sentry.captureException(err)
+            captureClientException(err)
             startTransition(() =>
               setError('No pudimos guardar el evento. Revisá tu internet y probá de nuevo.'),
             )
@@ -391,7 +391,7 @@ export function EventoForm({
             })
             onSuccess()
           } catch (err) {
-            Sentry.captureException(err)
+            captureClientException(err)
             const cajaCents =
               weeklyBillingMode !== 'per_session' && weeklyInitialSettlement === 'caja'
                 ? weeklyAmount
@@ -458,7 +458,7 @@ export function EventoForm({
           })
           onSuccess(result.booking)
         } catch (err) {
-          Sentry.captureException(err)
+          captureClientException(err)
           startTransition(() =>
             setError('No pudimos guardar el evento. Revisá tu internet y probá de nuevo.'),
           )

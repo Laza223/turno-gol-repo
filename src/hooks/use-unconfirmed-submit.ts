@@ -1,7 +1,7 @@
 'use client'
 
 import { startTransition, useState } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { isUncheckedKeyRejection } from '@/shared/types/action-result'
 
 /**
@@ -93,7 +93,7 @@ export function useUnconfirmedSubmit<P>(): UnconfirmedSubmit<P> {
       resolve()
       return res
     } catch (err) {
-      Sentry.captureException(err)
+      captureClientException(err)
       keep(null)
       return null
     }

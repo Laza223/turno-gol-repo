@@ -160,7 +160,6 @@ export function FoundWizard({
         now={now}
         onClose={() => {
           router.replace('/rival/club')
-          router.refresh()
         }}
       />
     )

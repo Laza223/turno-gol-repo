@@ -1,7 +1,7 @@
 'use client'
 
 import { useReportWebVitals } from 'next/web-vitals'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientMessage } from '@/lib/sentry-client'
 
 /**
  * Reports Core Web Vitals (LCP, CLS, INP, FCP, TTFB) to Sentry in production.
@@ -12,7 +12,7 @@ export function WebVitalsReporter() {
   useReportWebVitals((metric) => {
     if (process.env.NODE_ENV !== 'production') return
     if (Math.random() > 0.25) return
-    Sentry.captureMessage(`web-vital:${metric.name}`, {
+    captureClientMessage(`web-vital:${metric.name}`, {
       level: 'info',
       tags: { metric: metric.name, rating: metric.rating },
       extra: {

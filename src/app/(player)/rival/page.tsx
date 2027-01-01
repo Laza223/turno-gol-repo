@@ -1,6 +1,9 @@
+import { Suspense } from 'react'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import { Skeleton } from '@/components/ui/skeleton'
+import '@/components/world/portal-app.css'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { pathWithQuery, requireAcceptedTerms } from '@/modules/players/terms-gate'
 import { isInAppBrowser } from '@/lib/in-app-browser'
@@ -31,20 +34,37 @@ export function generateMetadata(): Metadata {
 
 const PAGE_SIZE = 20
 
-/** El tablón de RIVAL: la portada. Se indexa; sin el flag, 404 como el resto. */
-export default async function RivalPage(props: {
-  searchParams: Promise<{ complejo?: string; despues?: string }>
-}) {
-  if (!(await isRivalEnabled())) notFound()
-  const { complejo, despues } = await props.searchParams
-  const tenantFilter = uuid.safeParse(complejo)
-  const selectedTenantId = tenantFilter.success ? tenantFilter.data : null
+function RivalBoardSkeleton() {
+  return (
+    <div
+      className="portal-ambient min-h-[88vh]"
+      role="status"
+      aria-label="Cargando…"
+      aria-busy="true"
+    >
+      <div className="pa-col space-y-3.5">
+        <Skeleton aria-hidden variant="glass" className="h-24 w-full" />
+        <Skeleton aria-hidden variant="glass" className="h-11 w-full rounded-full" />
+        <Skeleton aria-hidden variant="glass" className="h-36 w-full rounded-[28px]" />
+        <Skeleton aria-hidden variant="glass" className="h-36 w-full rounded-[28px]" />
+        <Skeleton aria-hidden variant="glass" className="h-36 w-full rounded-[28px]" />
+      </div>
+    </div>
+  )
+}
 
+async function RivalBoardContent({
+  selectedTenantId,
+  despues,
+  playerId,
+}: {
+  selectedTenantId: string | null
+  despues: string | undefined
+  playerId: string | null
+}) {
   // Un cursor inválido se ignora: es la primera página.
-  const user = await extractAuthUser()
-  const playerId = user?.type === 'player' ? user.playerId : null
   const cursor = parseBoardCursor(despues)
-  const [boardTenants, searches, board] = await Promise.all([
+  const [boardTenants, searches, board, eligible, mine, requestHeaders] = await Promise.all([
     listBoardTenants(),
     // Los avisos nuevos van todos en la primera página: el cursor es de los partidos de v1.
     cursor || !isMatchdayPublic() ? [] : listOpenSearches({ playerId, limit: 100 }),
@@ -54,6 +74,9 @@ export default async function RivalPage(props: {
       limit: PAGE_SIZE,
       viewerId: playerId,
     }),
+    listEligibleTenants(),
+    playerId ? listMyAlerts(playerId) : Promise.resolve([]),
+    headers(),
   ])
 
   // El selector suma los complejos que solo tienen avisos nuevos.
@@ -66,13 +89,6 @@ export default async function RivalPage(props: {
   const next = new URLSearchParams()
   if (selectedTenantId) next.set('complejo', selectedTenantId)
   if (board.nextCursor) next.set('despues', encodeBoardCursor(board.nextCursor))
-
-  // El aviso se ofrece en el tablón vacío y en el complejo filtrado sin partidos, pero la lista es barata y evita otro round-trip.
-  if (playerId) await requireAcceptedTerms(playerId, pathWithQuery('/rival', { complejo, despues }))
-  const [eligible, mine] = await Promise.all([
-    listEligibleTenants(),
-    playerId ? listMyAlerts(playerId) : Promise.resolve([]),
-  ])
 
   // El tablón se arma entero en el servidor (BoardView es Server Component): la hora es la del pedido.
   const now = new Date()
@@ -95,8 +111,32 @@ export default async function RivalPage(props: {
       entry={{
         sendMagicLink: sendRivalMagicLinkAction,
         startGoogle: startGoogleLoginFromRivalAction,
-        inAppBrowser: isInAppBrowser((await headers()).get('user-agent')),
+        inAppBrowser: isInAppBrowser(requestHeaders.get('user-agent')),
       }}
     />
+  )
+}
+
+/** El tablón de RIVAL: la portada. Se indexa; sin el flag, 404 antes del `<Suspense>`. */
+export default async function RivalPage(props: {
+  searchParams: Promise<{ complejo?: string; despues?: string }>
+}) {
+  if (!(await isRivalEnabled())) notFound()
+  const { complejo, despues } = await props.searchParams
+  const tenantFilter = uuid.safeParse(complejo)
+  const selectedTenantId = tenantFilter.success ? tenantFilter.data : null
+
+  const user = await extractAuthUser()
+  const playerId = user?.type === 'player' ? user.playerId : null
+  if (playerId) await requireAcceptedTerms(playerId, pathWithQuery('/rival', { complejo, despues }))
+
+  return (
+    <Suspense fallback={<RivalBoardSkeleton />}>
+      <RivalBoardContent
+        selectedTenantId={selectedTenantId}
+        despues={despues}
+        playerId={playerId}
+      />
+    </Suspense>
   )
 }

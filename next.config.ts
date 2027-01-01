@@ -98,7 +98,7 @@ const nextConfig: NextConfig = {
   // Sigue bajo `experimental` en Next 16 (verificado contra ExperimentalConfig en
   // next/dist/server/config-shared.d.ts), no se promovió a top-level.
   experimental: {
-    optimizePackageImports: ['date-fns'],
+    optimizePackageImports: ['date-fns', '@phosphor-icons/react'],
     agentUpgrade: 'security',
   },
   // react-leaflet es ESM-only; Next necesita transpilarlo para el build.
@@ -148,6 +148,18 @@ const nextConfig: NextConfig = {
       { source: '/privacy', destination: '/privacidad', permanent: true },
       { source: '/terms', destination: '/terminos', permanent: true },
       { source: '/:slug/disponibilidad', destination: '/:slug', permanent: true },
+      // Redirects de compatibilidad del panel: evitan pasar por Middleware + Layout SSR.
+      // Los stubs page.tsx siguen en disco (ver tests/unit/admin-routes-reachable.test.ts).
+      { source: '/deudas', destination: '/caja/cuentas', permanent: false },
+      { source: '/metricas', destination: '/analiticas', permanent: false },
+      { source: '/reportes', destination: '/analiticas', permanent: false },
+      { source: '/staff', destination: '/settings/equipo', permanent: false },
+      { source: '/caja/cantina', destination: '/dashboard', permanent: false },
+      { source: '/caja/deudas', destination: '/caja/cuentas', permanent: false },
+      { source: '/caja/devoluciones', destination: '/caja/cuentas', permanent: false },
+      { source: '/jugadores/deudas', destination: '/caja/cuentas', permanent: false },
+      { source: '/settings/avisos', destination: '/settings/equipo', permanent: false },
+      { source: '/settings/canchas', destination: '/canchas', permanent: false },
     ]
   },
   async headers() {

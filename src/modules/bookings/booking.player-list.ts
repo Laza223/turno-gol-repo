@@ -169,21 +169,9 @@ export async function listPlayerBookings(input: {
              -- dónde volvió la plata: decirle "MercadoPago ya la procesó"
              -- cuando el complejo se la dio en mano es mandarlo a mirar la app
              -- equivocada.
-             (SELECT pr.status FROM payments pr
-               WHERE pr.booking_id = b.id AND pr.type = 'refund'
-                 AND pr.status IN ('approved', 'pending')
-               ORDER BY (pr.status = 'pending') DESC, pr.created_at ASC
-               LIMIT 1) AS refund_status,
-             (SELECT pr.method::text FROM payments pr
-               WHERE pr.booking_id = b.id AND pr.type = 'refund'
-                 AND pr.status IN ('approved', 'pending')
-               ORDER BY (pr.status = 'pending') DESC, pr.created_at ASC
-               LIMIT 1) AS refund_method,
-             (SELECT pr.processed_at FROM payments pr
-               WHERE pr.booking_id = b.id AND pr.type = 'refund'
-                 AND pr.status IN ('approved', 'pending')
-               ORDER BY (pr.status = 'pending') DESC, pr.created_at ASC
-               LIMIT 1) AS refund_processed_at,
+             refund.refund_status,
+             refund.refund_method,
+             refund.refund_processed_at,
              -- Ventana sobre el mismo WHERE/tabCond, ANTES del LIMIT: el total
              -- real del tab sale en la misma pasada, sin una segunda query ni
              -- el viejo truco de pedir una fila de más para detectar "hay más".
@@ -191,6 +179,17 @@ export async function listPlayerBookings(input: {
       FROM bookings b
       JOIN courts c ON c.id = b.court_id
       JOIN tenants t ON t.id = b.tenant_id
+      LEFT JOIN LATERAL (
+        SELECT pr.status AS refund_status,
+               pr.method::text AS refund_method,
+               pr.processed_at AS refund_processed_at
+        FROM payments pr
+        WHERE pr.booking_id = b.id
+          AND pr.type = 'refund'
+          AND pr.status IN ('approved', 'pending')
+        ORDER BY (pr.status = 'pending') DESC, pr.created_at ASC
+        LIMIT 1
+      ) refund ON true
       WHERE b.player_id = ${playerId}
         ${tabCond}
       -- id como desempate: dos reservas con el mismo date+starts_at (dos

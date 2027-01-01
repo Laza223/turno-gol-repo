@@ -28,15 +28,16 @@ export default async function PlayerLayout({ children }: { children: ReactNode }
     isRivalEnabled().catch(() => false),
   ])
 
-  const rivalWelcomed =
-    session && rivalEnabled
-      ? await getRivalWelcomeState(session.playerId)
-          .then((s) => s?.welcomed === true)
-          .catch(() => false)
-      : false
   // `extractAuthUser` es `React.cache`: no repite la lectura de auth.
   const user = session ? await extractAuthUser().catch(() => null) : null
-  const rivalV2 = user?.type === 'player' ? await isRivalListMember(user.email) : false
+  const [rivalWelcomed, rivalV2] = await Promise.all([
+    session && rivalEnabled
+      ? getRivalWelcomeState(session.playerId)
+          .then((s) => s?.welcomed === true)
+          .catch(() => false)
+      : Promise.resolve(false),
+    user?.type === 'player' ? isRivalListMember(user.email) : Promise.resolve(false),
+  ])
   // De un club sin estar en la lista: "Mi Club" en la barra de siempre.
   const rivalClub = session && !rivalV2 ? await isClubNavMember(session.playerId) : false
 

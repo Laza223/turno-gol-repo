@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { MoneyIcon, RepeatIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -199,7 +199,7 @@ export function TurnoFijoForm({
           })
           onSuccess()
         } catch (err) {
-          Sentry.captureException(err)
+          captureClientException(err)
           const cajaCents = charging ? settledAmount : 0
           startTransition(() => setError(lostAltaMessage('turno fijo', trimmedName, cajaCents)))
         }

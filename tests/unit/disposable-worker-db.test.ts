@@ -40,7 +40,17 @@ describe('withDisposableWorkerDb', () => {
 
     expect(result).toBe(42)
     expect(h.postgres).toHaveBeenCalledTimes(1)
-    expect(h.end).toHaveBeenCalledWith({ timeout: 0 })
+    expect(h.postgres).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        max: 1,
+        idle_timeout: 20,
+        max_lifetime: 1800,
+        connect_timeout: 10,
+        prepare: false,
+      }),
+    )
+    expect(h.end).toHaveBeenCalledWith({ timeout: 2 })
   })
 
   it('si fn no vuelve nunca, rechaza pasado el tope y corta el cliente', async () => {
@@ -53,7 +63,7 @@ describe('withDisposableWorkerDb', () => {
     const err = await settled
     expect(err).toBeInstanceOf(Error)
     expect((err as Error).name).toBe('TimeoutError')
-    expect(h.end).toHaveBeenCalledWith({ timeout: 0 })
+    expect(h.end).toHaveBeenCalledWith({ timeout: 2 })
   })
 
   it('si fn falla, propaga el error y cierra el cliente igual', async () => {
@@ -62,7 +72,35 @@ describe('withDisposableWorkerDb', () => {
         throw new Error('permission denied')
       }),
     ).rejects.toThrow('permission denied')
-    expect(h.end).toHaveBeenCalledWith({ timeout: 0 })
+    expect(h.end).toHaveBeenCalledWith({ timeout: 2 })
+  })
+
+  it('espera a que client.end() termine antes de resolver al caller', async () => {
+    let resolveEnd!: () => void
+    let ended = false
+    h.end.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveEnd = () => {
+            ended = true
+            resolve()
+          }
+        }),
+    )
+
+    let settled = false
+    const pending = withDisposableWorkerDb(1_000, async () => 'done').then((v) => {
+      settled = true
+      return v
+    })
+    await vi.waitFor(() => {
+      expect(h.end).toHaveBeenCalledWith({ timeout: 2 })
+    })
+    expect(settled).toBe(false)
+
+    resolveEnd()
+    await expect(pending).resolves.toBe('done')
+    expect(ended).toBe(true)
   })
 
   it('cada llamada abre su propio cliente: un cuelgue no queda en un pool compartido', async () => {

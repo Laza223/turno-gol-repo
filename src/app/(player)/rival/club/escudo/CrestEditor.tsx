@@ -91,7 +91,6 @@ export function CrestEditor({
                   () => saveAction(club.id, { ...look, homeTenantId: home }),
                   () => {
                     router.push('/rival/club')
-                    router.refresh()
                   },
                 )
               }

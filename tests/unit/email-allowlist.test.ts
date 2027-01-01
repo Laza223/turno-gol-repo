@@ -8,7 +8,7 @@ import {
   canCreateAnyMatchday,
   isMatchdayEnabled,
   isMatchdayPublic,
-  isRivalListMember,
+  isRivalClubEnabled,
 } from '@/modules/rival/rival.flags'
 
 afterEach(() => {
@@ -27,49 +27,30 @@ describe('parseAllowlist (movida de system-admin.guards sin cambios)', () => {
   })
 })
 
-describe('RIVAL Fase 1: la lista', () => {
-  it('lista vacía = todo lo nuevo apagado, aunque el flag rival esté prendido', async () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
-    expect(await isMatchdayEnabled()).toBe(false)
-    expect(h.isFeatureEnabled).not.toHaveBeenCalled()
-    expect(canCreateAnyMatchday('ana@x.com')).toBe(false)
-  })
-  it('con lista, además exige el flag global rival', async () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com')
+describe('RIVAL Fase 1 unificado (sin RIVAL_V2_ALLOWLIST)', () => {
+  it('isMatchdayEnabled depende únicamente del flag global rival', async () => {
     expect(await isMatchdayEnabled()).toBe(true)
     h.isFeatureEnabled.mockResolvedValue(false)
     expect(await isMatchdayEnabled()).toBe(false)
   })
-  it('arma quien está en la lista, sin importar mayúsculas ni espacios', () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com, bob@y.com')
-    expect(canCreateAnyMatchday(' ANA@x.com ')).toBe(true)
-    expect(canCreateAnyMatchday('carla@z.com')).toBe(false)
-    expect(canCreateAnyMatchday(null)).toBe(false)
-  })
-  it('con `*` entra cualquier jugador, pero no quien no tiene sesión', async () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', ' * ')
-    expect(await isMatchdayEnabled()).toBe(true)
+
+  it('arma cualquier jugador autenticado; sin sesión, nunca', () => {
     expect(canCreateAnyMatchday('carla@z.com')).toBe(true)
-    expect(await isRivalListMember('carla@z.com')).toBe(true)
+    expect(canCreateAnyMatchday(' ANA@x.com ')).toBe(true)
     expect(canCreateAnyMatchday(null)).toBe(false)
     expect(canCreateAnyMatchday('')).toBe(false)
+    expect(canCreateAnyMatchday('   ')).toBe(false)
   })
-  it('los avisos se ven sin sesión y mandan alerta solo con `*`, no con una lista de emails', () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '')
-    expect(isMatchdayPublic()).toBe(false)
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com')
-    expect(isMatchdayPublic()).toBe(false)
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com, *')
+
+  it('los avisos abiertos son públicos para todo visitante', () => {
     expect(isMatchdayPublic()).toBe(true)
   })
-  it('`*` sirve al lado de emails, y el flag global rival lo apaga igual', async () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', 'ana@x.com,*')
-    expect(await isRivalListMember('carla@z.com')).toBe(true)
+
+  it('Mi Club queda congelado por defecto salvo RIVAL_CLUB_ENABLED=1 y flag rival prendido', async () => {
+    expect(await isRivalClubEnabled()).toBe(false)
+    vi.stubEnv('RIVAL_CLUB_ENABLED', '1')
+    expect(await isRivalClubEnabled()).toBe(true)
     h.isFeatureEnabled.mockResolvedValue(false)
-    expect(await isRivalListMember('carla@z.com')).toBe(false)
-  })
-  it('un `*` pegado a otra cosa no abre nada', () => {
-    vi.stubEnv('RIVAL_V2_ALLOWLIST', '*@x.com')
-    expect(canCreateAnyMatchday('ana@x.com')).toBe(false)
+    expect(await isRivalClubEnabled()).toBe(false)
   })
 })

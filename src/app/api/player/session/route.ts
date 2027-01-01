@@ -3,8 +3,7 @@ import { eq } from 'drizzle-orm'
 import { getPortalSession } from '@/modules/players/portal-session'
 import { extractAuthUser } from '@/modules/auth/auth.middleware'
 import { resolveStaffPanelPath } from '@/modules/auth/staff-panel-path'
-import { isRivalEnabled, isRivalListMember } from '@/modules/rival/rival.flags'
-import { isClubNavMember } from '@/modules/rival/club.service'
+import { isRivalEnabled } from '@/modules/rival/rival.flags'
 import { getRivalWelcomeState } from '@/modules/rival/rival.service'
 import { withPlayerContext } from '@/shared/db/client'
 import { playerFavorites } from '@/shared/db/schema'
@@ -25,8 +24,7 @@ export const dynamic = 'force-dynamic'
 // `rivalEnabled` es el flag global de RIVAL (spec §12): viaja acá y no en el
 // layout para que las páginas públicas sigan estáticas. Si no se puede leer,
 // queda apagado: RIVAL no aparece por error. `rivalWelcomed` (aceptó la bienvenida vigente) se lee solo con
-// sesión de jugador y flag prendido. `rivalV2` (jugador en la lista de RIVAL) es `false` para todos
-// los demás y ante cualquier error.
+// sesión de jugador y flag prendido.
 //
 // Va acá y no en un endpoint aparte por tres motivos: la portada ya hace este
 // fetch en cada carga y uno nuevo duplicaría requests en la página de más
@@ -48,10 +46,6 @@ export async function GET() {
           .then((s) => s?.welcomed === true)
           .catch(() => false)
       : false
-  // Lo nuevo del lado jugador (Hoy y la barra de 4): solo para quien está en la lista.
-  const rivalV2 = session && user?.type === 'player' ? await isRivalListMember(user.email) : false
-  // De un club sin estar en la lista: "Mi Club" en la barra de siempre (`false` ante cualquier error).
-  const rivalClub = session && !rivalV2 ? await isClubNavMember(session.playerId) : false
 
   if (!session) {
     return NextResponse.json(
@@ -62,8 +56,6 @@ export async function GET() {
           staffPanelPath,
           rivalEnabled,
           rivalWelcomed,
-          rivalV2,
-          rivalClub,
         },
       },
       { headers: { 'Cache-Control': 'private, no-store' } },
@@ -87,8 +79,6 @@ export async function GET() {
         staffPanelPath,
         rivalEnabled,
         rivalWelcomed,
-        rivalV2,
-        rivalClub,
       },
     },
     { headers: { 'Cache-Control': 'private, no-store' } },

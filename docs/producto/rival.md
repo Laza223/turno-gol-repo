@@ -1,6 +1,6 @@
 ---
 tema: RIVAL (el lado jugador de TurnoGol)
-verificado: 2026-12-26
+verificado: 2026-12-27
 codigo:
   - src/modules/rival
   - src/app/(player)/rival
@@ -48,20 +48,14 @@ RIVAL es el lado jugador de TurnoGol: misma cuenta y misma web (no es una app ni
 
 ## Qué está prendido y para quién
 
-Hay dos modelos de partido que conviven. No comparten tablas (el nuevo no toca ninguna tabla, trigger ni función de v1).
+Desde el rediseño de arquitectura de información (2026-12-27) existe **un único motor de partido y una sola navegación** para todos los jugadores con el flag `rival` encendido, en estética **vidrio Nocturna** de TurnoGol (con sello `"RIVAL powered by TurnoGol"` en la sección de comunidad y links compartidos):
 
-| | v1 | Fase 1 (modelo nuevo) |
-|---|---|---|
-| Qué es | Partido del grupo + partidos abiertos ("Faltan N", "Se busca arquero", "Busca rival") | Partido suelto o Fijo, con "La cancha" como pantalla del partido, invitados y vínculo con el turno del encargado |
-| Quién lo ve | Todos los jugadores, mientras el flag `rival` esté prendido | Solo quien arma: los emails de `RIVAL_V2_ALLOWLIST`, más los miembros activos de un Fijo (para las fechas de su Fijo). Sumarse a un partido nuevo puede cualquiera con cuenta y el link |
-| Cómo se prende | Flag global `rival` | Flag `rival` **y** al menos un email (o `*`, todos) en `RIVAL_V2_ALLOWLIST` |
-| Look | Vidrio del portal | "Marino eléctrico": siempre oscuro, con el logo de RIVAL, en las pantallas de la Fase 1 (Hoy, Armar, La cancha, Equipos, Mi Club, avisos y Perfil), sus hojas y sus imágenes para compartir |
-
-- **Flag `rival`**: fila de `feature_flags` con `tenant_id` NULL, sin override por complejo (RIVAL es cross-tenant). La migración la siembra en `false` (src/modules/rival/rival.flags.ts). Que esté prendido en producción no se puede comprobar desde el repo; la decisión del dueño de prenderlo es del 2026-10-29. Apagado, `/rival` y las rutas de RIVAL dan 404, la ficha del complejo no muestra "Partidos abiertos" y el link de la barra inferior no aparece.
-- **`RIVAL_V2_ALLOWLIST`** (variable de entorno, emails separados; src/shared/env.ts): se lee en cada llamada, pero cambiarla pide redeploy. **Lista vacía = todo lo nuevo apagado** (es el interruptor de emergencia). **`*` = todos los jugadores con sesión**; sin sesión no cambia nada. Con la lista vacía `/rival/armar` da 404, los links de 12 símbolos dicen "no disponible" y las acciones se rechazan. Quién está en la lista hoy depende del entorno, no del repo.
-- Quien está en la lista y entra a `/rival/nuevo` va a `/rival/armar`; con `desde` (repetir partido) o `necesito` (`jugadores` o `rival`, deja elegido "Me faltan jugadores" o "Busco rival") se queda en v1. Un miembro de un Fijo fuera de la lista sigue armando con v1 y ve el link a la próxima fecha de su Fijo.
-- En la reserva confirmada, con Fase 1 prendido, "Armar partido" es la acción principal para quien puede armar y "Avisarle al grupo" queda abajo (src/app/reserva/[bookingId]/exito/RivalBridge.tsx). Es idempotente por reserva: si ya hay partido, el botón pasa a "Ver partido" (con partido de v1, "Ver tu partido"). En Mis reservas sigue como extra secundario ("Armar partido"); si la próxima reserva ya tiene partido, dice "Ver partido" y va a ese. Para la lista suma abajo "Ver mis reservas".
-- Todo lo de Fase 1 no toca grilla, cobros, caja, bot ni v1. El panel del complejo no muestra nada de RIVAL y el complejo no ve el plantel.
+- **Flag `rival`**: fila de `feature_flags` con `tenant_id` NULL, sin override por complejo (`src/modules/rival/rival.flags.ts`). Apagado, `/rival` y sus subrutas dan 404 y no aparecen en la barra inferior ni en la ficha del complejo.
+- **Sin `RIVAL_V2_ALLOWLIST` ni v1**: se retiró RIVAL v1 (`/rival/nuevo` → `/rival/armar`, `/rival/mis-partidos` → `/hoy`, `/rival/tablon` y `/rival/avisos` → `/rival`, `/rival/partido/[id]` → `/rival`, `createMatchAction` cerrado) y `/rival/p/[code]` sirve directamente `MatchdayPage` sin rewrite intermedio.
+- **`Mi Club` congelado**: las rutas `/rival/club*`, `/rival/fichar/*`, `/rival/equipos` y `ClubMatchPage` quedan apagadas por defecto detrás de `isRivalClubEnabled()` (`RIVAL_CLUB_ENABLED=1`) hasta una etapa futura.
+- **Cuatro pantallas canónicas en vidrio**: `Hoy` (`/hoy`: reservas + partidos deduplicados por `booking_id` + acceso a Fijos + `+ Armar`), `Canchas` (`/explorar`), `Rival` (`/rival`: feed único que mezcla avisos de jugadores y `match_calls` del complejo con badge `Publicado por el complejo` + `Avisame` inline) y `Perfil` (`/perfil`: identidad única, foto única, contador deduplicado, `Tu Carta` compacta y `Privacidad y cuenta` con bloqueados).
+- **Flujos operativos despejados**: `/rival/armar` (single-screen sin jerga de grilla ni `Mi Club`, vínculo silencioso en servidor), `/rival/p/[code]` (`Voy` en 1 toque sin `ProfileSheet`, 1 CTA progresivo por etapa con enlace `wa.me` sincrónico y menú `···` para acciones secundarias) y `/rival/fijos/[id]` (sin avisos de grilla, `←` determinístico a `/hoy`).
+- **Puente post-reserva** (`src/app/reserva/[bookingId]/exito/RivalBridge.tsx`): activo para todo jugador con `rival` encendido, llevando directo a `/rival/armar?reserva=[id]` o a `Pasar link por WhatsApp` (`<a>` sincrónico).
 
 ## Cómo funciona hoy
 

@@ -15,7 +15,7 @@ describe('/precios: precio exacto por cancha', () => {
     // La prueba de 30 días arranca desde Completo (decisión 2026-11-27).
     const ctas = screen.getAllByRole('link', { name: /probar 30 días gratis/i })
     expect(ctas).toHaveLength(1)
-    for (const cta of ctas) expect(cta).toHaveAttribute('href', '/para-complejos/armar')
+    for (const cta of ctas) expect(cta).toHaveAttribute('href', '/para-complejos?empezar=1')
   })
 
   it.each([
@@ -101,7 +101,7 @@ it('muestra la tabla publicada, el anual prepago y la cotización sin importe pa
   expect(result).toHaveTextContent('Precio final.')
   expect(screen.getByRole('link', { name: /probar 30 días gratis/i })).toHaveAttribute(
     'href',
-    '/para-complejos/armar',
+    '/para-complejos?empezar=1&canchas=1',
   )
   fireEvent.click(screen.getByRole('button', { name: /^5$/ }))
   expect(result).toHaveTextContent(/110\.000 ARS por mes/)
@@ -143,7 +143,7 @@ it.each([
     expect.stringContaining('wa.me/'),
   )
   for (const cta of screen.getAllByRole('link', { name: /probar 30 días gratis/i })) {
-    expect(cta).toHaveAttribute('href', '/para-complejos/armar')
+    expect(cta).toHaveAttribute('href', '/para-complejos?empezar=1')
   }
   expect(screen.queryByText(/ARS por/)).not.toBeInTheDocument()
 })

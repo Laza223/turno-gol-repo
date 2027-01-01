@@ -57,6 +57,7 @@ const PUBLIC_ROOTS = [
   '(experiencia)',
   '(lanzamientos)',
   'jugador-del-dia',
+  'para-jugadores',
   'reserva',
 ] as const
 const PUBLIC_FILES = ['page.tsx'] as const
@@ -116,6 +117,9 @@ const REDIRECT_STUBS = [
   // Actions siguen en esas carpetas; lo que quedó como redirect es la página.
   join('(admin)', 'caja', 'deudas', 'page.tsx'),
   join('(admin)', 'caja', 'devoluciones', 'page.tsx'),
+  // Rediseño portal jugador (IA-RIVAL): /configuracion → /perfil y /mis-reservas → /hoy.
+  join('(player)', 'configuracion', 'page.tsx'),
+  join('(player)', 'mis-reservas', 'page.tsx'),
 ] as const
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -162,8 +166,11 @@ describe('cadena de guards de las páginas', () => {
   const esPublica = (rel: string) =>
     PUBLIC_ROOTS.some((r) => rel.startsWith(r + sep)) || PUBLIC_FILES.includes(rel as 'page.tsx')
   const esMock = (rel: string) => MOCK_ONLY_ROOTS.some((r) => rel.startsWith(r + sep))
+  const esRedirectStub = (rel: string) => (REDIRECT_STUBS as readonly string[]).includes(rel)
 
-  const protegidas = PAGES.filter((p) => !esPublica(p.rel) && !esMock(p.rel))
+  const protegidas = PAGES.filter(
+    (p) => !esPublica(p.rel) && !esMock(p.rel) && !esRedirectStub(p.rel),
+  )
 
   it.each(protegidas.map((p) => [p.rel, p.file]))(
     '%s está cubierta por algún guard',
@@ -235,7 +242,7 @@ describe('cadena de guards de las páginas', () => {
     '%s sigue siendo un redirect pelado, no una pantalla exenta de guard',
     (_rel, file) => {
       const source = readFileSync(file as string, 'utf8')
-      expect(source).toContain('redirect(')
+      expect(source).toMatch(/redirect\(|permanentRedirect\(/)
       // Sin JSX y sin tocar la base: si a alguno le crece contenido, deja de ser
       // un stub y tiene que salir de la lista y pasar por un guard.
       expect(source).not.toContain('withTenantContext')

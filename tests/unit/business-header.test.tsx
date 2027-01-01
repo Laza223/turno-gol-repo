@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 // next/image necesita config de runtime; lo simplificamos a un <img> para que
 // el render de <Logo> no rompa en happy-dom (Invalid URL) al correr la suite.
@@ -16,12 +16,19 @@ import BusinessHeader from '@/components/site/BusinessHeader'
 afterEach(() => cleanup())
 
 describe('BusinessHeader', () => {
-  it('linkea Ingresar -> /login y Probar 30 días gratis -> la experiencia', () => {
+  it('linkea Ingresar -> /login y Probar 30 días gratis -> /para-complejos?empezar=1', () => {
     render(<BusinessHeader />)
     expect(screen.getByRole('link', { name: 'Ingresar' }).getAttribute('href')).toBe('/login')
     expect(screen.getByRole('link', { name: /probar 30 días gratis/i }).getAttribute('href')).toBe(
-      '/para-complejos/armar',
+      '/para-complejos?empezar=1',
     )
+  })
+
+  it('abre el modal directo cuando recibe onStartTrial', () => {
+    const onStartTrial = vi.fn()
+    render(<BusinessHeader onStartTrial={onStartTrial} />)
+    fireEvent.click(screen.getByRole('link', { name: /probar 30 días gratis/i }))
+    expect(onStartTrial).toHaveBeenCalledTimes(1)
   })
 
   it('lleva a TurnoGol Cam', () => {

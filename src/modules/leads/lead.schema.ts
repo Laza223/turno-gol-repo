@@ -1,42 +1,36 @@
 import { z } from 'zod'
-import { wizardScheduleSchema } from '@/modules/onboarding/onboarding.schema'
+import { referralCodeSchema } from '@/modules/referrals/referral.schema'
 
-/**
- * Escenas de la experiencia de venta, en orden. Las de datos (canchas, horario y fijo) se cumplen
- * con su respuesta; las de historia (perder, nico, rival, casa y dudas), al verlas enteras.
- */
-export const LEAD_STEPS = [
-  'perder',
-  'canchas',
-  'horario',
-  'fijo',
-  'nico',
-  'rival',
-  'casa',
-  'dudas',
+/** Cantidad de canchas tal como se toca: 1 a 7 (lista publicada) u "8+" (cotización). */
+export const COURT_BUCKETS = ['1', '2', '3', '4', '5', '6', '7', '8+'] as const
+
+export type LeadCourtBucket = (typeof COURT_BUCKETS)[number]
+
+/** Cómo lleva los turnos hoy: define la primera respuesta en WhatsApp. */
+const CURRENT_SYSTEMS = ['cuaderno', 'excel_whatsapp', 'otro_sistema'] as const
+
+export type LeadCurrentSystem = (typeof CURRENT_SYSTEMS)[number]
+
+/** Bloque desde donde abrió el modal de WhatsApp (para medir qué sección convierte). */
+const LEAD_ENTRY_SOURCES = [
+  'hero',
+  'demo',
+  'precio',
+  'sticky',
   'cierre',
+  'header',
+  'footer',
+  'precios',
+  'armar',
+  'otro',
 ] as const
 
-export type LeadStep = (typeof LEAD_STEPS)[number]
+export type LeadEntrySource = (typeof LEAD_ENTRY_SOURCES)[number]
 
-/** Escenas que no piden un dato: se marcan como vistas al pasar a la siguiente. */
-const STORY_STEPS = ['perder', 'nico', 'rival', 'casa', 'dudas'] as const
+/** Estado de seguimiento interno del SuperAdmin. */
+export const LEAD_ADMIN_STATUSES = ['new', 'contacted', 'converted', 'discarded'] as const
 
-export type StoryStep = (typeof STORY_STEPS)[number]
-
-/** Cantidad de canchas tal como se toca: 1 a 7 (la lista de precios) u "8+" (cotización). */
-const COURT_BUCKETS = ['1', '2', '3', '4', '5', '6', '7', '8+'] as const
-
-/** Lo que frena a un dueño, en el orden en que aparece en "¿Qué te frena?". */
-export const LEAD_DOUBTS = [
-  'acostumbran',
-  'whatsapp',
-  'faltan',
-  'mercadopago',
-  'encargado',
-] as const
-
-export type LeadDoubt = (typeof LEAD_DOUBTS)[number]
+export type LeadAdminStatus = (typeof LEAD_ADMIN_STATUSES)[number]
 
 /**
  * De dónde llegó, tal como va en `?o=`. Una sola marca: `ig`, Instagram. Es cerrado porque la
@@ -44,32 +38,54 @@ export type LeadDoubt = (typeof LEAD_DOUBTS)[number]
  */
 const LEAD_ORIGIN = 'ig'
 
-const complexName = z.string().trim().min(2).max(100)
+const complexNameSchema = z.string().trim().min(1).max(120)
 
-/** Un turno fijo de ejemplo: día de la semana (0 domingo a 6 sábado) y hora en punto. */
-const fixedSchema = z.object({
-  day: z.number().int().min(0).max(6),
-  hour: z.number().int().min(0).max(23),
-})
+/** Token generado en el navegador para actualizar el mismo interesado sin duplicar filas. */
+const sessionTokenSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-zA-Z0-9_-]{24,128}$/)
 
 /**
- * Borrador de la experiencia. Cada bloque se valida por separado (el storage y el link compartido
- * son input no confiable), así que todos son opcionales acá y la completitud la decide
- * `firstIncompleteStep`.
+ * Borrador persistido en `localStorage` para recordar canchas, sistema, nombre y origen entre
+ * páginas (`/para-complejos`, `/precios`). Todo es opcional porque el storage no es confiable.
  */
 export const leadDraftSchema = z.object({
   courts: z.enum(COURT_BUCKETS).optional(),
-  schedule: wizardScheduleSchema.optional(),
-  fixed: fixedSchema.optional(),
-  /** Opcional y al final: nunca se pide para avanzar ni viaja en un evento de medición. */
-  name: complexName.optional(),
-  /** La última duda que abrió en "¿Qué te frena?": suma una frase al mensaje de WhatsApp. */
-  doubt: z.enum(LEAD_DOUBTS).optional(),
-  /** Si llegó de Instagram: suma una frase al mensaje y viaja en los eventos de medición. */
+  currentSystem: z.enum(CURRENT_SYSTEMS).optional(),
+  complexName: complexNameSchema.optional(),
   origin: z.literal(LEAD_ORIGIN).optional(),
-  seen: z.array(z.enum(STORY_STEPS)).max(STORY_STEPS.length).optional(),
+  demoInteracted: z.boolean().optional(),
 })
 
 export type LeadDraft = z.infer<typeof leadDraftSchema>
 
-export type LeadFixed = z.infer<typeof fixedSchema>
+const optionalTrimmedString = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : undefined))
+
+/** Payload que manda el modal de pre-alta a `/api/public/leads`. */
+export const leadCapturePayloadSchema = z
+  .object({
+    sessionToken: sessionTokenSchema,
+    courts: z.enum(COURT_BUCKETS).optional(),
+    currentSystem: z.enum(CURRENT_SYSTEMS).optional(),
+    complexName: optionalTrimmedString(120),
+    origin: z.literal(LEAD_ORIGIN).optional(),
+    entrySource: z.enum(LEAD_ENTRY_SOURCES).optional(),
+    referralCode: optionalTrimmedString(32).transform((v) =>
+      v ? referralCodeSchema.safeParse(v).data : undefined,
+    ),
+    demoInteracted: z.boolean().optional(),
+    whatsappClicked: z.boolean().optional(),
+  })
+  .refine(
+    (v) => Boolean(v.courts || v.currentSystem || v.complexName || v.whatsappClicked),
+    'Al menos un dato del complejo o el clic de WhatsApp es obligatorio.',
+  )
+
+export type LeadCapturePayload = z.infer<typeof leadCapturePayloadSchema>

@@ -1,26 +1,24 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, within } from 'storybook/test'
-import type { RivalBoardItem } from '@/modules/rival/rival.types'
+import type { OpenSearchItem } from '@/modules/rival/search.types'
 import OpenMatches from './OpenMatches'
 
 const TENANT_ID = '11111111-1111-4111-8111-111111111111'
 
-const item = (o: Partial<RivalBoardItem> & { id: string }): RivalBoardItem => ({
+const search = (o: Partial<OpenSearchItem> & { id: string }): OpenSearchItem => ({
   tenantId: TENANT_ID,
   tenantName: 'Complejo Fénix',
-  tenantSlug: 'complejo-fenix',
   startsAt: new Date('2026-03-15T00:00:00Z'),
   format: 5,
-  capacity: 10,
-  level: 'parejo',
-  seeking: 'players',
-  seekingPosition: 'any',
-  confirmedCount: 9,
-  hasStamp: true,
+  rival: false,
+  needPlayers: 1,
+  needGoalkeeper: false,
+  clubName: null,
+  href: `/rival/aviso/${o.id}`,
   ...o,
 })
 
-/** "Partidos abiertos" de la ficha: los de RIVAL publicados en este complejo, en vidrio pintado. */
+/** "Partidos abiertos" de la ficha: avisos de jugadores y del complejo en vidrio pintado. */
 const meta = {
   title: 'Player/TenantProfile/OpenMatches',
   component: OpenMatches,
@@ -40,20 +38,17 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-/** Dos partidos: uno que busca jugadores y uno que busca rival; cada tarjeta es un link al partido. */
+/** Dos avisos: uno que busca jugadores y uno que busca rival; cada tarjeta lleva al aviso. */
 export const ConPartidos: Story = {
   args: {
-    items: [
-      item({ id: 'a' }),
-      item({
+    searches: [
+      search({ id: 'a', needPlayers: 1 }),
+      search({
         id: 'b',
-        seeking: 'rival',
-        seekingPosition: null,
+        rival: true,
+        needPlayers: 0,
         format: 7,
-        capacity: 7,
-        confirmedCount: 7,
         startsAt: new Date('2026-03-21T23:00:00Z'),
-        hasStamp: false,
       }),
     ],
   },
@@ -64,21 +59,22 @@ export const ConPartidos: Story = {
       'href',
       `/rival?complejo=${TENANT_ID}`,
     )
-    await expect(canvas.getByText('Falta 1')).toBeVisible()
+    await expect(canvas.getByText('Falta 1 jugador')).toBeVisible()
     await expect(canvas.getByText('Buscan rival')).toBeVisible()
-    await expect(canvas.getByText('Ya son 9 de 10')).toBeVisible()
-    const first = canvas.getByRole('link', { name: /Quiero sumarme/ })
-    await expect(first).toHaveAttribute('href', '/rival/partido/a')
-    await expect(canvas.getByRole('link', { name: /Anotar a mi equipo/ })).toHaveAttribute(
+    await expect(canvas.getByRole('link', { name: /Quiero sumarme/ })).toHaveAttribute(
       'href',
-      '/rival/partido/b',
+      '/rival/aviso/a',
+    )
+    await expect(canvas.getByRole('link', { name: /Jugarles/ })).toHaveAttribute(
+      'href',
+      '/rival/aviso/b',
     )
   },
 }
 
-/** Sin partidos no hay sección: ni título ni link. */
+/** Sin avisos no hay sección: ni título ni link. */
 export const SinPartidos: Story = {
-  args: { items: [] },
+  args: { searches: [] },
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).queryByRole('heading')).toBeNull()
     await expect(within(canvasElement).queryByRole('link')).toBeNull()
@@ -88,7 +84,7 @@ export const SinPartidos: Story = {
 /** Solo avisos que publicó el complejo: cada uno lleva a su página, sin link a RIVAL. */
 export const AvisosDelComplejo: Story = {
   args: {
-    items: [],
+    searches: [],
     calls: [
       {
         id: 'c1',

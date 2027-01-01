@@ -1,6 +1,6 @@
 ---
 tema: Diseño, UX y textos del panel y del portal
-verificado: 2026-12-26
+verificado: 2026-12-27
 codigo:
   - DESIGN.md
   - src/components/ui/
@@ -104,12 +104,12 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - Movimiento del portal: explica, lo que toca el dedo responde en el mismo cuadro, casi todo dura 120 a 320 ms, solo transform y opacity, y con reducir movimiento todo sigue funcionando. Vetados: glassmorphism neón o arcoíris, rebotes de dibujito, parallax, confeti, texto en degradé, partículas, bucles infinitos fuera del brillo de carga, animar el desenfoque y repetir entradas al volver a una pantalla vista.
 - Reserva confirmada (rediseño 2026-12-11, #717): gota de vidrio, "¡Reserva confirmada!", día y hora grandes y pase con talón de la plata (sin QR); se festeja una sola vez por reserva (cookie `tg_celebrated`), sin confeti; "Falta la seña" y "Pago rechazado" no celebran. "Armar el partido" de RIVAL entra como acción secundaria.
 - RIVAL, "Marino eléctrico" (reemplaza a Dark Stadium, 2026-12-15): rige solo en las pantallas completas de RIVAL (Hoy, Equipos, Perfil, La cancha, Armar) y la tarjeta 9:16; lo incrustado en otras pantallas sigue en vidrio. Fondo marino #050a17, verde neón #19ff9c con texto #02150c, oro #ffc53d solo para la Figura y lo oficial, ámbar para banco y pendientes, celeste para "con pechera"; Archivo 900 itálica para títulos y números, Inter para el cuerpo con tabular-nums, logo de RIVAL en las cabeceras y cortes en diagonal como firma (src/app/(player)/rival/stadium/; detalle en DESIGN.md).
-- `/para-complejos`, "La cancha pintada" (2026-12-17): rige solo en esa página. Se recorre una cancha de arco a arco, con líneas y títulos de cal; prendida es que se juega y apagada, un turno perdido. En claro es una cancha de día y el texto sigue claro sobre el pasto. Cabecera, botones y piezas de vidrio son los del portal; el pie tiene los mismos links, pero es el pasto de atrás del arco con el nombre pintado. Detalle en `.impeccable/surfaces/src-app-business-para-complejos.md`.
+- `/para-complejos`, "La cancha pintada" (2026-12-17, actualizado 2026-12-27): rige solo en esa página. Se recorre una cancha de arco a arco, con líneas y títulos de cal; prendida es que se juega y apagada, un turno perdido. En claro es una cancha de día y el texto sigue claro sobre el pasto. Cabecera, botones y piezas de vidrio son los del portal (incluye la demo interactiva de 10 segundos, los audios reales y el desplegable inferior de pre-alta a WhatsApp); el pie es el pasto de atrás del arco con el nombre pintado. Detalle en `.impeccable/surfaces/src-app-business-para-complejos.md`.
 - Tono de RIVAL: voseo, humor cariñoso y de potrero, autoironía y el chiste sobre el que no viene, nunca sobre plata ni con culpa (sin cara llorando al rechazar); "El que no viene paga la cancha" está vetado (queda "El que no viene se pierde el tercer tiempo"); secciones: El banco, Se juega, Se cayó, Se busca arquero.
 - Accesibilidad vigente en panel y portal: contraste AA en claro y oscuro (borde de campo 3:1, foco visible, objetivos táctiles de 44 px; en celular el blanco que manda es 44 px y 40 con mouse), el estado nunca solo con color, y los vetos de producto de CLAUDE.md. `DropdownMenu` de Radix usa `modal={false}`; el texto del heat map de `PricingGrid` se elige por contraste medido; `Reveal` muestra el contenido de inmediato con reduced-motion.
 
-### Azul oscuro y experiencia de venta
-- La home, `/precios`, el pie del portal y Mi cuenta van en un azul muy oscuro, sin el resplandor verde del vidrio (decisiones del 2026-12-16 al 2026-12-23). La experiencia de venta `/para-complejos/armar` tiene estilo propio, "Cancha de noche" (2026-12-18). Detalle de ambos en `DESIGN.md`.
+### Azul oscuro y páginas comerciales
+- La home, `/precios`, el pie del portal y Mi cuenta van en un azul muy oscuro, sin el resplandor verde del vidrio (decisiones del 2026-12-16 al 2026-12-23). `/para-complejos` conserva "La cancha pintada" y suma el desplegable inferior de pre-alta a WhatsApp. Detalle en `DESIGN.md`.
 
 ### Temporada: Navidad 2026
 
@@ -152,6 +152,7 @@ Reglas de cómo se ve y se habla la app. Hay dos caras con un mismo verde de mar
 - Magnitud de plata: hacer imposible el error de $25 por $25.000 sin verlo (`MoneyInput` con relectura en palabras).
 
 ## Lo que ya no es así
+- "Cancha de noche" con la mascota pelota en `/para-complejos/armar` (2026-12-18): retirada el 2026-12-27 y reemplazada por la demo interactiva de 10 s y el desplegable inferior de pre-alta a WhatsApp sobre `/para-complejos`.
 - "Probalo 30 días gratis, sin tarjeta" (habilitado el 2026-11-27) y las frases de salida "cancelás cuando querés" o "sin contratos": no van desde el 2026-12-19.
 - La regla F2 del 2026-10-14 (el panel solo recibe bugs, seguridad, plata y fricción observada) quedó superada por el fin del freeze del 2026-10-22.
 - "Portal con taste" (2026-10-20), La Previa y el portal plano (2026-11-08) quedaron superados por el portal de vidrio del 2026-11-13.

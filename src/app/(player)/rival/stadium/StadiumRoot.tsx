@@ -4,7 +4,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import './stadium.css'
 
-const StadiumClass = createContext('rival-stadium')
+export const StadiumClass = createContext('rival-stadium')
 
 /**
  * Contenedor de Dark Stadium: pone los tokens (`.rival-stadium`) y la fuente de títulos que le pasa

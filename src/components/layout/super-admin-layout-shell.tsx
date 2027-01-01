@@ -7,8 +7,10 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   BuildingsIcon,
+  FunnelIcon,
   IdentificationBadgeIcon,
   ListIcon,
+  MapPinIcon,
   PulseIcon,
   ShieldCheckIcon,
   SignOutIcon,
@@ -51,8 +53,10 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/super-admin', icon: PulseIcon, label: 'Pulso' },
   { href: '/super-admin/tenants', icon: BuildingsIcon, label: 'Complejos' },
   { href: '/super-admin/venta', icon: StorefrontIcon, label: 'Venta' },
+  { href: '/super-admin/interesados', icon: FunnelIcon, label: 'Interesados' },
   { href: '/super-admin/vendedores', icon: IdentificationBadgeIcon, label: 'Vendedores' },
   { href: '/super-admin/jugadores', icon: UsersIcon, label: 'Jugadores' },
+  { href: '/super-admin/pedidos', icon: MapPinIcon, label: 'Pedidos' },
   { href: '/super-admin/whatsapp', icon: WhatsappIcon, label: 'Bot de WhatsApp', plus: true },
   { href: '/super-admin/rival', icon: SwordIcon, label: 'RIVAL' },
 ]

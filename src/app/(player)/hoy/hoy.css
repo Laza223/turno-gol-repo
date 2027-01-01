@@ -1,0 +1,167 @@
+/* `/hoy` unificado en vidrio (IA-RIVAL.md §3.1): extiende `portal-app.css` sin Dark Stadium. */
+@layer components {
+  .hoy-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hoy-hero {
+    border-color: var(--portal-slot-line);
+  }
+
+  .hoy-hero__time {
+    font-size: clamp(24px, 6.5vw, 30px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    color: var(--portal-ink);
+  }
+
+  .hoy-hero__time s {
+    color: var(--portal-soft);
+    font-weight: 500;
+  }
+
+  .hoy-quota {
+    display: grid;
+    gap: 8px;
+  }
+
+  .hoy-quota__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--portal-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hoy-quota__row strong {
+    font-weight: 700;
+    color: var(--portal-ink);
+  }
+
+  .hoy-quota__side {
+    font-style: normal;
+    font-weight: 600;
+    color: var(--portal-slot-ink);
+  }
+
+  .hoy-quota__side[data-tone='amber'] {
+    color: var(--portal-warn);
+  }
+
+  .hoy-meter {
+    display: flex;
+    gap: 4px;
+    height: 7px;
+  }
+
+  .hoy-meter i {
+    flex: 1;
+    border-radius: 999px;
+    background: var(--portal-inner-line);
+  }
+
+  .hoy-meter i[data-on='true'] {
+    background: var(--portal-green);
+  }
+
+  .hoy-section {
+    margin-top: 28px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--portal-soft);
+  }
+
+  .hoy-rows {
+    display: grid;
+    gap: 8px;
+  }
+
+  .hoy-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 60px;
+    padding: 14px 16px;
+    border-radius: 22px;
+    text-decoration: none;
+    color: var(--portal-ink);
+    transition: transform var(--dur-1) var(--portal-ease-out);
+  }
+
+  .hoy-row:active {
+    transform: scale(0.99);
+  }
+
+  .hoy-row:focus-visible {
+    outline: 2px solid var(--portal-green);
+    outline-offset: 2px;
+  }
+
+  .hoy-row__title {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--portal-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hoy-row__meta {
+    display: block;
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--portal-soft);
+  }
+
+  .hoy-row__note {
+    display: block;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--portal-slot-ink);
+  }
+
+  .hoy-row__note[data-pending='true'] {
+    color: var(--portal-warn);
+  }
+
+  .hoy-rank {
+    display: inline-grid;
+    place-items: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 8px;
+    border-radius: 12px;
+    background: var(--portal-slot-bg);
+    border: 1px solid var(--portal-slot-line);
+    color: var(--portal-slot-ink);
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hoy-urgent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .pa-bk.pa-bk--past {
+    background: transparent;
+    box-shadow: none;
+    border-color: var(--portal-inner-line);
+  }
+}

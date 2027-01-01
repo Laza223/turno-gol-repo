@@ -1084,6 +1084,19 @@ export async function runDataRetentionCleanup(): Promise<void> {
     })
   }
 
+  try {
+    const res = await sql`
+      DELETE FROM lead_inquiries
+      WHERE updated_at < NOW() - INTERVAL '180 days'
+    `
+    logger.info('purged lead_inquiries', { module: 'data-retention', count: res.count })
+  } catch (err) {
+    logger.error('purge lead_inquiries failed (non-fatal, retried next run)', {
+      module: 'data-retention',
+      error: err instanceof Error ? err.message : String(err),
+    })
+  }
+
   const targets = await sql<{ id: string }[]>`
     SELECT id FROM tenants
     WHERE scheduled_deletion_at IS NOT NULL

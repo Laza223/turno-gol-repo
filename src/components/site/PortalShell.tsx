@@ -20,6 +20,7 @@ export default function PortalShell({
   children,
   signOutAction,
   initialSession,
+  showFooter = true,
 }: {
   children: ReactNode
   signOutAction: () => Promise<void>
@@ -32,10 +33,15 @@ export default function PortalShell({
    * siempre.
    */
   initialSession?: PortalSessionSeed
+  /** `false` en rutas de jugador y post-reserva (IA-RIVAL §2.2): sin pie de marketing B2B. */
+  showFooter?: boolean
 }) {
   return (
     <PortalSessionProvider initialValue={initialSession}>
-      <PortalFrame header={<PortalHeader signOutAction={signOutAction} />} footer={<SiteFooter />}>
+      <PortalFrame
+        header={<PortalHeader signOutAction={signOutAction} />}
+        footer={showFooter ? <SiteFooter /> : null}
+      >
         {children}
       </PortalFrame>
     </PortalSessionProvider>

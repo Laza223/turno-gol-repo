@@ -7,5 +7,9 @@ import { signOutAction } from '@/modules/auth/sign-out.action'
 // tarjeta huérfana. Cada página y cada `loading.tsx` pone su propio cascarón
 // de La Previa (`ReservaDarkShell`). El guard de sesión lo hace cada página.
 export default function ReservaLayout({ children }: { children: ReactNode }) {
-  return <PortalShell signOutAction={signOutAction}>{children}</PortalShell>
+  return (
+    <PortalShell signOutAction={signOutAction} showFooter={false}>
+      {children}
+    </PortalShell>
+  )
 }

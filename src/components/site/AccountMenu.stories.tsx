@@ -45,8 +45,8 @@ export const MenuAbierto: Story = {
     // Popover (no DropdownMenu): los items son links/botones normales, no
     // `menuitem` — ver el comentario en AccountMenu.tsx. `waitFor` porque el
     // panel recién montado puede seguir a mitad de la animación `animate-in`.
-    await waitFor(() => expect(body.getByRole('link', { name: /mis reservas/i })).toBeVisible())
-    await expect(body.getByRole('link', { name: /cuenta/i })).toBeVisible()
+    await waitFor(() => expect(body.getByRole('link', { name: /^hoy$/i })).toBeVisible())
+    await expect(body.getByRole('link', { name: /^perfil$/i })).toBeVisible()
     await expect(body.getByText('Tema')).toBeVisible()
     // El ThemeToggle del menú es el de vidrio: segmentos de 44 px; "Tema" sin mayúsculas y el correo en 13 px o más.
     for (const radio of body.getAllByRole('radio')) {
@@ -56,10 +56,10 @@ export const MenuAbierto: Story = {
     await expect(
       parseFloat(getComputedStyle(body.getByText('tomas.ibanez@example.com')).fontSize),
     ).toBeGreaterThanOrEqual(13)
-    // Cada ítem mide 44 px y los destinos son los de siempre.
+    // Cada ítem mide 44 px y los destinos son Hoy, Perfil y Salir.
     for (const item of [
-      body.getByRole('link', { name: /mis reservas/i }),
-      body.getByRole('link', { name: /cuenta/i }),
+      body.getByRole('link', { name: /^hoy$/i }),
+      body.getByRole('link', { name: /^perfil$/i }),
       body.getByRole('button', { name: 'Salir' }),
     ]) {
       await expect(item.getBoundingClientRect().height).toBeGreaterThanOrEqual(44)

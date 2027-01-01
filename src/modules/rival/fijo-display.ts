@@ -61,23 +61,12 @@ export function fijoStatusLine(f: FijoListItem, now: Date): { text: string; pend
   return { text: `Te falta el «Voy» del ${day}`, pending: true }
 }
 
-/** Lo que se tarda, como mucho, en vincular el turno de una fecha jugada (migr. 134). */
-const LINK_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
-
-/** El texto de la tabla en cero, y el aviso de arriba de la tabla: con una fecha jugada sin turno, dice cómo hacer que sume. */
-export function fijoEmptyTableText(pending: FijoSummary['pending']): string {
-  if (!pending) {
-    return 'La tabla suma los partidos con turno en el complejo, apenas cargan el resultado o a los 2 días de jugados.'
-  }
-  const deadline = new Date(pending.startsAt.getTime() + LINK_WINDOW_MS)
-  return `Para que sume el ${weekdayDay(pending.startsAt)} hay que encontrar el turno que tienen en el complejo. Hay tiempo hasta el ${weekdayDay(deadline)}.`
-}
-
 /** "Martes 15 dic". */
 export function historyDate(startsAt: Date): string {
   return capitalizeFirst(matchdayDayTime(startsAt).split(' · ')[0] ?? '')
 }
 
+const LINK_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 const PLAYED_UNMARKED_MS = 48 * 60 * 60 * 1000
 
 /** La línea de abajo de cada fecha. */

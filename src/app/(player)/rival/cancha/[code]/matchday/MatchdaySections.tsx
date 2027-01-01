@@ -1,5 +1,7 @@
+import { DotsThreeIcon, WhatsappLogoIcon } from '@phosphor-icons/react/ssr'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
+import { buildGroupShareHref } from '@/lib/booking/group-share'
 import { cn } from '@/lib/utils'
 import {
   closedQuotaLabel,
@@ -9,19 +11,19 @@ import {
   matchdayWhere,
   quotaLabel,
 } from '@/modules/rival/matchday-display'
-import { MAX_GUESTS_PER_HOST } from '@/modules/rival/matchday.schema'
 import type { PitchView } from '@/modules/rival/matchday-pitch'
 import type { MatchdayPublic } from '@/modules/rival/matchday.types'
 import { BackLink } from '../../../stadium/BackLink'
 import { RivalLogo } from '../../../stadium/RivalLogo'
 
-/** Cabezal de La cancha: marca, "Pasar link", estado, título y cuándo. */
+/** Cabezal de La cancha: marca discreta RIVAL, "Pasar link" (si aplica) y menú `···`. */
 export function MatchdayHead({
   match,
   now,
   canShare,
   onShare,
   onState,
+  onMenu,
   fijo = null,
   moved = false,
 }: {
@@ -32,10 +34,13 @@ export function MatchdayHead({
   now: Date
   canShare: boolean
   onShare: () => void
-  /** Quien gestiona toca "Turno reservado ›" para ver de dónde salió y desvincular (1G). */
+  /** Quien gestiona toca "Turno reservado ›" para ver de dónde salió y desvincular. */
   onState?: () => void
+  /** Menú `···` del partido (organizador o reportes secundarios). */
+  onMenu?: () => void
 }) {
   const state = moved ? ({ label: 'Turno cambiado', tone: 'amber' } as const) : matchdayState(match)
+  const showState = match.bookingState !== 'unlinked' || moved
   const dot = (
     <span
       className={cn(
@@ -53,11 +58,23 @@ export function MatchdayHead({
           <BackLink />
           <RivalLogo />
         </div>
-        {canShare ? (
-          <button type="button" className="rs-ghost" onClick={onShare}>
-            Pasar link <span aria-hidden="true">↗</span>
-          </button>
-        ) : null}
+        <div className="flex items-center gap-2">
+          {canShare ? (
+            <button type="button" className="rs-ghost" onClick={onShare}>
+              Pasar link <span aria-hidden="true">↗</span>
+            </button>
+          ) : null}
+          {onMenu ? (
+            <button
+              type="button"
+              className="rs-icon-btn"
+              aria-label="Más opciones del partido"
+              onClick={onMenu}
+            >
+              <DotsThreeIcon className="size-5" weight="bold" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       </header>
 
       <div className="rs-badges">
@@ -68,17 +85,19 @@ export function MatchdayHead({
         ) : (
           <span className="rs-badge">{fijo?.customName ?? matchdayBadge(match)}</span>
         )}
-        {onState ? (
-          <button type="button" className="rs-state-btn" onClick={onState}>
-            {dot}
-            {state.label} <span aria-hidden="true">›</span>
-          </button>
-        ) : (
-          <span className="rs-state">
-            {dot}
-            {state.label}
-          </span>
-        )}
+        {showState ? (
+          onState ? (
+            <button type="button" className="rs-state-btn" onClick={onState}>
+              {dot}
+              {state.label} <span aria-hidden="true">›</span>
+            </button>
+          ) : (
+            <span className="rs-state">
+              {dot}
+              {state.label}
+            </span>
+          )
+        ) : null}
       </div>
       <h1 className="rs-h1">{matchdayHeadline(match.startsAt, now)}</h1>
       <p className="rs-when">{matchdayWhere(match)}</p>
@@ -86,25 +105,19 @@ export function MatchdayHead({
   )
 }
 
-/** El aviso ámbar según el estado del partido y del turno (uno solo, el más fuerte). */
+/** Aviso según el estado del partido (sin cartel ámbar permanente de "Sin turno reservado"). */
 export function MatchdayStatusNote({
   match,
   past,
   playing = false,
-  canLink = false,
   canLoadResult = false,
-  canSearch = false,
 }: {
   match: MatchdayPublic
   past: boolean
   /** Empezó y el turno no terminó: el resultado todavía no se carga. */
   playing?: boolean
-  /** Quien gestiona, pasada la hora y sin resultado (maqueta 3A). */
+  /** Quien gestiona, pasada la hora y sin resultado. */
   canLoadResult?: boolean
-  /** Quien gestiona puede vincular el turno que anotó el complejo. */
-  canLink?: boolean
-  /** Con el turno vinculado podría publicar "Buscar gente": se le dice qué le falta. */
-  canSearch?: boolean
 }) {
   if (match.status === 'canceled') {
     return <p className="rs-amber">Este partido se canceló. Si querés jugar, armá otro.</p>
@@ -134,92 +147,105 @@ export function MatchdayStatusNote({
     )
   }
   if (past) return <p className="rs-amber">Este partido ya se jugó.</p>
-  if (match.bookingState === 'unlinked') {
-    return (
-      <p className="rs-amber">
-        {canLink
-          ? `Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". Si el complejo ya te anotó, buscalo${canSearch ? ': con el turno también podés buscar gente en RIVAL' : ''}.`
-          : 'Sin turno reservado en TurnoGol. Sirve para juntar los "Voy". El turno se reserva con el complejo como siempre.'}
-      </p>
-    )
-  }
   return null
 }
 
-/** "Cargar resultado", "Buscar nuestro turno", "Armar equipos" (o "Pasar" y "Cambiar") y "+ Invitado". */
-export function ManageBar({
-  canResult = false,
-  onResult,
-  canLink = false,
-  canTeams = false,
-  teamsHighlight = false,
-  hasTeams = false,
-  canAddGuest,
-  guestsFull = false,
-  onLink,
+/**
+ * Acción progresiva única del organizador según la etapa del partido (IA-RIVAL §3.6):
+ * 1. Abierto con lugares libres: `Pasar link por WhatsApp` (sincrónico) + secundario `Falta gente`.
+ * 2. Cancha completa antes de la hora: `Armar equipos` (o `Pasar equipos por WhatsApp`).
+ * 3. Terminado sin resultado: `Cargar resultado`.
+ * 4. Terminado con resultado: `Compartir resultado`.
+ */
+export function OrganizerActionBar({
+  stage,
+  inviteMessage,
+  teamsMessage,
+  hasSearch,
+  onOpenSearch,
   onTeams,
-  onShareTeams,
-  onAddGuest,
+  onResult,
+  onShareResult,
 }: {
-  /** Quien gestiona, pasada la hora y sin resultado (maqueta 3A). */
-  canResult?: boolean
-  onResult?: () => void
-  /** Sin turno vigente, quien gestiona (maqueta 1D). */
-  canLink?: boolean
-  /** Quien gestiona, con 4 titulares o más y antes de la hora (maqueta 2D). */
-  canTeams?: boolean
-  /** Cancha completa: "Armar equipos" en verde. */
-  teamsHighlight?: boolean
-  /** Ya hay equipos guardados: se pasan de nuevo o se cambian. */
-  hasTeams?: boolean
-  canAddGuest: boolean
-  /** Ya anoté el máximo de invitados: se dice en vez de sacar el botón sin explicación. */
-  guestsFull?: boolean
-  onLink?: () => void
-  onTeams?: () => void
-  onShareTeams?: () => void
-  onAddGuest: () => void
+  stage: 'open_slots' | 'full_draft' | 'full_share_teams' | 'load_result' | 'share_result' | null
+  inviteMessage: string
+  teamsMessage: string | null
+  hasSearch: boolean
+  onOpenSearch: () => void
+  onTeams: () => void
+  onResult: () => void
+  onShareResult: () => void
 }) {
-  if (!canResult && !canLink && !canTeams && !canAddGuest && !guestsFull) return null
-  return (
-    // Con cuatro botones no entran en 390 px: bajan a una segunda fila.
-    <div className="mt-3 flex flex-wrap gap-2 [&>*]:flex-[1_1_auto]">
-      {canResult && onResult ? (
+  if (!stage) return null
+
+  if (stage === 'open_slots') {
+    return (
+      <div className="mt-3 flex flex-wrap gap-2">
+        <a
+          className="rs-cta rs-cta--wa flex-1"
+          href={buildGroupShareHref(inviteMessage)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <WhatsappLogoIcon className="size-4 shrink-0" weight="fill" aria-hidden="true" />
+          <span>Pasar link por WhatsApp</span>
+        </a>
+        {hasSearch ? (
+          <button type="button" className="rs-ghost" onClick={onOpenSearch}>
+            Falta gente
+          </button>
+        ) : null}
+      </div>
+    )
+  }
+
+  if (stage === 'full_draft') {
+    return (
+      <div className="mt-3 flex gap-2">
+        <button type="button" className="rs-cta flex-1" onClick={onTeams}>
+          Armar equipos
+        </button>
+      </div>
+    )
+  }
+
+  if (stage === 'full_share_teams' && teamsMessage) {
+    return (
+      <div className="mt-3 flex gap-2">
+        <a
+          className="rs-cta rs-cta--wa flex-1"
+          href={buildGroupShareHref(teamsMessage)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <WhatsappLogoIcon className="size-4 shrink-0" weight="fill" aria-hidden="true" />
+          <span>Pasar equipos por WhatsApp</span>
+        </a>
+      </div>
+    )
+  }
+
+  if (stage === 'load_result') {
+    return (
+      <div className="mt-3 flex gap-2">
         <button type="button" className="rs-cta flex-1" onClick={onResult}>
           Cargar resultado
         </button>
-      ) : null}
-      {canLink && onLink ? (
-        <button type="button" className="rs-ghost rs-ghost--green flex-1" onClick={onLink}>
-          Buscar nuestro turno
+      </div>
+    )
+  }
+
+  if (stage === 'share_result') {
+    return (
+      <div className="mt-3 flex gap-2">
+        <button type="button" className="rs-cta flex-1" onClick={onShareResult}>
+          Compartir resultado
         </button>
-      ) : null}
-      {canTeams && hasTeams && onShareTeams ? (
-        <button type="button" className="rs-ghost flex-1" onClick={onShareTeams}>
-          Pasar equipos
-        </button>
-      ) : null}
-      {canTeams && onTeams ? (
-        <button
-          type="button"
-          className={cn('rs-ghost flex-1', teamsHighlight && 'rs-ghost--green')}
-          onClick={onTeams}
-        >
-          {hasTeams ? 'Cambiar equipos' : 'Armar equipos'}
-        </button>
-      ) : null}
-      {canAddGuest ? (
-        <button type="button" className="rs-ghost flex-1" onClick={onAddGuest}>
-          + Invitado
-        </button>
-      ) : null}
-      {guestsFull ? (
-        <p className="rs-hint basis-full">
-          Ya anotaste {MAX_GUESTS_PER_HOST} invitados, el máximo.
-        </p>
-      ) : null}
-    </div>
-  )
+      </div>
+    )
+  }
+
+  return null
 }
 
 /** El cupo y el cambio entre La cancha y Lista. */
@@ -254,7 +280,6 @@ export function QuotaBar({
           </button>
         </div>
       </div>
-      {/* Medidor de lugares con los cortes del ícono; el número ya lo dice el texto de arriba. */}
       {closed ? null : (
         <div className="rs-meter" aria-hidden="true">
           {Array.from({ length: match.maxStarters }, (_, i) => (

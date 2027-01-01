@@ -16,6 +16,8 @@ import {
 } from '@/modules/bookings/booking.player-cancel'
 import type { BookingStatus, CancellationActor } from '@/modules/bookings/booking.types'
 import { captureMessage } from '@/lib/sentry'
+import { cancelMatchday } from '@/modules/rival/matchday.service'
+import { isMatchdayCode } from '@/modules/rival/matchday.schema'
 import type { CancelReason } from '@/shared/cancel-reasons'
 import { withTimeout } from '@/shared/utils/async'
 
@@ -28,8 +30,19 @@ const cancelSchema = z.object({
 // Lo declara el servicio de cancelación; las pantallas lo importan desde acá.
 export type { RefundContactInfo }
 
+export type CancelMyBookingOptions = {
+  /** Si la reserva tiene un partido RIVAL abierto vinculado, también lo cancela en el mismo flujo. */
+  cancelMatchdayCode?: string
+}
+
 export type PlayerBookingActionResult =
-  | { success: true; booking: PlayerBookingRow; refund?: RefundContactInfo }
+  | {
+      success: true
+      booking: PlayerBookingRow
+      refund?: RefundContactInfo
+      /** `true` si se canceló también el partido RIVAL vinculado pedido por el jugador. */
+      canceledMatchday?: boolean
+    }
   | {
       success: false
       error: string
@@ -74,6 +87,7 @@ function notCancelableCopy(status: BookingStatus, canceledBy: CancellationActor 
 
 /** Error de estado: refresca la lista (la tarjeta quedó vieja) y lo marca `stale`. */
 function staleError(error: string): PlayerBookingActionResult {
+  revalidatePath('/hoy')
   revalidatePath('/mis-reservas')
   return { success: false, error, stale: true }
 }
@@ -81,6 +95,7 @@ function staleError(error: string): PlayerBookingActionResult {
 export async function cancelMyBookingAction(
   bookingId: string,
   reasonCode: CancelReason,
+  options?: CancelMyBookingOptions,
 ): Promise<PlayerBookingActionResult> {
   const parsed = cancelSchema.safeParse({ bookingId, reasonCode })
   if (!parsed.success) return { success: false, error: 'Datos inválidos.' }
@@ -115,10 +130,38 @@ export async function cancelMyBookingAction(
     }
   }
 
+  // Cancelación coordinada (IA-RIVAL §3.1): si el jugador eligió cancelar también el partido RIVAL
+  // vinculado, se ejecuta best-effort para que nunca falle ni revierta la cancelación del turno.
+  let canceledMatchday: boolean | undefined
+  const matchCode = options?.cancelMatchdayCode
+  if (matchCode && isMatchdayCode(matchCode)) {
+    try {
+      await cancelMatchday(user.playerId, matchCode)
+      canceledMatchday = true
+    } catch (err) {
+      canceledMatchday = false
+      captureMessage('linked rival matchday cancel failed after booking cancellation', {
+        level: 'warning',
+        extra: {
+          bookingId: parsed.data.bookingId,
+          matchCode,
+          error: err instanceof Error ? err.message : String(err),
+        },
+      })
+    }
+  }
+
+  revalidatePath('/hoy')
   revalidatePath('/mis-reservas')
 
   const { booking } = result
-  if (result.replayed) return { success: true, booking }
+  if (result.replayed) {
+    return {
+      success: true,
+      booking,
+      ...(canceledMatchday !== undefined ? { canceledMatchday } : {}),
+    }
+  }
 
   // docs/producto/cancelaciones-y-bans.md Flujo 4: el mail se despacha ya commiteada la tx, y en `after()`:
   // `dispatchEmail` arranca pg-boss en frío (`getBoss` → `boss.start()`) y esperarlo
@@ -151,5 +194,10 @@ export async function cancelMyBookingAction(
     })
   }
 
-  return { success: true, booking, ...(result.refund ? { refund: result.refund } : {}) }
+  return {
+    success: true,
+    booking,
+    ...(result.refund ? { refund: result.refund } : {}),
+    ...(canceledMatchday !== undefined ? { canceledMatchday } : {}),
+  }
 }

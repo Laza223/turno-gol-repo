@@ -34,12 +34,22 @@ test.describe('landing page', () => {
     await expect(page).toHaveURL(/\/ingresar/)
   })
 
-  test('/para-complejos tiene CTA "Probar 30 días gratis" → la experiencia', async ({ page }) => {
-    // El CTA de alta de complejo fue movido de la home a la landing B2B.
+  test('/para-complejos abre el modal de pre-alta a WhatsApp desde "Probar 30 días gratis"', async ({
+    page,
+  }) => {
+    // El CTA principal de la landing B2B abre el modal de pre-alta a WhatsApp.
     await page.goto('/para-complejos')
-    const cta = page.getByRole('link', { name: /probar 30 días gratis/i }).first()
+    const cta = page
+      .locator('#main-content')
+      .getByRole('button', { name: /probar 30 días gratis/i })
+      .first()
     await expect(cta).toBeVisible()
-    await expect(cta).toHaveAttribute('href', '/para-complejos/armar')
+    await cta.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByRole('link', { name: /seguir por whatsapp/i })).toHaveAttribute(
+      'href',
+      /^https:\/\/wa\.me\/\d+\?text=/,
+    )
   })
 
   test('no console errors on load', async ({ page }) => {

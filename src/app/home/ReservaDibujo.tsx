@@ -34,8 +34,8 @@ const HORAS = [
  * exactamente sobre esa cancha; si se cambia una imagen, hay que volver a medirlas.
  */
 const CANCHA = {
-  cel: { box: '0 0 624 592', pts: '205,119 354,92 495,419 234,452' },
-  compu: { box: '0 0 1440 900', pts: '829,197 1018,163 1194,570 862,605' },
+  cel: { box: '0 0 624 592', pts: '140,144 368,103 487,446 253,490' },
+  compu: { box: '0 0 1440 900', pts: '748,230 1036,177 1186,611 890,667' },
 } as const
 
 /** Apaga todo menos la cancha elegida y la encierra, para que se vea cuál es la del turno. */

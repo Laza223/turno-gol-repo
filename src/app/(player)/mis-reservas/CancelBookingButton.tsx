@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { captureClientException } from '@/lib/sentry-client'
 import { XCircleIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { GlassConfirmSheet } from '@/components/world/GlassConfirmSheet'
 import '@/components/world/portal-app.css'
 import { toast } from '@/hooks/use-toast'
@@ -13,12 +14,13 @@ import { CancelReasonPicker } from '@/components/booking/CancelReasonPicker'
 import { PLAYER_CANCEL_REASONS, type CancelReason } from '@/shared/cancel-reasons'
 import { lateCancelPlayerText, type LateCancelPenalty } from '@/modules/bookings/late-cancel'
 import { useRefundDialog } from './RefundDialogProvider'
-import type { PlayerBookingActionResult } from './actions'
+import type { CancelMyBookingOptions, PlayerBookingActionResult } from './actions'
 
 /** Firma de la Server Action que ejecuta la cancelación. */
 export type CancelMyBookingAction = (
   bookingId: string,
   reasonCode: CancelReason,
+  options?: CancelMyBookingOptions,
 ) => Promise<PlayerBookingActionResult>
 
 /** ENS-2: consecuencia concreta de cancelar AHORA (getCancellationPreview). */
@@ -46,6 +48,8 @@ type Props = {
   policyHours?: number
   /** Turno de un fijo: cancelar alcanza solo a esta fecha. */
   isFixed?: boolean
+  /** Código de 12 símbolos del partido RIVAL abierto vinculado a esta reserva (cancelación coordinada). */
+  linkedMatchdayCode?: string | null
   /** Ids del contexto de la tarjeta (cuándo y dónde): el botón sigue llamándose "Cancelar" a secas. */
   describedBy?: string
   /**
@@ -89,14 +93,16 @@ export function CancelBookingButton({
   tenantName,
   policyHours,
   isFixed,
+  linkedMatchdayCode,
   describedBy,
   action,
 }: Props) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState<CancelReason | null>(null)
+  const [alsoCancelMatch, setAlsoCancelMatch] = useState(true)
   // El diálogo de la devolución NO se renderiza acá: la Server Action revalida
-  // /mis-reservas y esta tarjeta desaparece de "Próximos", con lo que React la
+  // /hoy y esta tarjeta desaparece de "Próximos", con lo que React la
   // desmonta y se lleva puesto cualquier diálogo que fuera hijo suyo. Lo
   // muestra `RefundDialogProvider`, que está por encima de la lista.
   const showRefundDialog = useRefundDialog()
@@ -105,7 +111,10 @@ export function CancelBookingButton({
     if (!reason) return { success: false as const, error: 'Elegí por qué cancelás.' }
     let result: PlayerBookingActionResult
     try {
-      result = await action(bookingId, reason)
+      result =
+        linkedMatchdayCode && alsoCancelMatch
+          ? await action(bookingId, reason, { cancelMatchdayCode: linkedMatchdayCode })
+          : await action(bookingId, reason)
     } catch (err) {
       // La action LANZA cuando la respuesta no vuelve (4G que se corta): la reserva
       // pudo haberse cancelado igual. Se refresca la lista y se dice la verdad;
@@ -142,6 +151,7 @@ export function CancelBookingButton({
         variant="destructive"
         onClick={() => {
           setReason(null)
+          setAlsoCancelMatch(true)
           setOpen(true)
         }}
         aria-describedby={describedBy}
@@ -212,6 +222,15 @@ export function CancelBookingButton({
           legend="¿Por qué cancelás?"
           look="glass"
         />
+        {linkedMatchdayCode ? (
+          <label className="pa-checkrow border-t border-portal-inner-line pt-3">
+            <Checkbox
+              checked={alsoCancelMatch}
+              onChange={(e) => setAlsoCancelMatch(e.target.checked)}
+            />
+            <span>Cancelar también el partido en RIVAL (les avisa a los anotados)</span>
+          </label>
+        ) : null}
       </GlassConfirmSheet>
     </>
   )

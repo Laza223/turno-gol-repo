@@ -18,35 +18,29 @@ export type PortalSessionContextValue = {
   rivalEnabled: boolean
   /** El jugador ya aceptó la bienvenida de RIVAL (versión vigente): el nav lo manda directo al tablón. */
   rivalWelcomed: boolean
-  /** Jugador en la lista de RIVAL: ve Hoy y la barra de 4 pestañas. `false` para todos los demás. */
-  rivalV2: boolean
-  /** De un club sin estar en la lista (con el modelo nuevo prendido): "Mi Club" en la barra. */
-  rivalClub: boolean
 }
 
 /** Semilla del provider (Storybook, tests, layout del jugador): los campos de RIVAL caen en `false`. */
 export type PortalSessionSeed = Omit<
   PortalSessionContextValue,
-  'rivalEnabled' | 'rivalWelcomed' | 'rivalV2' | 'rivalClub'
+  'rivalEnabled' | 'rivalWelcomed'
 > & {
   rivalEnabled?: boolean
   rivalWelcomed?: boolean
-  rivalV2?: boolean
-  rivalClub?: boolean
 }
 
 const EMPTY_FAVORITES: ReadonlySet<string> = new Set()
 
-// Default sin provider (p. ej. componentes fuera del portal): anónimo estable.
-const PortalSessionContext = createContext<PortalSessionContextValue>({
+const ANON_VALUE: PortalSessionContextValue = {
   session: null,
   favoriteTenantIds: EMPTY_FAVORITES,
   staffPanelPath: null,
   rivalEnabled: false,
   rivalWelcomed: false,
-  rivalV2: false,
-  rivalClub: false,
-})
+}
+
+// Default sin provider (p. ej. componentes fuera del portal): anónimo estable.
+const PortalSessionContext = createContext<PortalSessionContextValue>(ANON_VALUE)
 
 type SessionPayload = {
   data?: {
@@ -55,22 +49,10 @@ type SessionPayload = {
     staffPanelPath?: string | null
     rivalEnabled?: boolean
     rivalWelcomed?: boolean
-    rivalV2?: boolean
-    rivalClub?: boolean
   }
 }
 
 const SESSION_FETCH_TIMEOUT_MS = 8_000
-
-const ANON_SESSION: PortalSessionContextValue = {
-  session: null,
-  favoriteTenantIds: EMPTY_FAVORITES,
-  staffPanelPath: null,
-  rivalEnabled: false,
-  rivalWelcomed: false,
-  rivalV2: false,
-  rivalClub: false,
-}
 
 let cachedSessionValue: PortalSessionContextValue | null = null
 
@@ -109,8 +91,6 @@ function isSameSessionValue(a: PortalSessionContextValue, b: PortalSessionContex
       a.staffPanelPath === b.staffPanelPath &&
       a.rivalEnabled === b.rivalEnabled &&
       a.rivalWelcomed === b.rivalWelcomed &&
-      a.rivalV2 === b.rivalV2 &&
-      a.rivalClub === b.rivalClub &&
       isSameFavorites(a.favoriteTenantIds, b.favoriteTenantIds))
   )
 }
@@ -127,7 +107,7 @@ function acquireSessionFetch(): InFlightSessionFetch {
     signal: controller.signal,
   })
     .then(async (res): Promise<PortalSessionContextValue> => {
-      if (!res.ok) return ANON_SESSION
+      if (!res.ok) return ANON_VALUE
       const json = (await res.json()) as SessionPayload
       return {
         session: json.data?.session ?? null,
@@ -135,11 +115,9 @@ function acquireSessionFetch(): InFlightSessionFetch {
         staffPanelPath: json.data?.staffPanelPath ?? null,
         rivalEnabled: json.data?.rivalEnabled === true,
         rivalWelcomed: json.data?.rivalWelcomed === true,
-        rivalV2: json.data?.rivalV2 === true,
-        rivalClub: json.data?.rivalClub === true,
       }
     })
-    .catch((): PortalSessionContextValue => ANON_SESSION)
+    .catch((): PortalSessionContextValue => ANON_VALUE)
     .finally(() => {
       clearTimeout(timer)
       if (inFlightFetch === flight) inFlightFetch = null
@@ -170,18 +148,15 @@ export function PortalSessionProvider({
         ...initialValue,
         rivalEnabled: initialValue.rivalEnabled ?? false,
         rivalWelcomed: initialValue.rivalWelcomed ?? false,
-        rivalV2: initialValue.rivalV2 ?? false,
-        rivalClub: initialValue.rivalClub ?? false,
       }) ??
       cachedSessionValue ??
-      ANON_SESSION
+      ANON_VALUE
     )
   })
 
   useEffect(() => {
     if (initialValue) {
-      // Quien ya viene sembrado con sesión desde `(player)/layout.tsx` evita el parpadeo a
-      // anónimo al pasar a rutas públicas mientras se revalida la sesión.
+      // Quien navega de rutas de jugador a públicas mantiene la barra sin parpadeo mientras hidrata.
       if (initialValue.session) cachedSessionValue = value
       return
     }

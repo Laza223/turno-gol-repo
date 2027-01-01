@@ -192,96 +192,14 @@ describe('acciones de RIVAL: flag, sesión y rate limit antes que nada', () => {
   })
 })
 
-describe('createMatchAction', () => {
-  it('crea el partido con el borrador validado y va a la vista del organizador', async () => {
-    mocks.createMatch.mockResolvedValue({ id: MATCH, inviteCode: 'ABCDEFGHJK' })
-    await expect(createMatchAction({ success: true }, createForm())).rejects.toThrow(
-      'REDIRECT:/rival/p/ABCDEFGHJK?creado=1',
-    )
-    const [playerId, draft] = mocks.createMatch.mock.calls[0] as [string, { tenantId: string }]
-    expect(playerId).toBe('player-1')
-    expect(draft.tenantId).toBe(TENANT)
-  })
-
-  it('Me faltan jugadores publica en la misma llamada: el service recibe el cupo y el tablón', async () => {
-    mocks.createMatch.mockResolvedValue({ id: MATCH, inviteCode: CODE })
-    const f = createForm({
-      intent: 'players',
-      missing: '3',
-      whatsapp: '11 5555-1234',
-      whatsappConsent: 'on',
-    })
-    await expect(createMatchAction(PREV, f)).rejects.toThrow(`REDIRECT:/rival/p/${CODE}?creado=1`)
-    const [, draft, board] = mocks.createMatch.mock.calls[0] as [string, unknown, unknown]
-    expect(draft).toMatchObject({ format: 5, capacity: 10, offlineCount: 6 })
-    expect(board).toMatchObject({ seeking: 'players', whatsappDigits: '5491155551234' })
-  })
-
-  it('Busco rival publica como rival con el equipo completo', async () => {
-    mocks.createMatch.mockResolvedValue({ id: MATCH, inviteCode: CODE })
-    const f = createForm({ intent: 'rival', whatsapp: '11 5555-1234', whatsappConsent: 'on' })
-    await expect(createMatchAction(PREV, f)).rejects.toThrow('REDIRECT')
-    const [, draft, board] = mocks.createMatch.mock.calls[0] as [string, unknown, unknown]
-    expect(draft).toMatchObject({ capacity: 5, offlineCount: 4 })
-    expect(board).toMatchObject({ seeking: 'rival' })
-  })
-
-  it('Solo para mi grupo no publica: sin tablón aunque el form traiga WhatsApp', async () => {
-    mocks.createMatch.mockResolvedValue({ id: MATCH, inviteCode: CODE })
-    const f = createForm({ seeking: 'rival', whatsapp: '11 5555-1234', whatsappConsent: 'on' })
-    await expect(createMatchAction(PREV, f)).rejects.toThrow('REDIRECT')
-    const [, draft, board] = mocks.createMatch.mock.calls[0] as [string, unknown, unknown]
-    expect(draft).toMatchObject({ format: 5, capacity: 10, offlineCount: 0 })
-    expect(board).toBeNull()
-  })
-
-  it('un error de validación vuelve con el campo y no toca el service', async () => {
-    const r = await createMatchAction({ success: true }, createForm({ courtDeclared: '' }))
+describe('createMatchAction (v1 cerrado en Fase 1)', () => {
+  it('rechaza crear partidos v1 nuevos y no llama al service', async () => {
+    const r = await createMatchAction({ success: true }, createForm())
     expect(r).toEqual({
       success: false,
-      error: 'Marcá "Ya tengo la cancha": no se arman partidos sin cancha.',
-      field: 'courtDeclared',
-      fieldErrors: {
-        courtDeclared: 'Marcá "Ya tengo la cancha": no se arman partidos sin cancha.',
-      },
+      error: 'RIVAL todavía no está disponible.',
     })
     expect(mocks.createMatch).not.toHaveBeenCalled()
-  })
-
-  it('un envío vacío devuelve los errores de todos los campos juntos', async () => {
-    const r = await createMatchAction(
-      { success: true },
-      createForm({ tenantId: '', time: '', courtDeclared: '', level: '' }),
-    )
-    expect(r).toMatchObject({
-      success: false,
-      field: 'tenantId',
-      error: 'Elegí el complejo.',
-      fieldErrors: {
-        tenantId: 'Elegí el complejo.',
-        startsAt: 'Elegí la hora.',
-        level: expect.any(String),
-        courtDeclared: 'Marcá "Ya tengo la cancha": no se arman partidos sin cancha.',
-      },
-    })
-  })
-
-  it('un error de dominio sale como texto humano, sin código técnico y sin ir a Sentry', async () => {
-    mocks.createMatch.mockRejectedValue(new RivalError('rival_limit_active'))
-    const r = await createMatchAction({ success: true }, createForm())
-    expect(r).toEqual({
-      success: false,
-      error: 'Ya tenés 3 partidos armados. Cancelá uno o esperá a que se juegue para armar otro.',
-      code: 'rival_limit_active',
-    })
-    expect(mocks.captureException).not.toHaveBeenCalled()
-  })
-
-  it('un fallo de infraestructura va a Sentry y sale genérico', async () => {
-    mocks.createMatch.mockRejectedValue(new Error('connection reset'))
-    const r = await createMatchAction({ success: true }, createForm())
-    expect(r).toEqual({ success: false, error: GENERIC })
-    expect(mocks.captureException).toHaveBeenCalledTimes(1)
   })
 })
 

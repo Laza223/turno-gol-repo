@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useState } from 'react'
 import { ArrowRightIcon, CheckCircleIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
@@ -20,6 +19,7 @@ import {
 } from '@/modules/billing/pricing'
 import { contactWhatsappUrl } from '@/lib/contact'
 import { SUPPORT_WHATSAPP_URL } from '@/shared/constants'
+import { StartTrialLink } from '../_components/StartTrialLink'
 import {
   annualSavings,
   planForCourts,
@@ -136,9 +136,13 @@ function CourtCountOffer({ pricing }: { pricing: PricingParams }) {
       </div>
       {total ? (
         <>
-          <Link href="/para-complejos/armar" className="pr-button">
+          <StartTrialLink
+            courts={String(courts) as '1' | '2' | '3' | '4' | '5' | '6' | '7'}
+            source="precios"
+            className="pr-button"
+          >
             Probar 30 días gratis <ArrowRightIcon aria-hidden />
-          </Link>
+          </StartTrialLink>
           <p className="pr-terms">Vos decidís si seguís.</p>
           <a href={contactWhatsappUrl(message)} className="pr-link">
             <WhatsappIcon aria-hidden /> Consultar por WhatsApp
@@ -149,9 +153,9 @@ function CourtCountOffer({ pricing }: { pricing: PricingParams }) {
           <a href={contactWhatsappUrl(message)} className="pr-button">
             <WhatsappIcon aria-hidden /> Pedir cotización
           </a>
-          <Link className="pr-link" href="/para-complejos/armar">
+          <StartTrialLink courts="8+" source="precios" className="pr-link">
             Probar 30 días gratis
-          </Link>
+          </StartTrialLink>
         </>
       )}
     </div>
@@ -376,13 +380,13 @@ function PlanCardView({
       <FeatureList items={FULL_FEATURES} />
 
       <div className="grid gap-3">
-        <Link
-          href="/para-complejos/armar"
+        <StartTrialLink
+          source="precios"
           className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), CTA_FULL)}
         >
           Probar 30 días gratis
           <ArrowRightIcon aria-hidden />
-        </Link>
+        </StartTrialLink>
       </div>
     </div>
   )

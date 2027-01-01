@@ -1,36 +1,39 @@
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('next/navigation', () => ({
-  redirect: vi.fn((url: string) => {
+  permanentRedirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`)
   }),
 }))
 
-import PerfilPage from '@/app/(player)/perfil/page'
+import ConfiguracionRedirectPage from '@/app/(player)/configuracion/page'
+import RivalAlbumRedirectPage from '@/app/(player)/rival/perfil/album/page'
+import RivalBlockedRedirectPage from '@/app/(player)/rival/perfil/bloqueados/page'
+import RivalPerfilRedirectPage from '@/app/(player)/rival/perfil/page'
 
-async function destino(tab?: string): Promise<string> {
+function destino(run: () => unknown): string {
   try {
-    await PerfilPage({ searchParams: Promise.resolve(tab === undefined ? {} : { tab }) })
+    run()
   } catch (err) {
     return (err as Error).message.replace('REDIRECT:', '')
   }
   throw new Error('no redirigió')
 }
 
-describe('/perfil redirige a la Cuenta', () => {
-  it.each([
-    ['datos', '/configuracion#tus-datos'],
-    ['favoritos', '/configuracion#favoritos'],
-    ['actividad', '/configuracion#actividad'],
-    ['notificaciones', '/configuracion'],
-    [undefined, '/configuracion'],
-    ['cualquier-cosa', '/configuracion'],
-  ])('?tab=%s -> %s', async (tab, esperado) => {
-    expect(await destino(tab)).toBe(esperado)
+describe('redirects 308 hacia /perfil unificado (IA-RIVAL Fase 4)', () => {
+  it('/configuracion -> /perfil', () => {
+    expect(destino(() => ConfiguracionRedirectPage())).toBe('/perfil')
   })
 
-  it('no usa los nombres de Object.prototype como pestaña', async () => {
-    expect(await destino('constructor')).toBe('/configuracion')
-    expect(await destino('toString')).toBe('/configuracion')
+  it('/rival/perfil -> /perfil', () => {
+    expect(destino(() => RivalPerfilRedirectPage())).toBe('/perfil')
+  })
+
+  it('/rival/perfil/album -> /perfil', () => {
+    expect(destino(() => RivalAlbumRedirectPage())).toBe('/perfil')
+  })
+
+  it('/rival/perfil/bloqueados -> /perfil#privacidad', () => {
+    expect(destino(() => RivalBlockedRedirectPage())).toBe('/perfil#privacidad')
   })
 })

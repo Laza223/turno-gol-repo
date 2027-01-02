@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { WarningIcon } from '@phosphor-icons/react/ssr'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { PortalResult, PortalResultLink } from '@/components/world/PortalResult'
 import { Button } from '@/components/ui/button'
 
@@ -20,7 +20,7 @@ export default function ReservaError({
   reset: () => void
 }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    captureClientException(error)
   }, [error])
 
   return (

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { after } from 'next/server'
 import { headers } from 'next/headers'
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm'
 import { requireSystemAdmin } from '@/modules/auth/system-admin.guards'
@@ -31,11 +32,8 @@ const LAST_LOGIN_THROTTLE = sql`now() - interval '15 minutes'`
  * 012_system_admins_audit.sql emite un `system_admin.updated` por cada
  * update efectivo; el throttle de 15 min acota ese ruido a ~4 filas/hora.
  */
-async function recordLastLogin(systemAdminId: string): Promise<void> {
+async function recordLastLogin(systemAdminId: string, ip: string | null): Promise<void> {
   try {
-    const forwardedFor = (await headers()).get('x-forwarded-for')
-    const ip = forwardedFor?.split(',')[0]?.trim() || null
-
     await withSystemAdminContext(systemAdminId, async (tx) => {
       await tx
         .update(systemAdmins)
@@ -64,8 +62,13 @@ export default async function SuperAdminLayout({ children }: { children: ReactNo
   // Triple chequeo (claim JWT + fila activa en DB + allowlist de email);
   // cualquier fallo redirige a /login sin diferenciar motivo.
   const auth = await requireSystemAdmin()
+  // Leemos el header dentro del request scope y ejecutamos el UPDATE fuera de la
+  // ruta crítica con `after()`, igual que `AdminLayout`.
+  const forwardedFor = (await headers()).get('x-forwarded-for')
+  const ip = forwardedFor?.split(',')[0]?.trim() || null
+  after(() => recordLastLogin(auth.admin.id, ip))
 
-  const [, sellersEnabled] = await Promise.all([recordLastLogin(auth.admin.id), isSellersEnabled()])
+  const sellersEnabled = await isSellersEnabled()
 
   const adminName = `${auth.admin.firstName} ${auth.admin.lastName}`.trim() || auth.admin.email
 

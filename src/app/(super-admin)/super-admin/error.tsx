@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { ShieldCheckIcon } from '@phosphor-icons/react/ssr'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { ErrorState } from '@/components/ui/error-state'
 
 /**
@@ -18,7 +18,7 @@ export default function SuperAdminError({
   reset: () => void
 }) {
   useEffect(() => {
-    Sentry.captureException(error)
+    captureClientException(error)
   }, [error])
 
   return (

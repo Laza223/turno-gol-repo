@@ -3,7 +3,7 @@
 import { useState, type MouseEvent } from 'react'
 import { HeartIcon } from '@phosphor-icons/react/ssr'
 import { cn } from '@/lib/utils'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from '@/hooks/use-toast'
 import { usePortalSession } from '@/components/site/PortalSessionProvider'
 import { redirectIfTermsRequired } from '@/lib/terms-required'
 import { rejectionMessage } from '@/shared/lib/rejection-message'
@@ -29,7 +29,6 @@ export default function FavoriteButton({
   variant = 'overlay',
   className,
 }: Props) {
-  const { toast } = useToast()
   const { favoriteTenantIds } = usePortalSession()
   // Prioridad: interacción del usuario > prop del server (rutas dynamic como
   // /explorar) > hidratación client-side de la sesión (rutas ISR como /[slug],
@@ -116,7 +115,7 @@ export default function FavoriteButton({
       aria-label={label}
       title={label}
       className={cn(
-        'group inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full bg-card/85 text-foreground/70 border border-border/40 shadow-xs backdrop-blur-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-card hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/30 active:scale-90 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500',
+        'group inline-flex h-11 w-11 md:h-9 md:w-9 items-center justify-center rounded-full bg-card/95 text-foreground/70 border border-border/40 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-card hover:text-red-600 dark:hover:text-red-400 hover:border-red-500/30 active:scale-90 disabled:opacity-60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500',
         fav && 'text-red-700 border-red-500/30 bg-red-500/10 dark:text-red-400 dark:bg-red-500/25',
         className,
       )}

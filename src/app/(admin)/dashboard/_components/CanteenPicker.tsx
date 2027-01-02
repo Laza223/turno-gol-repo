@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { MagnifyingGlassIcon, MinusIcon, PlusIcon } from '@phosphor-icons/react/ssr'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -77,7 +77,7 @@ export function CanteenPicker({
         else setLoadError(res.error)
       })
       .catch((err: unknown) => {
-        Sentry.captureException(err)
+        captureClientException(err)
         if (alive)
           setLoadError('No pudimos cargar los productos. Revisá tu internet y probá de nuevo.')
       })
@@ -128,7 +128,7 @@ export function CanteenPicker({
           onDone(true)
         })
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         startTransition(() => {
           onBusyChange(false)
           setError(

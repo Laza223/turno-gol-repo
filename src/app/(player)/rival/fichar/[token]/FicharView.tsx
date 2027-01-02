@@ -295,7 +295,6 @@ function PickNumber({
             }
           }
           router.push('/rival/club')
-          router.refresh()
         }}
       />
     )

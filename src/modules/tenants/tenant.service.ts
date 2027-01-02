@@ -269,7 +269,36 @@ export async function createTenantWithTrial(
   return tenant
 }
 
-function rowToTenantRow(t: typeof tenants.$inferSelect): TenantRow {
+const TENANT_ROW_COLUMNS = {
+  id: tenants.id,
+  slug: tenants.slug,
+  name: tenants.name,
+  description: tenants.description,
+  logoUrl: tenants.logoUrl,
+  coverUrl: tenants.coverUrl,
+  address: tenants.address,
+  city: tenants.city,
+  province: tenants.province,
+  phone: tenants.phone,
+  whatsapp: tenants.whatsapp,
+  email: tenants.email,
+  status: tenants.status,
+  trialEndsAt: tenants.trialEndsAt,
+  settings: tenants.settings,
+  openingHours: tenants.openingHours,
+  closedDates: tenants.closedDates,
+  closesNextDay: tenants.closesNextDay,
+  mpConnectedAt: tenants.mpConnectedAt,
+  mpNickname: tenants.mpNickname,
+  mpDisconnectedAt: tenants.mpDisconnectedAt,
+  latitude: tenants.latitude,
+  longitude: tenants.longitude,
+  locationIsApproximate: tenants.locationIsApproximate,
+} as const
+
+function rowToTenantRow(
+  t: Pick<typeof tenants.$inferSelect, keyof typeof TENANT_ROW_COLUMNS>,
+): TenantRow {
   return {
     id: t.id,
     slug: t.slug,
@@ -328,7 +357,7 @@ export const getStaffTenant = cache(async function getStaffTenant(
   // -authenticated staffUserId, not user-controlled input.
   const db = getWorkerDb()
   const rows = await db
-    .select({ tenants })
+    .select({ tenants: TENANT_ROW_COLUMNS })
     .from(tenants)
     .innerJoin(tenantStaffMembers, eq(tenantStaffMembers.tenantId, tenants.id))
     .where(
@@ -349,7 +378,11 @@ export const getStaffTenant = cache(async function getStaffTenant(
  */
 export async function getTenantById(tenantId: string): Promise<TenantRow | null> {
   const db = getDb()
-  const rows = await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1)
+  const rows = await db
+    .select(TENANT_ROW_COLUMNS)
+    .from(tenants)
+    .where(eq(tenants.id, tenantId))
+    .limit(1)
   if (!rows.length) return null
   return rowToTenantRow(rows[0])
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { ProhibitIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { DialogBody } from '@/components/ui/dialog'
@@ -113,7 +113,7 @@ export function BloqueoForm({
           })
           onSuccess(result.bookings[0])
         } catch (err) {
-          Sentry.captureException(err)
+          captureClientException(err)
           startTransition(() =>
             setError('No pudimos bloquear la cancha. Revisá tu internet y probá de nuevo.'),
           )
@@ -149,7 +149,7 @@ export function BloqueoForm({
         })
         onSuccess(result.booking)
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         startTransition(() =>
           setError('No pudimos bloquear la cancha. Revisá tu internet y probá de nuevo.'),
         )

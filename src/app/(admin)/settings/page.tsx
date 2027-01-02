@@ -49,18 +49,17 @@ export default async function SettingsPage() {
   const { user, tenant } = await requireAdminStaff({ allowReadOnly: true })
   const s = tenant.settings
 
-  let sub: Awaited<ReturnType<typeof getSubscriptionState>> | null = null
-  try {
-    sub = await withTenantContext(tenant.id, (tx) => getSubscriptionState(tenant.id, tx))
-  } catch {
-    sub = null
-  }
-  const pricing = sub
-    ? firstCuotaPricing(await withTenantContext(tenant.id, (tx) => listActivePlans(tx, sub.planId)))
-    : null
-  const activeStaff = (await listStaffRoster(tenant.id)).filter((m) => m.isActive).length
-  // Extra pago: el renglón solo aparece en los complejos que lo tienen.
-  const whatsapp = await getWhatsappPlusState(tenant.id)
+  const [{ sub, pricing }, staffRoster, whatsapp] = await Promise.all([
+    withTenantContext(tenant.id, async (tx) => {
+      const subscription = await getSubscriptionState(tenant.id, tx)
+      const plans = subscription ? await listActivePlans(tx, subscription.planId) : null
+      return { sub: subscription, pricing: plans ? firstCuotaPricing(plans) : null }
+    }).catch(() => ({ sub: null, pricing: null })),
+    listStaffRoster(tenant.id),
+    // Extra pago: el renglón solo aparece en los complejos que lo tienen.
+    getWhatsappPlusState(tenant.id),
+  ])
+  const activeStaff = staffRoster.filter((m) => m.isActive).length
 
   const mpConnected = !!tenant.mpConnectedAt
   const mpDisconnected = mpConnected && !!tenant.mpDisconnectedAt

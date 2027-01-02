@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { CheckIcon } from '@phosphor-icons/react/ssr'
 import type { ActionResult } from '@/shared/types/action-result'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -76,7 +76,7 @@ export function MarkRefundSettledDialog({
       return result
     } catch (err) {
       // Si onConfirm lanza, sin este catch el diálogo queda colgado en "Procesando…".
-      Sentry.captureException(err)
+      captureClientException(err)
       return {
         success: false,
         error: 'No pudimos registrar la devolución. Revisá tu internet y probá de nuevo.',

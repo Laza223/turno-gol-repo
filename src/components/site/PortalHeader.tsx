@@ -95,6 +95,7 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
         {rivalLogo ? (
           <Link
             href="/rival"
+            prefetch={false}
             aria-label="RIVAL, inicio"
             className="portal-top__logo inline-flex min-h-11 shrink-0 items-center rounded-full md:hidden"
           >
@@ -132,6 +133,7 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
             <Link
               key={l.href}
               href={l.href}
+              prefetch={false}
               aria-current={l.match(pathname) ? 'page' : undefined}
               className="portal-top__link"
             >
@@ -158,7 +160,7 @@ export default function PortalHeader({ variant = 'solid', signOutAction }: Props
               />
             </div>
           ) : staffPanelPath ? (
-            <Link href={staffPanelPath} className="portal-top__in">
+            <Link href={staffPanelPath} prefetch={false} className="portal-top__in">
               Ir a mi panel
             </Link>
           ) : onAuthPage ? null : (

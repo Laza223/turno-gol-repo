@@ -194,7 +194,7 @@ export function GridScroller({
               <div
                 key={court.id}
                 style={{ gridColumn: ci + 2, gridRow: 1 }}
-                className="sticky top-0 z-20 flex min-w-0 snap-start scroll-ml-9 flex-col items-center justify-center gap-0 border-b border-border bg-card/95 px-1 leading-tight backdrop-blur-sm lg:scroll-ml-14"
+                className="sticky top-0 z-20 flex min-w-0 snap-start scroll-ml-9 flex-col items-center justify-center gap-0 border-b border-border bg-card px-1 leading-tight lg:scroll-ml-14"
               >
                 {/* Teléfono: "Cancha 3" no entra y se truncaba a "Canc…", justo
                     sin el número — ahí va "C3 · F5" en un renglón. Desde `lg`

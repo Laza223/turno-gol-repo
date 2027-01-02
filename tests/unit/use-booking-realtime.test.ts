@@ -503,4 +503,24 @@ describe('useBookingRealtime — enabled', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     unmount()
   })
+
+  it('eventos CLOSED o SUBSCRIBED tras unmount no crean intervalos ni disparan fetch', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: [] }) })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { unmount } = renderHook(() =>
+      useBookingRealtime({ tenantId: 't1', date: '2025-06-01', initialBookings: [] }),
+    )
+    await flushImport()
+    expect(h.subCb).toBeDefined()
+    unmount()
+
+    await act(async () => {
+      h.subCb('CLOSED')
+      h.subCb('SUBSCRIBED')
+    })
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })

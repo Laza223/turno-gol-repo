@@ -112,9 +112,8 @@
 .ex-grid-card .ex-heart {
   width: 34px;
   height: 34px;
-  background: #00150f80;
+  background: #00150fb8;
   border-color: #ffffff70;
-  backdrop-filter: blur(10px);
 }
 .ex-grid-card .ex-heart[aria-pressed='false'] {
   color: white;

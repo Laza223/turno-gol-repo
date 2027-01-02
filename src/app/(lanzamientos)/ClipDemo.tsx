@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
-import { ClockCounterClockwiseIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react'
+import { ClockCounterClockwiseIcon, PauseIcon, PlayIcon } from '@phosphor-icons/react/ssr'
 import { buttonVariants } from '@/components/ui/button'
 import { useMediaQuery } from '@/hooks/use-client-value'
 import { cn } from '@/lib/utils'

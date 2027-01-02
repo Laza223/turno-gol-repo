@@ -119,12 +119,14 @@ export function withTenant(
     if (!user.tenantId) {
       return forbidden('Falta el contexto de complejo.', { code: 'NO_TENANT_CONTEXT' })
     }
-    const roleRejection = await checkStaffRole(user, roles)
-    if (roleRejection) return roleRejection
     const sql = getSql()
-    const rows = await sql<{ status: string }[]>`
-      SELECT status FROM tenants WHERE id = ${user.tenantId} LIMIT 1
-    `
+    const [roleRejection, rows] = await Promise.all([
+      checkStaffRole(user, roles),
+      sql<{ status: string }[]>`
+        SELECT status FROM tenants WHERE id = ${user.tenantId} LIMIT 1
+      `,
+    ])
+    if (roleRejection) return roleRejection
     if (rows.length === 0) {
       return forbidden('El complejo no existe.', { code: 'TENANT_NOT_FOUND' })
     }
@@ -204,12 +206,14 @@ export function withBillingTenant(
     if (!user.tenantId) {
       return forbidden('Falta el contexto de complejo.', { code: 'NO_TENANT_CONTEXT' })
     }
-    const roleRejection = await checkStaffRole(user, roles)
-    if (roleRejection) return roleRejection
     const sql = getSql()
-    const rows = await sql<{ status: string }[]>`
-      SELECT status FROM tenants WHERE id = ${user.tenantId} LIMIT 1
-    `
+    const [roleRejection, rows] = await Promise.all([
+      checkStaffRole(user, roles),
+      sql<{ status: string }[]>`
+        SELECT status FROM tenants WHERE id = ${user.tenantId} LIMIT 1
+      `,
+    ])
+    if (roleRejection) return roleRejection
     if (rows.length === 0) {
       return forbidden('El complejo no existe.', { code: 'TENANT_NOT_FOUND' })
     }

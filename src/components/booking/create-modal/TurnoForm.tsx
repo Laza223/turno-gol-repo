@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { CalendarPlusIcon, MoneyIcon } from '@phosphor-icons/react/ssr'
 import { toast } from '@/hooks/use-toast'
 import { formatArs } from '@/lib/format'
@@ -154,7 +154,7 @@ export function TurnoForm({
           })
           onSuccess(result.booking)
         } catch (err) {
-          Sentry.captureException(err)
+          captureClientException(err)
           startTransition(() =>
             setError('No pudimos crear la reserva. Revisá tu internet y probá de nuevo.'),
           )

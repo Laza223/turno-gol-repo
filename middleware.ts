@@ -123,6 +123,15 @@ export function needsSessionRefresh(path: string): boolean {
   return SESSION_REFRESH_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))
 }
 
+/**
+ * Detecta requests de prefetch del router de Next.js. No deben disparar
+ * rotación de refresh tokens en GoTrue: varios `<Link>` visibles en paralelo
+ * competirían por rotar el mismo refresh token antes de que el usuario navegue.
+ */
+export function isPrefetchRequest(req: NextRequest): boolean {
+  return req.headers.get('next-router-prefetch') !== null || req.headers.get('purpose') === 'prefetch'
+}
+
 export async function middleware(req: NextRequest): Promise<NextResponse | Response> {
   const path = req.nextUrl.pathname
   const ip = parseClientIp(req.headers)
@@ -172,13 +181,14 @@ export async function middleware(req: NextRequest): Promise<NextResponse | Respo
     }
   }
 
-  // Refresco de sesión: solo rutas de UI. Va DESPUÉS del Fetch-Metadata y del
-  // rate limit a propósito — una request rechazada por cualquiera de los dos no
-  // debe gastar un viaje a GoTrue, ni permitirle a un atacante rate-limiteado
-  // generar tráfico contra él.
-  const res = needsSessionRefresh(path)
-    ? await refreshSessionCookies(req, requestHeaders)
-    : NextResponse.next({ request: { headers: requestHeaders } })
+  // Refresco de sesión: solo rutas de UI y nunca en prefetches RSC. Va DESPUÉS
+  // del Fetch-Metadata y del rate limit a propósito — una request rechazada por
+  // cualquiera de los dos no debe gastar un viaje a GoTrue, ni permitirle a un
+  // atacante rate-limiteado generar tráfico contra él.
+  const res =
+    needsSessionRefresh(path) && !isPrefetchRequest(req)
+      ? await refreshSessionCookies(req, requestHeaders)
+      : NextResponse.next({ request: { headers: requestHeaders } })
 
   // El x-request-id va AL FINAL, obligatoriamente: `refreshSessionCookies`
   // rehace la respuesta dentro de su `setAll`, así que descartaría un header

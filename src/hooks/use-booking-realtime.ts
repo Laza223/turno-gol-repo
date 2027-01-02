@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js'
+import type { createClient as CreateSupabaseClient } from '@/lib/supabase/client'
 import type { GridBooking } from '@/components/booking/BookingGrid'
 import type {
   BookingStatus,
@@ -227,6 +228,7 @@ export function useBookingRealtime(opts: {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const moneyPollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const reconcileRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const fetchAbortRef = useRef<AbortController | null>(null)
   // ¿Hace falta un catch-up al (re)suscribirse? Arranca en false porque
   // `initialBookings` sale del render de servidor de hace un instante; se
   // enciende cuando el canal se cae, que es cuando de verdad se pueden haber
@@ -235,15 +237,23 @@ export function useBookingRealtime(opts: {
 
   const fetchFromApi = useCallback(async () => {
     if (!enabled) return
+    fetchAbortRef.current?.abort()
+    const controller = new AbortController()
+    fetchAbortRef.current = controller
     try {
       const range = dateTo !== date ? `&date_to=${dateTo}` : ''
       const court = courtId ? `&court_id=${courtId}` : ''
-      const res = await fetch(`/api/bookings?date=${date}${range}${court}&limit=200`)
-      if (!res.ok) return
+      const res = await fetch(`/api/bookings?date=${date}${range}${court}&limit=200`, {
+        signal: controller.signal,
+      })
+      if (!res.ok || controller.signal.aborted) return
       const json = (await res.json()) as ApiResponse
+      if (controller.signal.aborted) return
       setBookings(json.data.map((row) => normalizeApiRow(row)))
     } catch {
-      // retry on next tick
+      // AbortError or transient failure — retry on next tick
+    } finally {
+      if (fetchAbortRef.current === controller) fetchAbortRef.current = null
     }
   }, [date, dateTo, courtId, enabled])
 
@@ -260,7 +270,18 @@ export function useBookingRealtime(opts: {
     let teardown: (() => void) | undefined
 
     void (async () => {
-      const { createClient } = await import('@/lib/supabase/client')
+      let createClient: typeof CreateSupabaseClient
+      try {
+        ;({ createClient } = await import('@/lib/supabase/client'))
+      } catch {
+        if (cancelled) return
+        setStatus('OFFLINE')
+        needsCatchUpRef.current = true
+        if (!pollRef.current) {
+          pollRef.current = setInterval(() => void fetchFromApi(), 30_000)
+        }
+        return
+      }
       if (cancelled) return
       const supabase = createClient()
       const channel = supabase
@@ -269,6 +290,7 @@ export function useBookingRealtime(opts: {
           'postgres_changes',
           { event: '*', schema: 'public', table: 'bookings' },
           (payload: RealtimePostgresChangesPayload<RawRow>) => {
+            if (cancelled) return
             const newRow = payload.new as RawRow
             const oldRow = payload.old as RawRow
 
@@ -325,6 +347,7 @@ export function useBookingRealtime(opts: {
           },
         )
         .subscribe((s) => {
+          if (cancelled) return
           if (s === 'SUBSCRIBED') {
             setStatus('SUBSCRIBED')
             if (pollRef.current) {
@@ -376,6 +399,8 @@ export function useBookingRealtime(opts: {
     return () => {
       cancelled = true
       teardown?.()
+      fetchAbortRef.current?.abort()
+      fetchAbortRef.current = null
       if (pollRef.current) {
         clearInterval(pollRef.current)
         pollRef.current = null

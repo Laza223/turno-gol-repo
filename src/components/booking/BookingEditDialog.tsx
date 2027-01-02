@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import Link from 'next/link'
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from '@phosphor-icons/react/ssr'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -104,7 +104,7 @@ export function BookingEditDialog({
         }
         setDetail({ guestPhone: res.guestPhone, createdByStaff: res.createdByStaff })
       } catch (err) {
-        Sentry.captureException(err)
+        captureClientException(err)
         if (!alive) return
         setDetailError('No pudimos cargar los datos del turno. Cerrá y probá de nuevo.')
       }
@@ -223,7 +223,7 @@ export function BookingEditDialog({
           toast({ title: 'Reserva actualizada', variant: 'success' })
           onSuccess()
         } catch (err) {
-          Sentry.captureException(err)
+          captureClientException(err)
           startTransition(() =>
             setError('No pudimos guardar los cambios. Revisá tu internet y probá de nuevo.'),
           )

@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 
 import { useActionState } from 'react'
 import { unstable_rethrow } from 'next/navigation'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException, addClientBreadcrumb } from '@/lib/sentry-client'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { PORTAL_BUTTON_OUTLINE } from '@/components/world/portal-auth-styles'
 import { useNowMs } from '@/hooks/use-now'
@@ -103,14 +103,14 @@ export async function callMailAction<S extends MailActionState, E extends object
       ({ status: 'unreached', message, ...echo?.(formData), at: prev.at }) as MailState<S, E>
     if (isStaleAction(err)) return unreached(STALE_MESSAGE)
     if (isNetworkError(err)) {
-      Sentry.addBreadcrumb({
+      addClientBreadcrumb({
         category: 'auth',
         level: 'warning',
         message: `${scope}: la request del enlace no llegó`,
         data: { error: err.message },
       })
     } else {
-      Sentry.captureException(err)
+      captureClientException(err)
     }
     return unreached(offlineMessage)
   }

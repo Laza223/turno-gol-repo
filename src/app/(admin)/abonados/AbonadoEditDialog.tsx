@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -161,7 +161,7 @@ export function AbonadoEditDialog({
           const res = await previewAction(abonado.id, changes)
           if (alive) setPreviewState({ key, res })
         } catch (err) {
-          Sentry.captureException(err)
+          captureClientException(err)
           if (alive) {
             setPreviewState({
               key,
@@ -216,7 +216,7 @@ export function AbonadoEditDialog({
           })
           onOpenChange(false)
         } catch (err) {
-          Sentry.captureException(err)
+          captureClientException(err)
           startTransition(() =>
             setServerErrorState({
               key,

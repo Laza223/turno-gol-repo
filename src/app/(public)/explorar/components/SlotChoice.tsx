@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { CaretRightIcon } from '@phosphor-icons/react'
+import { CaretRightIcon } from '@phosphor-icons/react/ssr'
 import { GlassSheetContent } from '@/components/ui/glass-sheet'
 import { Sheet } from '@/components/ui/sheet'
 import { formatArs, formatDayHeader } from '@/lib/format'

@@ -1,5 +1,5 @@
 import { WhatsappIcon } from '@/components/icons/WhatsappIcon'
-import { Fragment, ViewTransition, type CSSProperties } from 'react'
+import { Fragment, type CSSProperties } from 'react'
 import Link from 'next/link'
 import {
   ArrowCounterClockwiseIcon,
@@ -625,31 +625,20 @@ export function MisReservasView({
             </section>
           )
         ) : (
-          // Al cancelar, la revalidación saca la tarjeta: se cierra y las de abajo suben a su lugar
-          // (dirección §4.5, Mis reservas). Al cambiar de pestaña o de página la lista entera es
-          // otra (`key`) y sale sin animar: así las tarjetas no se cierran todas juntas.
-          <ViewTransition key={`${tab}-${page}`} exit="none" default="none">
-            <ul className="pa-list">
-              {bookings.map((b, i) => (
-                <ViewTransition
-                  key={b.id}
-                  exit="portal-cerrar"
-                  update="portal-mover"
-                  default="none"
-                >
-                  <BookingCard
-                    b={b}
-                    today={today}
-                    featured={i === featuredIndex}
-                    index={i}
-                    rivalEnabled={rivalEnabled}
-                    cancelAction={cancelAction}
-                    payDepositAction={payDepositAction}
-                  />
-                </ViewTransition>
-              ))}
-            </ul>
-          </ViewTransition>
+          <ul className="pa-list">
+            {bookings.map((b, i) => (
+              <BookingCard
+                key={b.id}
+                b={b}
+                today={today}
+                featured={i === featuredIndex}
+                index={i}
+                rivalEnabled={rivalEnabled}
+                cancelAction={cancelAction}
+                payDepositAction={payDepositAction}
+              />
+            ))}
+          </ul>
         )}
 
         {/* B10 — antes la query traía 200 reservas y el corte próximos/historial

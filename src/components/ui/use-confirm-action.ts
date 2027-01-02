@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import * as Sentry from '@sentry/nextjs'
+import { captureClientException } from '@/lib/sentry-client'
 import type { ActionResult } from '@/shared/types/action-result'
 
 /**
@@ -67,7 +67,7 @@ export function useConfirmAction({
           // "Procesando…". Reportamos a Sentry y mostramos error inline sin cerrar.
           // El texto NO manda a reintentar a ciegas: si lo que se perdió fue la
           // respuesta, la acción pudo haberse hecho igual.
-          Sentry.captureException(err)
+          captureClientException(err)
           startTransition(() =>
             setError('No pudimos confirmar si se hizo. Revisá antes de volver a intentar.'),
           )

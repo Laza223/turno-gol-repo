@@ -2,12 +2,11 @@
 
 import { useContext } from 'react'
 import { ShareNetworkIcon } from '@phosphor-icons/react/ssr'
-import { useToast } from '@/hooks/use-toast'
+import { toast } from '@/hooks/use-toast'
 import { ProfileContext } from './ProfileLayout'
 
 export default function ProfileShare({ name }: { name: string }) {
   const profile = useContext(ProfileContext)
-  const { toast } = useToast()
   if (!profile) return null
 
   async function share() {
